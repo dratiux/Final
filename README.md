@@ -1,13 +1,23 @@
-<p align="center">
-  <img src="assets/finalcode-logo.svg" alt="FinalCode" width="468">
-</p>
+<div align="center">
 
-<p align="center">
-  <a href="https://www.skills.sh/b/dratiux/FinalCode"><img src="https://www.skills.sh/b/dratiux/FinalCode" alt="Skills"></a>
-  <a href="https://github.com/dratiux/FinalCode/releases"><img src="https://img.shields.io/github/v/release/dratiux/FinalCode" alt="Release"></a>
-  <a href="https://github.com/dratiux/FinalCode/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT"></a>
-  <a href="https://github.com/dratiux/FinalCode/actions/workflows/ci.yml"><img src="https://github.com/dratiux/FinalCode/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-</p>
+<a href="https://github.com/dratiux/FinalCode">
+  <img src="assets/finalcode-logo.svg" alt="FinalCode" width="468" />
+</a>
+
+<p>&nbsp;</p>
+
+**Context-Aware Production Certification & Engineering Organization Intelligence Platform**
+
+[![Skills](https://www.skills.sh/b/dratiux/FinalCode)](https://www.skills.sh/b/dratiux/FinalCode)
+[![Release](https://img.shields.io/github/v/release/dratiux/FinalCode?style=flat)](https://github.com/dratiux/FinalCode/releases)
+[![License](https://img.shields.io/badge/License-MIT-1A2332?style=flat)](https://github.com/dratiux/FinalCode/blob/main/LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/dratiux/FinalCode/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/dratiux/FinalCode/actions/workflows/ci.yml)
+
+[Repository](https://github.com/dratiux/FinalCode) · [Quick Start](#quick-start) · [Security](./SECURITY.md)
+
+</div>
+
+---
 
 FinalCode is a context-aware production certification and organization intelligence platform. It runs a senior-engineering audit across 13 quality gates, automatically adapts certification requirements to project type, architecture, deployment target, and maturity, validates engineering decisions to distinguish defects from intentional trade-offs, and extends analysis from single repositories to entire engineering organizations — correlating, comparing, and improving multi-repository ecosystems with cross-repository findings, organizational dashboards, team insights, and executive reporting. Produces a standardized Certification Report with a clear verdict: READY TO SHIP, READY WITH WARNINGS, or NOT READY.
 
