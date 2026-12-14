@@ -1,0 +1,69 @@
+"""Checkpoint E tests: F-10 approval contract consistency (doc-level).
+
+These are documentation-consistency checks: they verify the approval rules
+are present, mutually consistent, and contradiction-free across the
+authoritative instructions. They cannot technically enforce agent behavior
+(source-write approval is instruction-enforced; artifact placement is
+enforced by artifact_policy.py — see Checkpoint A tests).
+
+Usage:
+    python3 test_approval_contract.py --self-test
+"""
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SKILL = HERE.parent
+READY = "ready to ship"
+
+
+def read(rel):
+    return (SKILL / rel).read_text(encoding="utf-8").lower()
+
+
+def self_test():
+    skill = read("SKILL.md")
+    workflows = read("references/workflows.md")
+    artifact = read("references/artifact-policy.md")
+
+    for text, label in ((skill, "SKILL.md"), (workflows, "workflows.md")):
+        assert "inspect and certify are read-only" in text or "inspect/certify are read-only" in text, label
+        assert "explicit" in text and "approval" in text, label
+        assert "never" in text and "approval" in text, label
+
+    # Core contract elements in the authoritative SKILL.md Safety Rules.
+    for needle in (
+        "must not begin modifying files until",
+        "explicitly approved the proposed changes",
+        "does **not** authorize commits, pushes, merges, tags, releases, deployments",
+        "hosted database",
+        "silence, ambiguous wording, and general inspect/review requests are never approval",
+        "stop and request additional approval",
+        "report the intended scope",
+        "prose does not technically prevent unauthorized writes",
+    ):
+        assert needle in skill, f"SKILL.md missing approval rule: {needle}"
+
+    # No instruction may suggest automating, assuming, or inferring approval.
+    assert "automate approval" not in workflows, "workflows.md still suggests automating approval"
+    assert "never automated, assumed, or inferred" in workflows
+
+    # Consistency with Checkpoint A: artifact authorization stays scoped and
+    # distinct from source-modification approval.
+    assert "--allow-in-target" in artifact and "--allow-in-repo" in artifact
+    assert "never" in artifact and "read-only" in artifact
+    assert "explicit authorization" in skill  # scoped artifact auth referenced consistently
+
+    print("test_approval_contract self-test OK (approval rules present, consistent, no automation suggestion)")
+
+
+def main(argv):
+    if "--self-test" in argv:
+        self_test()
+        return 0
+    print("usage: test_approval_contract.py --self-test")
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

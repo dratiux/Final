@@ -26,7 +26,7 @@ The Workflow Engine is a reusable pipeline shared by every operating mode. Witho
 | 2. Analysis | Code analysis, architecture analysis, security analysis, performance analysis |
 | 3. Impact Prediction | Dependency impact, change impact, regression prediction, risk assessment |
 | 4. Execution Planning | Create execution plan, estimate effort, identify dependencies, plan verification |
-| 5. Approval Check | Check approval requirements, request approval if needed, wait for approval, document approval |
+| 5. Approval Check | Present proposed scope/impact/risk; obtain **explicit** user approval covering the exact operation; verify approval scope matches the planned writes; document approval. Mandatory before any Repair/Refactor write — see Approval Contract below and SKILL.md Safety Rules (authoritative) |
 | 6. Execution | Execute plan, track progress, handle errors, record changes |
 | 7. Verification | Run TypeScript, Lint, Tests, Build (see § 3) |
 | 8. Regression Validation | Run regression tests, compare with baseline, identify regressions, document results |
@@ -143,6 +143,8 @@ Reusable templates for common engineering operations. Each template defines requ
 
 "Stages: All 11" = Discovery, Analysis, Impact Prediction, Execution Planning, Approval Check, Execution, Verification, Regression Validation, Certification, Memory Update, Roadmap Update (§ 1).
 
+**Approval Contract (mandatory).** Distinguish three states: a *recommendation* to modify, *explicit authorization* to modify a defined scope, and a *previously granted authorization* with its recorded scope. Rules: (1) Inspect/Certify are read-only — reading/searching/analyzing/reporting need no write approval, and no artifact may be written inside an inspected repository unless `references/artifact-policy.md` explicitly authorizes that exact operation. (2) Repair/Refactor execution must not begin until explicit approval of the proposed changes (target, files, operations) is obtained and verified to cover the planned writes; approval for an audit never authorizes remediation, and approval for one file set never authorizes unrelated changes. (3) File-modification approval never implies commit, push, merge, tag, release, deployment, branch change, or hosted database writes — each needs separate explicit authorization. Silence or ambiguity is not approval: stop and ask. (4) Scope expansion beyond approved files/operations stops work pending renewed approval. (5) Report intended scope before writes and exact changes + verification afterward. Enforcement honesty: artifact placement is technically enforced by `scripts/artifact_policy.py`; approval for source writes is instruction-enforced only — this document does not technically prevent unauthorized writes.
+
 ## 6. Workflow Metrics
 
 Workflow Metrics measure workflow performance and effectiveness. These metrics help identify bottlenecks, improve processes, and optimize engineering workflows. You can't improve what you don't measure; metrics provide the data needed to optimize engineering processes.
@@ -181,7 +183,7 @@ Each recommendation states the improvement, its `Impact` (e.g., `-15% duration`)
 ```
 1. Parallelize independent workflows        Impact: -15% duration    Confidence: 85%
 2. Add pre-verification checks              Impact: -20% failure rate Confidence: 80%
-3. Automate approval for low-risk changes   Impact: -30% approval time Confidence: 90%
+3. Batch approval-presentations per plan    Impact: -30% approval latency Confidence: 90% (approval itself is never automated, assumed, or inferred — see Approval Contract)
 ```
 
 ## Component Index

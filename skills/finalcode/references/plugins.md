@@ -138,4 +138,4 @@ unless they are Confirmed Defects / Security Vulnerabilities per core rules.
 - Plugins are additive only.
 - A plugin that fails to load is skipped with a warning; the core audit continues.
 - Plugin checks that conflict with a core gate defer to the core gate.
-- Plugins cannot read or write outside the repository and `.finalcode/` without user approval.
+- Plugins follow `references/artifact-policy.md`: in Inspect/Certify they must not create, modify, or delete any file inside the audited repository (including `.finalcode/`); plugin artifacts use the external output root. Any write outside the audited repository requires explicit user approval, and in Repair/Refactor plugin file modifications require authorization of the specific scope.

@@ -56,7 +56,7 @@ Every discovered vulnerability must report: **Severity**, **CVE Category** (if a
 - Secret leakage
 - Hardcoded secrets
 
-**Severity anchor:** a credential committed to source is **Critical** — it is exposed to everyone with read access to the repository, not just to production attackers. Downgrade only with evidence the value is fake, revoked, or unreachable.
+**Severity anchor:** a credential committed to source is **Critical** — it is exposed to everyone with read access to the repository, not just to production attackers. Downgrade only with evidence the value is fake, revoked, or unreachable. A finding that remains **Confirmed + Critical + Security** at verdict time is a non-overridable release blocker under every profile: `scripts/verdict.py` forces NOT READY (exit 2) and names the blocker IDs, regardless of profile, severity/classification overrides, or policy settings. The only legitimate escape is evidence-based reclassification *before* the final layer (fake/revoked/unreachable, recorded in the finding), never a profile or override.
 
 ## Dependency Security
 - Known vulnerable packages

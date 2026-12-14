@@ -150,6 +150,19 @@ The Release Decision is derived from:
 | All 13 | 1+ | any | NOT READY |
 | Any fail | any | any | NOT READY |
 
+### Non-Overridable Final-Layer Rule (Critical Security)
+
+After the matrix above, the canonical finalization path runs — it is the only authorized source of the final verdict and exit code, and the Release Decision Summary must cite its output (blocker IDs included):
+
+1. **Validate** the complete findings set (`scripts/validate_findings.py` schema, enforced inside `verdict.py`): missing/empty/malformed records, unknown severity/status/classification, duplicate IDs, wrong types, or malformed override data fail closed with exit 3 — never READY.
+2. **Classification integrity:** security signals are the `FC-SEC-` ID prefix, `Security Vulnerability` classification, and Security category/gate. A Critical finding whose signals contradict each other (e.g. `FC-SEC-` ID with Performance category) or which lacks usable security metadata is an integrity failure (exit 3), never silently passed as non-security and never silently relabeled. Consistent non-security Critical findings follow the matrix above.
+3. **Security Gate attestation:** a READY verdict requires evidence the Security Gate executed — `{"gates": [{"name": "security", "result": "pass"|"fail", "evidence": "…"}]}` or `{"gates_executed": ["security", …]}`. Missing, skipped, malformed, or contradictory attestation (e.g. `result: "fail"` with a READY proposal) fails closed. Profiles marking Security optional (Library, CLI, Open Source, Internal Tool, Experimental) additionally require an explicit `security_exception` string in the attestation, which is recorded as a limitation in the verdict output; it is never honored for mandatory-Security profiles. **Trust boundary:** attestation proves execution was declared; it does not prove findings were complete — completeness still depends on the audit actually running the gate.
+4. **Non-overridable blocker:** any **Confirmed + Critical + Security** finding (metadata-consistent) forces **NOT READY (exit 2)**, named in the Release Decision Summary, regardless of profile, overrides, OVERRIDES.md, or policy settings. Override attempts are recorded as ignored.
+5. **Override integrity:** findings must preserve pre-override values as `original_severity` / `original_classification` when an upstream override was applied; the final layer enforces blockers against those preserved originals and records detected downgrades. **Trust boundary:** if originals were discarded before assembly and no override record is supplied, the final layer cannot detect the downgrade — preserve originals, do not discard them. The only legitimate removal of a candidate is evidence-based reclassification before finalization (e.g. credential proven fake/revoked/unreachable), recorded in the finding.
+6. Unconfirmed Critical candidates (Needs Verification / Not Verified) never block and are never silently confirmed.
+
+**Invocation limitation (precise):** the Skill's prose pipeline cannot technically force an agent to invoke `scripts/verdict.py`; enforcement exists only when the canonical runner is executed on the assembled findings. SKILL.md Phase 5 makes that invocation mandatory and its JSON the verdict of record, but a harness that skips Phase 5 receives no machine-generated verdict at all — there is no alternate sanctioned path.
+
 ### Release Decision Summary Format
 
 ```

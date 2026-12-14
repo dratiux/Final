@@ -30,6 +30,7 @@ If neither exists, FinalCode uses its **default production policy** (see Profile
 ```json
 {
   "profile": "production",
+  "outputDir": "/path/to/external/finalcode-artifacts",
   "enabledGates": ["architecture", "security", "testing"],
   "disabledGates": ["documentation"],
   "requiredGates": ["security", "type-safety"],
@@ -69,7 +70,7 @@ If neither exists, FinalCode uses its **default production policy** (see Profile
 | `enabledGates` | Gates to run. If set, only these run. |
 | `disabledGates` | Gates to skip. Cannot disable a gate listed in `requiredGates`. |
 | `requiredGates` | Gates that must PASS for certification. |
-| `severityOverrides` | Map of FinalCode ID → new severity (e.g. downgrade a known tolerated issue). |
+| `severityOverrides` | Map of FinalCode ID → new severity (e.g. downgrade a known tolerated issue). **Limit:** an override cannot downgrade a Confirmed Critical Security finding; `scripts/verdict.py` ignores such attempts and records them. |
 | `healthScoreTarget` | Minimum Health Score for READY TO SHIP. |
 | `testing` / `ci` / `documentation` | Requirement toggles surfaced in the policy engine. |
 | `refactorPreferences` | Hints for Refactor Mode. |
@@ -104,7 +105,7 @@ If a profile is not applicable to the detected stack (e.g. `cli` selected for a 
 
 ## 3. Baseline System
 
-FinalCode supports a **known-issues baseline** distinct from the v1.6.0 health `BASELINE.md`. The baseline file is `.finalcode/baseline.json`.
+FinalCode supports a **known-issues baseline** distinct from the v1.6.0 health `BASELINE.md`. The baseline file is `baseline.json`, read from the canonical output root (`references/artifact-policy.md`). A pre-existing `baseline.json` inside the audited repository is read-only input in Inspect/Certify and must never be created or modified there by a read-only run.
 
 ### Purpose
 
@@ -135,7 +136,7 @@ Known, accepted issues are recorded as baseline findings. On every subsequent ru
 
 ### Behavior
 
-- If `.finalcode/baseline.json` exists, the report adds a **Baseline Analysis** block with the five categories above.
+- If `baseline.json` exists in the output root (or was supplied by the user as a read-only input), the report adds a **Baseline Analysis** block with the five categories above.
 - If it does not exist, FinalCode uses the first run's findings as the implicit baseline only when the user explicitly initializes one (e.g. "set current findings as baseline"). Otherwise the section states "No baseline configured."
 - Baseline findings never auto-resolve; they move to Resolved only when the underlying issue is gone.
 - This is separate from and additive to the v1.6.0 `BASELINE.md` health snapshot and `TREND.md`.
@@ -195,7 +196,7 @@ In addition to the Markdown Certification Report, FinalCode generates:
 - `report.json` — every finding with `id`, `severity`, `category`, `confidence`, `gate`, `status`, `files`, `recommendation`, plus metadata, policy, health score, and certification.
 - `report.sarif` — SARIF 2.1.0 compatible with GitHub Code Scanning. Each finding maps to a `result` with `ruleId` = FinalCode ID, `level` derived from severity (critical/high → `error`, medium → `warning`, low/informational → `note`), and `locations` from `files`.
 
-Both files are written to `.finalcode/reports/` alongside the Markdown report (same timestamp prefix). If JSON/SARIF generation fails, the Markdown report remains authoritative and the failure is recorded in the Reliability Statement.
+All three machine-readable artifacts are written to the canonical **external output root** alongside the Markdown report (same timestamp prefix), resolved from `outputDir` / `FINALCODE_OUTPUT_DIR` / platform default as defined in `references/artifact-policy.md`. A config file inside the audited repository does not authorize writing into it: in Inspect/Certify a contained `outputDir` is rejected before any write. If JSON/SARIF generation fails, the Markdown report remains authoritative and the failure is recorded in the Reliability Statement.
 
 ---
 

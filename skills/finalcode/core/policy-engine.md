@@ -284,6 +284,8 @@ Policy for learning projects:
 }
 ```
 
+> **Limit:** the `blocking` settings above govern upstream gate/policy evaluation only. They cannot override the non-overridable final-layer rule: a Confirmed Critical Security finding always forces NOT READY (exit 2) via `scripts/verdict.py`, even under this policy.
+
 ### Minimal Policy (`POLICY-MINIMAL`)
 
 Bare minimum checks:

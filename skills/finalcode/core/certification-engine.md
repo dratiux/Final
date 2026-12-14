@@ -87,7 +87,7 @@ The certification pipeline has 8 stages:
 ### Stage 7: Report Generation
 
 - Generate Executive Dashboard
-- Generate all 37 report sections
+- Generate all registered report sections (`references/report-format.md` — Report Engine Section Registry, the authoritative source)
 - Apply Explainability Engine to all findings
 - Apply Health Score Explanation
 - Generate Certification Summary
@@ -133,6 +133,8 @@ The project does not meet requirements:
 
 No valid project detected:
 - Target path does not exist
+
+**Finalization authority:** the statuses above describe outcomes only. The actual verdict and exit code for a run are produced exclusively by the canonical finalization path — findings validation (`scripts/validate_findings.py`), Security Gate attestation, then `scripts/verdict.py` (SKILL.md Phase 5) — which enforces the non-overridable confirmed-Critical-Security blocker. Do not issue a READY verdict from this prose list alone.
 - No recognized project structure
 - Exit code: 3
 

@@ -558,7 +558,7 @@ Unchanged:   <list of unchanged findings>
 -------------------------------------------------
 BASELINE ANALYSIS
 -------------------------------------------------
-<Comparison against .finalcode/BASELINE.md>
+<Comparison against BASELINE.md in the external output root; see references/artifact-policy.md>
 
 -------------------------------------------------
 DECISION ANALYSIS
@@ -636,12 +636,12 @@ Improvement Percentage:  <derived from Health Score delta vs start>
 -------------------------------------------------
 TREND SNAPSHOT
 -------------------------------------------------
-<appended to .finalcode/TREND.md — not duplicated in report>
+<appended to TREND.md in the external output root — not duplicated in report; see references/artifact-policy.md>
 
 -------------------------------------------------
 BASELINE COMPARISON
 -------------------------------------------------
-<compared against .finalcode/BASELINE.md if it exists>
+<compared against BASELINE.md in the external output root if it exists; see references/artifact-policy.md>
 
 -------------------------------------------------
 CERTIFICATION CHECKLIST
@@ -686,11 +686,12 @@ runtime failures, or production incidents.
 Overall Reliability:  XX%  (from Confidence Model 2.0)
 Certification Status: READY TO SHIP | READY WITH WARNINGS | NOT READY | NO PROJECT FOUND
 Exit Code:            0 | 1 | 2 | 3
+Verdict Source:       scripts/verdict.py output (authoritative; blocker IDs: <FC-SEC-… or "none">)
 ==================================================
 
-Machine-Readable Reports: this run also emitted
-  .finalcode/reports/<timestamp>-<mode>.json   (every finding: id, severity, category, confidence, gate, status, files, recommendation)
-  .finalcode/reports/<timestamp>-<mode>.sarif  (SARIF 2.1.0, GitHub Code Scanning compatible)
+Machine-Readable Reports: this run also emitted to the external output root (see references/artifact-policy.md)
+  <output-root>/<timestamp>-<mode>.json   (every finding: id, severity, category, confidence, gate, status, files, recommendation)
+  <output-root>/<timestamp>-<mode>.sarif  (SARIF 2.1.0, GitHub Code Scanning compatible)
 ==================================================
 ```
 
@@ -705,7 +706,7 @@ Machine-Readable Reports: this run also emitted
 
 ## Report Engine Section Registry
 
-The Report Engine produces 53 documented sections in a fixed order:
+The Report Engine produces **55 registered** top-level sections in a fixed order — **52 unconditional** plus **3 mode-conditional** entries (`Fixes Applied`, `Refactors Applied`, `Intelligent Repair Stop`; emitted only in Repair/Refactor modes). Version tags such as `(v2.3.0)` are annotations on ordinary top-level sections, not separate entry types; there are no subsection or metadata entries in this registry. This registry list is the single authoritative source (parsed by `scripts/report_scaffold.py`); counts elsewhere must be derived from it, not hardcoded.
 
 1. Executive Dashboard
 2. Audit Metadata

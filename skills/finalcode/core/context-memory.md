@@ -77,7 +77,7 @@ All assumptions made during previous analyses:
 
 ## Memory Storage
 
-Context Memory is stored in `.finalcode/CONTEXT_MEMORY.md`. This file is created automatically when Context Memory is first used.
+Context Memory is stored at the canonical `CONTEXT_MEMORY.md` path in the external output root — resolve it with `scripts/artifact_policy.py --artifact CONTEXT_MEMORY` (`references/artifact-policy.md`). It is created automatically when Context Memory is first used. Inspect/Certify never create it inside any Git repository; if the output root is unusable, record the limitation instead. This is an agent-generated workflow artifact (no bundled writer).
 
 ### File Format
 
@@ -130,7 +130,7 @@ assumptions:
 
 When analyzing a previously analyzed repository:
 
-1. Load Context Memory from `.finalcode/CONTEXT_MEMORY.md`
+1. Load Context Memory from `CONTEXT_MEMORY.md` in the external output root (`references/artifact-policy.md`); never from a path inside the audited repository during read-only modes
 2. Compare previous classifications with current detection
 3. If classification matches, reuse previous context to accelerate analysis
 4. If classification has changed, document the change and update memory

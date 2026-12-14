@@ -73,7 +73,7 @@ An unverified fix that gets marked resolved certifies broken code, so every appl
 
 ## Release Blocking Policy
 
-- **Critical** issues always block release.
+- **Critical** issues always block release. A **Confirmed Critical Security** finding is a non-overridable blocker: it forces NOT READY (exit 2) under every profile and regardless of severity/classification overrides, OVERRIDES.md entries, or policy settings, and is enforced independently in the final verdict layer (`scripts/verdict.py`) after all upstream policy evaluation. Only evidence-based reclassification *before* the final layer (e.g. a credential proven fake, revoked, or unreachable) can remove a candidate from this rule; unconfirmed Critical candidates (Needs Verification / Not Verified) never block and are never silently confirmed.
 - **High** severity issues block release unless explicitly justified — a justification must be recorded in the report (who/what accepted the risk and why) before a High finding can be treated as non-blocking.
 - **Medium** severity issues may allow READY WITH WARNINGS.
 - **Low** severity issues never block certification.
@@ -165,7 +165,7 @@ The Security Gate's checklist is significantly expanded — covering authenticat
 
 A category marked **clean** without evidence is the most dangerous output this system can produce, so report a category as clean only with objective evidence behind the claim.
 
-**Secret redaction:** secret values (passwords, API keys, tokens, private keys, connection strings, env var contents) must never appear verbatim in findings, reports, or chat output. Reports persist to `.finalcode/` files and chat logs where a pasted secret becomes a leaked secret, so cite the variable name plus file and line only (e.g. `SECRET_KEY in config.py:1 — value [REDACTED]`) and describe the pattern (hardcoded, logged, committed), never the value.
+**Secret redaction:** secret values (passwords, API keys, tokens, private keys, connection strings, env var contents) must never appear verbatim in findings, reports, or chat output. Reports persist to the external output root (`references/artifact-policy.md`) and to chat logs where a pasted secret becomes a leaked secret, so cite the variable name plus file and line only (e.g. `SECRET_KEY in config.py:1 — value [REDACTED]`) and describe the pattern (hardcoded, logged, committed), never the value.
 
 Differentiate between **Verified** and **Assumed** security status:
 
@@ -248,7 +248,7 @@ Health Score measures repository quality; Confidence measures audit certainty. K
 
 ## Historical Trend Analysis
 
-Every execution appends a snapshot to `.finalcode/TREND.md`. This tracks repository quality over time.
+Every execution appends a trend snapshot to the canonical `TREND.md` path in the **external output root** — resolve it with `scripts/artifact_policy.py --artifact TREND` (`references/artifact-policy.md`). This tracks repository quality over time. In Inspect/Certify no Git repository is written to; if the output root is unusable, note the missing snapshot in the Reliability Statement instead of writing inside a repository. This is an agent-generated workflow artifact (no bundled writer).
 
 **Tracked Fields per Snapshot:**
 
@@ -284,7 +284,7 @@ History is the trend signal, so append every snapshot and keep all previous ones
 
 ## Baseline Analysis
 
-The first time FinalCode executes on a repository, generate `.finalcode/BASELINE.md`. This stores the initial repository analysis. Future reports compare against this baseline.
+The first time FinalCode executes on a repository, generate the canonical `BASELINE.md` path in the external output root — resolve it with `scripts/artifact_policy.py --artifact BASELINE` (`references/artifact-policy.md`). This stores the initial repository analysis. Future reports compare against this baseline. No baseline file is created inside any Git repository by Inspect or Certify. This is an agent-generated workflow artifact (no bundled writer).
 
 **Baseline Fields:**
 
@@ -308,4 +308,4 @@ Testing:      +15   (45 → 60)
 Dead Code:    -42%  (28 files → 16 files)
 ```
 
-Generate `.finalcode/BASELINE.md` only on the first execution and keep it immutable afterwards — the baseline is the fixed comparison point, and moving it rewrites history.
+Generate `BASELINE.md` in the external output root only on the first execution and keep it immutable afterwards — the baseline is the fixed comparison point, and moving it rewrites history. Never place or move it inside the audited repository during a read-only run.

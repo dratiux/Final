@@ -93,6 +93,22 @@ npx skills add dratiux/FinalCode --list
 npx skills add dratiux/FinalCode --update
 ```
 
+### Manual installation (fallback)
+
+The `npx skills add` route above requires network access (to fetch the Skills CLI) and the skills.sh service/catalog. If that route is unavailable, you can install the skill package manually from a repository clone:
+
+1. Clone this repository (or download its archive).
+2. Copy the entire `skills/finalcode/` directory — preserving its internal structure (`SKILL.md` entry point, `core/`, `references/`, `scripts/`, `rules/`, `plugins/`, `evals/`) — into a Skills directory your agent scans, keeping the package directory name `finalcode` (required `<skill-id>/SKILL.md` form).
+3. Restart or reload your agent and confirm the skill is discovered (e.g. it appears in the agent's skill list, or the `/finalcode` command responds).
+
+**OpenCode discovery paths** (officially documented at <https://opencode.ai/docs/skills>): global `~/.config/opencode/skills/`, project `.opencode/skills/`, plus compatibility sources `~/.claude/skills/` and `~/.agents/skills/` (global) and `.claude/skills/` / `.agents/skills/` (project). The corresponding FinalCode installations are `~/.config/opencode/skills/finalcode/SKILL.md` (global) or `.opencode/skills/finalcode/SKILL.md` (project-local). Additional configured sources are supported via the `skills` array in `opencode.json(c)`.
+
+Notes and limits:
+
+- Copying the package does **not** guarantee automatic discovery by every agent — discovery depends on the agent's supported Skills directory and configuration. The paths above are the documented OpenCode locations; other agents have their own conventions.
+- OpenCode Desktop uses the same documented discovery mechanism, but its Desktop-specific UI behavior has **not been independently tested** here; verify discovery after copying as in step 3.
+- The bundled scripts require only Python 3 (standard library); no package installation is needed for the skill itself.
+
 ## Workflow
 
 FinalCode operates in four modes:
@@ -151,7 +167,9 @@ FinalCode uses a Single Source of Truth (SSOT) architecture. All editable files 
 ```
 skills/finalcode/
 ├── SKILL.md                     # Skill specification
-├── scripts/                     # Deterministic helpers: health_score, validate_findings, report_scaffold, validate_skill_integrity
+├── scripts/                     # User-facing: verdict.py (final verdict + Critical-security blocker), health_score.py, validate_findings.py, report_scaffold.py, artifact_policy.py (output-root enforcement), profile_resolution.py
+│                                # Internal validation: validate_skill_integrity.py, compare_eval_runs.py (eval comparator)
+│                                # Tests: test_artifact_policy.py, test_security_blocker.py, test_profile_resolution.py, test_approval_contract.py
 ├── evals/                       # Measurable evals + fixtures (5 evals)
 ├── rules/
 │   └── rule-registry.json       # Canonical in-package registry: all 20 active rules

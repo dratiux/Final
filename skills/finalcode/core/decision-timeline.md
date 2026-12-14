@@ -59,7 +59,7 @@ The reasoning behind past decisions:
 
 ## Timeline Storage
 
-The Decision Timeline is stored in `.finalcode/DECISION_TIMELINE.md`. This file is created automatically when the first decision is recorded.
+The Decision Timeline is stored at the canonical `DECISION_TIMELINE.md` path in the external output root — resolve it with `scripts/artifact_policy.py --artifact DECISION_TIMELINE` (`references/artifact-policy.md`). It is created automatically when the first decision is recorded. Inspect/Certify never create it inside any Git repository; if the output root is unusable, record the limitation instead. This is an agent-generated workflow artifact (no bundled writer).
 
 ### File Format
 
