@@ -202,7 +202,7 @@ def check_outdated_versions(md_files, skill_root, current_ver):
             # Skip legitimate in-line version tags that are part of a label,
             # maturity scale, or lifecycle range: 'Label (vX.Y.Z)', 'X.Y.Z: ...',
             # 'vX.Y.Z - vX.Y.Z', 'present', 'v3.x–v4.x' legacy ranges.
-            if _is_legit_tag(line, vstr):
+            if _is_legit_tag(line, vstr, m.start(1), m.end(1)):
                 continue
             issues.append({
                 "type": "outdated_version",
@@ -215,8 +215,13 @@ def check_outdated_versions(md_files, skill_root, current_ver):
     return issues
 
 
-def _is_legit_tag(line, vstr):
-    """Heuristic: version is a descriptive tag, not a claim 'this is still vX'."""
+def _is_legit_tag(line, vstr, digits_start=None, digits_end=None):
+    """Heuristic: version is a descriptive tag, not a claim 'this is still vX'.
+
+    ``digits_start``/``digits_end`` locate the matched version digits within
+    the line so positional exceptions (Security Gate version) cannot mask a
+    genuine FinalCode version claim elsewhere on the same line.
+    """
     low = line.lower()
     # feature/section labels: 'Name (v2.2.0)' or 'Name (v2.2.0) — ...'
     if re.search(r"\(\s*v?" + re.escape(vstr) + r"(?:\.\d+)*\s*\)", low):
@@ -233,6 +238,21 @@ def _is_legit_tag(line, vstr):
         return True
     # '(v3.x–v4.x, on demand)' range in legacy doc index
     if re.search(r"v\d+\.x\s*[–-]\s*v\d+\.x", low):
+        return True
+    # Security Gate's own version (Checkpoint E narrowing): only the token
+    # immediately governed by "Security Gate" ('Gate 2.0' / 'Gate v2.0'), or a
+    # scoped 'v2.0 list' reference on a line that clearly discusses the gate
+    # checklist. A FinalCode v2.0 claim elsewhere on the line still warns.
+    if vstr == "2.0" and digits_start is not None:
+        before = low[:digits_start].rstrip()
+        if re.search(r"security gate\s*v?$", before):
+            return True
+        after = low[digits_end:digits_end + 6] if digits_end is not None else ""
+        if after.startswith(" list") and "security gate" in low:
+            return True
+    # Capability's own version: strict numbered-list shape only, e.g.
+    # '1. engineering-review (Analysis) v1.0.0' — not arbitrary '(x) vX.Y.Z'.
+    if re.match(r"\s*\d+\.\s+\S+\s+\([^()]+\)\s*v?" + re.escape(vstr) + r"(?:\.\d+)*\s*$", line):
         return True
     return False
 
@@ -348,7 +368,12 @@ def self_test():
         open(os.path.join(tmp, "core", "archive", "old.md"), "w", encoding="utf-8").write(
             "archived doc; still v1.2.0 text\n")
         open(os.path.join(tmp, "references", "gates.md"), "w", encoding="utf-8").write(
-            "# g\n\nThis is still v2.3.0 text.\n")
+            "# g\n\nThis is still v2.3.0 text.\n"
+            "See the full Security Gate 2.0 checklist; audit against the full v2.0 list.\n"
+            "Also see Security Gate v2.0 for details.\n"
+            "1. engineering-review (Analysis) v1.0.0\n"
+            "FinalCode v2.0 continues to describe current behavior.\n"
+            "Default Certification (legacy) v4.3.0\n")
         open(os.path.join(tmp, "orphan.md"), "w", encoding="utf-8").write("orphan\n")
         r = validate(tmp)
         assert r["current_version"] == "5.2.0", r
@@ -358,6 +383,13 @@ def self_test():
         w = r["outdated_version_warnings"]
         assert any(o["version"] == "v2.3.0" for o in w), w
         assert not any(o["version"] == "v1.0.0" for o in w), "history section excluded"
+        assert not any("Security Gate 2.0 checklist" in o["snippet"] or "Security Gate v2.0" in o["snippet"]
+                       for o in w), "Security Gate 2.0 references are the gate version, not FinalCode"
+        assert any("FinalCode v2.0 continues" in o["snippet"] for o in w), \
+            "genuine FinalCode v2.0 claim must still warn"
+        assert not any("engineering-review" in o["snippet"] for o in w), "capability version tag is not a FinalCode claim"
+        assert any("Default Certification (legacy) v4.3.0" in o["snippet"] for o in w), \
+            "arbitrary parenthesized legacy declaration must still warn"
         assert not any("old.md" in o["file"] for o in w), "archive dir skipped"
         assert any(o["file"] == "orphan.md" for o in r["orphaned_files"]), r["orphaned_files"]
         assert not any(o["file"] == "core/decision-engine.md" for o in r["orphaned_files"]), "glob-referenced"
