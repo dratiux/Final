@@ -10,7 +10,10 @@ import json
 import re
 import sys
 
-ID_RE = re.compile(r"^FC-[A-Z]+-\d+$")
+# Canonical finding ID: FC-<CATEGORY>-<NNN> with a zero-padded 3-digit
+# number (e.g. FC-SEC-001). One schema only — unpadded forms such as
+# FC-SEC-1 are rejected so IDs cannot drift between runs/models.
+ID_RE = re.compile(r"^FC-[A-Z]+-\d{3}$")
 SEVERITIES = {"Critical", "High", "Medium", "Low", "Informational"}
 STATUSES = {"Confirmed", "Needs Verification", "Not Verified"}
 CLASSIFICATIONS = {"Confirmed Defect", "Security Vulnerability",
@@ -32,7 +35,7 @@ def validate(findings, score=None, grade=None):
             if f.get(field) in (None, "", []):
                 errors.append(f"{tag}: missing required field '{field}'")
         if not ID_RE.match(f.get("id", "")):
-            errors.append(f"{tag}: id must match FC-<CATEGORY>-<NUMBER>")
+            errors.append(f"{tag}: id must match canonical FC-<CATEGORY>-<NNN> (zero-padded 3-digit)")
         elif f["id"] in seen:
             errors.append(f"{tag}: duplicate finding id")
         seen.add(f.get("id"))
@@ -50,12 +53,14 @@ def validate(findings, score=None, grade=None):
 
 
 def self_test():
-    good = {"id": "FC-SEC-1", "classification": "Confirmed Defect",
+    good = {"id": "FC-SEC-001", "classification": "Confirmed Defect",
             "severity": "High", "status": "Confirmed", "category": "Security",
             "evidence": "e", "affected_files": ["a"], "impact": "i",
             "root_cause": "r", "preventive_recommendation": "p",
             "recommended_fix": "f", "verification_method": "v", "confidence": "High"}
     assert validate([good], 95.9, "A+") == []
+    unpadded = dict(good, id="FC-SEC-1")
+    assert len(validate([unpadded])) == 1, "unpadded ID must be rejected (canonical FC-<CAT>-<NNN>)"
     bad = dict(good, id="bad-id", severity="Urgent")
     errs = validate([good, bad, dict(good)], 64, "A")
     assert len(errs) == 4, errs  # bad id, bad severity, duplicate id, grade mismatch
