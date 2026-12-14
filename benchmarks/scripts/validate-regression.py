@@ -316,14 +316,30 @@ class RegressionValidator:
         }
 
 
-def main():
-    """Main entry point."""
+def main(argv=None):
+    """Main entry point.
+
+    This is a CI/development validator, not a runtime skill artifact writer.
+    Local runs default to benchmarks/validation-results.json; CI passes
+    --output with a controlled runner-workspace path so the tracked result
+    file is not overwritten.
+    """
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--output", default=None,
+        help="where to write validation results (default: benchmarks/validation-results.json)",
+    )
+    args = parser.parse_args(argv)
+
     benchmarks_dir = os.path.join(os.path.dirname(__file__), "..")
     validator = RegressionValidator(benchmarks_dir)
     result = validator.run_validation()
 
     # Save results
-    output_path = os.path.join(benchmarks_dir, "validation-results.json")
+    output_path = args.output or os.path.join(benchmarks_dir, "validation-results.json")
+    os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
     with open(output_path, "w") as f:
         json.dump(result, f, indent=2)
 
@@ -334,4 +350,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])

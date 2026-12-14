@@ -10,6 +10,8 @@ jobs:
     name: Skill integrity, self-tests, benchmark regression
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
     steps:
       - uses: actions/checkout@v4
 
@@ -29,4 +31,6 @@ jobs:
           done
 
       - name: Validate benchmark regression
-        run: python3 benchmarks/scripts/validate-regression.py
+        # Benchmark tooling is CI-scoped, not a runtime skill artifact: write
+        # results to the controlled runner workspace, never over the tracked file.
+        run: python3 benchmarks/scripts/validate-regression.py --output "$RUNNER_TEMP/finalcode-validation-results.json"
