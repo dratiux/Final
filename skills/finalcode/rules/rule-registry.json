@@ -1,5 +1,5 @@
 {
-  "version": "5.4.0",
+  "version": "5.5.0",
   "lastUpdated": "2026-11-28",
   "description": "Canonical in-package engineering rule registry. Machine-readable index of all active rules, consumed at Phase 0 (rule applicability) and Phase 3 (severity/classification defaults). Detection criteria live in the gate checklists (checklistRef); this file is the single source of truth for rule identity, gate, severity, classification, and lifecycle. Kept in 1:1 lockstep with benchmarks/rule-stability.json and benchmarks/rule-validation-matrix.json by CI.",
   "rules": [

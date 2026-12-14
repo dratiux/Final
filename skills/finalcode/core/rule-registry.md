@@ -87,7 +87,7 @@ file (see `plugins/sdk.md`). Example of a core entry:
 
 ```json
 {
-  "version": "5.4.0",
+  "version": "5.5.0",
   "lastUpdated": "2026-11-28",
   "rules": [
     {

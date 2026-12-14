@@ -4,6 +4,40 @@ All notable changes to FinalCode are documented in this file.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.5.0] - 2026-12-14
+
+### Added
+
+- `scripts/verdict.py` — canonical final verdict runner: validates the complete findings set (via `validate_findings.py`), enforces Security Gate attestation, and applies the non-overridable rule that a confirmed Critical security finding always forces NOT READY (exit 2) under every profile, regardless of overrides. Invalid or ambiguous input fails closed (exit 3).
+- `scripts/artifact_policy.py` + `references/artifact-policy.md` — canonical artifact-output policy: artifacts resolve to an external output root via one mechanism; repository-contained output (including symlinked, nested, and second-repository paths) is rejected in read-only modes before any write; scoped `--allow-in-target` / `--allow-in-repo` authorization in write modes.
+- `scripts/profile_resolution.py` — canonical profile resolver (config > CLI > detected > Default) returning profile + selection source; unknown explicit profiles fail closed.
+- Prospective determinism acceptance policy (`references/determinism-contract.md` §6): a new versioned evaluation baseline is gated on zero deterministic tooling defects with judgment variation measured separately; historical evaluation records are preserved unchanged.
+
+### Changed
+
+- **Breaking:** Finding IDs must be canonical zero-padded `FC-<CATEGORY>-<NNN>` (e.g. `FC-SEC-001`); unpadded IDs such as `FC-SEC-1` are now rejected by `validate_findings.py`. Migration: zero-pad the numeric part.
+- **Breaking:** `report_scaffold.py` default output location changed from CWD-relative `.finalcode/reports` to the external canonical default (`$FINALCODE_OUTPUT_DIR` or `~/.finalcode/reports`). Migration: pass `--out-dir` explicitly to keep the previous location (subject to artifact policy).
+- Evaluation comparator (`compare_eval_runs.py`) semantics split: `deterministic` now reports zero *deterministic defects* (ID-schema drift, duplicate IDs, incompatible records); judgment variation is reported via separate severity/classification drift, score variance, profile drift, and `cross_model_identical`. IDs are normalized for joining historical padded/unpadded runs. Consumers must distinguish tooling defects from AI judgment variation.
+- Unknown certification profiles are rejected at final verdict time (exit 3) instead of being recorded and ignored; valid names are canonicalized case-insensitively.
+- Profile precedence canonicalized: explicit configuration > CLI flag > automatic detection > Default Certification (CLI now outranks detection). No profile is silently substituted for an invalid explicit value.
+
+### Fixed
+
+- Outdated-version matcher false positives: "Security Gate 2.0" references and numbered capability-version tags no longer warn; genuine stale version claims still warn (position-aware exceptions with regression tests).
+- Approval contract made explicit and consistent across `SKILL.md` and `references/workflows.md` (explicit scoped approval before writes; separate authorization for commit/push/merge/release/deployment/hosted writes; no automated or inferred approval).
+- README script inventory corrected and categorized (user-facing / internal validation / tests), with a consistency test.
+
+### Removed
+
+- Discontinued Paseo configuration (`paseo.json`); OpenCode Desktop is used instead. No repository functionality depended on it.
+
+### Verification
+
+- `validate_skill_integrity.py`: ok, 0 errors, 0 broken references, 0 orphans (9 explained historical/compatibility version warnings remain, including the historical "from v5.4.0 onward" closed-set enforcement note).
+- All 12 script self-tests pass (`artifact_policy`, `test_artifact_policy`, `report_scaffold`, `verdict`, `test_security_blocker`, `validate_findings`, `health_score`, `compare_eval_runs`, `profile_resolution`, `test_profile_resolution`, `validate_skill_integrity`, `test_approval_contract`).
+- `benchmarks/scripts/validate-regression.py --output <temp>`: PASS (tracked results untouched).
+- Historical evaluation data unchanged; cross-model identity/reliability remains unproven and is not claimed by this release.
+
 ## [5.4.0] - 2026-11-28
 
 ### Added
