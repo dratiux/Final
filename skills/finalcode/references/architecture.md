@@ -150,7 +150,7 @@ FinalCode is a production certification, engineering documentation, and intellig
 
 **Consumers:** Certification Engine
 
-**Sections:** 37 documented sections with fixed ordering
+**Sections:** the registered sections in `references/report-format.md` (Report Engine Section Registry — the single authoritative source; 52 unconditional + 3 mode-conditional), in fixed ordering
 
 #### Certification Engine
 

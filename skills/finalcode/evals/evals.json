@@ -15,7 +15,9 @@
       "detected_findings": "array of {id, locations} for every finding the run reported",
       "assigned_severities": "array of {id, severity} — the severity each finding received from this run",
       "phase_05_classifications": "array of {id, classification} using Phase 0.5 categories: Confirmed Defect, Engineering Recommendation, Architecture Decision, Accepted Trade-off, Contextual Constraint (see core/decision-engine.md, Phase 0.5); missing = observation not surfaced by the run",
-      "final_health_score": "number, the health score the run reported (reproducible via scripts/health_score.py on the run's findings)"
+      "final_health_score": "number, the health score the run reported (reproducible via scripts/health_score.py on the run's findings)",
+      "selected_profile": "REQUIRED for new runs: resolved certification profile from the closed catalog, produced by scripts/profile_resolution.py. Legacy records without this field are explicitly unassessable for profile drift and must never be backfilled with a guessed value.",
+      "profile_source": "REQUIRED for new runs when selected_profile is present: selection source — config | cli | detected | default (precedence authority: core/certification-profiles.md § Profile Selection)"
     },
     "scoring_baseline": {"score-is-deterministic": "95.9 / A+ / Excellent (invariant across models)"}
   },

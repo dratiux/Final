@@ -200,14 +200,14 @@ On the identical `tiny-app` fixture (a Python API-shaped module), three 2026-11-
 
 ## Profile Selection
 
-The active profile is selected by:
+This section is the **single authority** for profile precedence; other documents reference it and must not restate a conflicting order. Canonical precedence (implemented by `scripts/profile_resolution.py`):
 
 1. **Explicit configuration**: `profile: "enterprise"` in finalcode.config.json
-2. **Automatic detection**: Project Classification Engine selects the best matching profile
-3. **Command-line flag**: `--profile saas`
+2. **Command-line flag**: `--profile saas` (explicit per-invocation intent; never overridden by detection)
+3. **Automatic detection**: Project Classification Engine selects the best matching profile
 4. **Default**: Default Certification (preserves v4.3.0 behavior)
 
-The selected profile must be one of the profiles defined in this catalog (closed set). A detection result that matches no catalog profile falls back to Default Certification with the reason recorded in the report. An unknown profile name in configuration is an error at Phase 0, never a silent fallback.
+Rules: the selected profile must be one of the profiles defined in this catalog (closed set). An unknown profile name in configuration **or** the CLI flag is an error at Phase 0, never a silent fallback. A detection result that is unknown, missing, or ambiguous (multiple distinct candidates) falls back to Default Certification with the reason recorded in the report. The resolver returns the profile **and its source** (`config` / `cli` / `detected` / `default`); the effective profile and source must be visible in the final report and recorded as `selected_profile` / `profile_source` in new evaluation run records (legacy records without these fields remain explicitly unassessable — never guess a profile for them).
 
 ## Profile Overrides
 
