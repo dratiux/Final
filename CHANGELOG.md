@@ -4,6 +4,40 @@ All notable changes to FinalCode are documented in this file.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.0] - 2026-12-17
+
+First major release of the unified **Final** ecosystem. The repository formerly published as FinalCode now ships seven integrated capabilities under shared Final contracts. FinalCode remains the certification capability and verdict authority; its own capability version is unchanged (5.5.0).
+
+### Added
+
+- **Final parent router** (`skills/final/`) — presence-based discovery of installed capabilities, routed FinalCode execution with verbatim verdict capture, B-7 sidecar consumption as hash-pinned B-6 references, presentation, and routing-envelope emission. The router never reinterprets a capability verdict.
+- **Shared contracts and registry** (`specs/final/`) — `registry.json` as the single machine-readable authority; cross-platform output-root contract (D-β Revision 10); `final.envelope` 1.0 provenance shapes (B-1–B-7: hash-pinned references, additive sidecars); harness/verify/review/security/deploy contracts; stdlib-only CI drift validator with a 25-case adversarial drill.
+- **FinalCode envelope sidecar (B-7)** — additive `{timestamp}-{mode}.envelope.json` emitted downstream of verdict capture; verdict bytes and exit codes byte-identical whether or not the sidecar is produced.
+- **FinalHarness** (contract v0.1) — `CTRL-<AREA>-<NNN>` control evaluation against hash-valid evidence and fail-closed approval records; no approval artifact unless every active control passes.
+- **FinalVerify** (contract v1.0) — independent replay verification of producer envelopes and referenced artifacts (B-3-ordered checks); stale-hash and incompatible-major evidence fail closed; producer artifacts never modified.
+- **FinalReview** (contract v1.0) — deterministic per-file change-set dispositions (`reviewed` / `needs-attention` / `not-evaluated`), read-only over the target, no verdict authority.
+- **FinalSecurity** (contract v1.0) — read-only heuristic credential-pattern scanning with redacted, hash-bound observations (pattern, file, line, line-hash; secret values never reported) under a closed profile catalog.
+- **FinalDeploy** (contract v1.0) — hash-pinned release-manifest preparation and rollback-plan preparation gated on revalidated FinalHarness approval artifacts. Deployment **execution is intentionally unimplemented and always refused**.
+- **Repo-local OpenCode integration** — `.opencode/agent/final.md` and `.opencode/commands/final.md` register the `final` agent and `/final` command without any plugin (verified on OpenCode v2.4.5).
+- **Optional plugin scaffold** (`plugin/`, package `final-opencode-plugin` 0.1.0) — private and unpublished; registration via config hook remains unverified.
+- **Expanded CI** — skill integrity, all 19 capability script self-tests, benchmark regression, and spec drift validation with adversarial drill.
+
+### Changed
+
+- **Repository renamed** `dratiux/FinalCode` → `dratiux/Final`; badges, links, and `npx skills add` references updated to the canonical slug. Runtime identifiers are unchanged for compatibility: capability id `finalcode`, `$FINALCODE_OUTPUT_DIR`, `~/.finalcode/` output roots, and the `finalcode` contract namespace.
+- Release documentation consolidated in `RELEASE.md` (integrity manifest, compatibility matrix, installation/upgrade/rollback, limitations register).
+
+### Limitations
+
+- P8 remains **PARTIALLY CLOSED** — repo-local `.opencode` integration verified; optional plugin registration remains unverified and unpublished.
+- D-γ (per-run output layout) remains **DEFERRED** — flat placement only. R6 hash fixture remains **excluded/unverified**.
+- FinalSecurity patterns are heuristic credential shapes; zero observations is not proof of security.
+- No npm publication and no plugin/marketplace distribution are part of this release.
+
+### Verification
+
+- 19/19 capability self-tests pass; skill integrity 0 errors; benchmark regression PASS; drift validator PASS with 25/25 adversarial detections; verdict byte-identity preserved (including through the router); cross-capability chain (certify → route → verify → review → security → harness → deploy-prepare, deploy execution refused) passes; clean-copy installation/discovery passes. Integrity manifest in `RELEASE.md` verified 12/12 at release preparation.
+
 ## [5.5.0] - 2026-12-14
 
 ### Added
