@@ -1,0 +1,254 @@
+{
+  "registry_type": "final.spec-registry",
+  "registry_version": "1.1.0",
+  "schema_version": 1,
+  "description": "Machine-readable registry of shared Final capability contract specifications in specs/final/ (D-α, APPROVED). Pins contract identifiers, versions, and the normative enum/parameter sets that the CI drift check validates against the spec documents. Extensible: new contracts are added as new keys under \"contracts\"; new capability-local specs are added as one file under \"capabilities/\" and referenced from the governing contract's \"capability_local_specs\". No capability activation, deployment, or approval states are recorded here beyond the D8-approved decision states listed in \"decision_states\". Scope distinction (F-12): this registry is FinalCode-scoped in that it records FinalCode's capability-local binding (capabilities/finalcode.md); registration of the D-β contract here does NOT mean D-β has been adopted by FinalCode's existing runtime behavior or by any other capability — contract applicability and adoption are defined in the contract spec (output-root/1.output-root.md §1.19: the shared contract governs new capabilities; FinalCode behavior is unchanged) and remain per-capability decisions. Per-capability B-4 contract declarations are recorded under capability_declarations when (and only when) a capability adopts a shared contract (adoptions: finalcode -> final.envelope P3a; final -> final.envelope P3b, which consumes child envelopes across majors via supported).",
+  "non_identity_with": {
+    "path": "skills/finalcode/rules/rule-registry.json",
+    "other_registry_type": "finalcode.rule-registry",
+    "relationship": "unrelated registries",
+    "note": "skills/finalcode/rules/rule-registry.json enumerates FinalCode's audit rule IDs (R6/R72 etc.) and rule definitions (the 'other_registry_type' label above is descriptive only; that file declares no registry_type field). This registry enumerates shared Final capability contract IDs and their pinned normative values. The two registries share no keys and must never be cross-populated; any identically-labeled fields (e.g. version strings) refer to different artifacts."
+  },
+  "scope": {
+    "capability": "FinalCode capability-local binding recorded here; shared-contract applicability applies only to capabilities that adopt the registered contracts (per contract spec §1.19, FinalCode's existing behavior is unchanged and registration alone does not adopt D-β)",
+    "excluded": [
+      "FinalDeploy: H (shared-namespace baseline finalcode/finaldeploy/) is DEFERRED; no FinalDeploy namespace semantics or FinalDeploy entries exist in this registry",
+      "per-run layout specifics: D-γ is DEFERRED; no successor, replacement, or future contract-generation semantics are defined by this registry"
+    ]
+  },
+  "decision_states": {
+    "D-alpha": "APPROVED",
+    "D-beta": "APPROVED at Revision 10 (D8.11); implementation authorization: NONE",
+    "D-gamma": "DEFERRED",
+    "H": "RESOLVED (D8.34): shared D-beta namespace finalcode/finaldeploy",
+    "P11": "APPROVED WITH CONDITIONS",
+    "F": "APPROVED (P11 window only)",
+    "G": "APPROVED (channel); package specifics PENDING P8"
+  },
+  "contracts": {
+    "final.output-root": {
+      "contract_id": "final.output-root",
+      "title": "Cross-platform capability-output-root contract (D-β)",
+      "status": "approved",
+      "version": "revision-10",
+      "spec_file": "output-root/1.output-root.md",
+      "capability_local_specs": [
+        "capabilities/finalcode.md"
+      ],
+      "resolution": {
+        "order": [
+          "explicit-operator-override",
+          "platform-default-root",
+          "capability-namespace",
+          "per-run-directory"
+        ],
+        "fixed_literal": "finalcode",
+        "platforms": {
+          "linux": {
+            "first_candidate": "$XDG_DATA_HOME/finalcode",
+            "first_candidate_rule": "XDG_DATA_HOME used only when set, non-empty, and absolute",
+            "fallback_candidate": "$HOME/.local/share/finalcode",
+            "fallback_traversal": "class-I-only",
+            "no_valid_home": "fail-closed"
+          },
+          "macos": {
+            "first_candidate": "$HOME/Library/Application Support/finalcode",
+            "fallback_candidate": null,
+            "no_valid_home": "fail-closed"
+          },
+          "windows": {
+            "first_candidate": "%LOCALAPPDATA%\\finalcode",
+            "first_candidate_rule": "LOCALAPPDATA used only when set and absolute",
+            "fallback_candidate": "%USERPROFILE%\\AppData\\Local\\finalcode",
+            "fallback_character": "deterministic-conventional-not-claimed-identical",
+            "fallback_traversal": "class-I-only"
+          }
+        },
+        "override_semantics": "sole-candidate; no platform fallback on invalid or rejected override",
+        "fallback_rule": "sole-fallback-edge-per-platform; only Class I (invalid input) traverses it; no rejection, containment, or operational failure triggers fallback"
+      },
+      "enums": {
+        "input_classes": [
+          "class-i-invalid-input",
+          "class-ii-rejected-candidate",
+          "class-iii-operational-failure"
+        ],
+        "failure_classes": [
+          "validation-failure",
+          "revalidation-failure",
+          "creation-failure",
+          "successful-creation-acknowledged-residual-race"
+        ],
+        "namespace_state_transitions": [
+          "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9"
+        ],
+        "c1_order": [
+          "C1.a",
+          "C1.b",
+          "C1.c",
+          "C1.d"
+        ],
+        "creation_stage": [
+          "C2"
+        ],
+        "marker_forms": [
+          "directory",
+          "file"
+        ]
+      },
+      "pinned_parameters": {
+        "check_b_depth": 1,
+        "check_b_entry_ceiling": 1000,
+        "check_b_follows_symlinks": false,
+        "marker_detection_level": "marker-level-only",
+        "check_a_direction": "upward-ancestors-inclusive",
+        "c2_leaf_preexisting": "collision-failure-never-overwrite"
+      },
+      "limitation_strings": {
+        "namespace_not_fully_inspectable": "namespace not fully inspectable",
+        "marker_appeared_after_validation": "repository marker appeared after validation",
+        "namespace_dropped_before_revalidation": "namespace disappeared between validation and revalidation",
+        "namespace_not_inspectable_at_revalidation": "namespace not inspectable at revalidation",
+        "namespace_state_changed": "namespace state changed at creation boundary"
+      },
+      "pinned_values": {
+        "residual_window_sentence": "A root marker created after C1.d's inspection and before or during the C2 leaf mkdir is within the documented residual window. This remains true whether the marker persists until mkdir completion or is removed before completion. No detection or rejection is guaranteed for this interval."
+      },
+      "acceptance_tests": {
+        "canonical_inventory": "tests 1-47",
+        "range": [1, 47],
+        "inventory_section": "section 3 of output-root/1.output-root.md"
+      }
+    },
+    "final.envelope": {
+      "contract_id": "final.envelope",
+      "title": "Shared capability envelope contract (B-1/B-2/B-3/B-4/B-5)",
+      "status": "approved",
+      "version": "1.0",
+      "spec_file": "envelope/1.envelope.md",
+      "capability_local_specs": [],
+      "lifecycle_states": [
+        "not_started",
+        "running",
+        "completed",
+        "failed",
+        "aborted",
+        "partial"
+      ],
+      "field_requirements": {
+        "envelope":    { "router": "R", "certifying": "R", "assessing": "R", "verifying": "R", "governance": "R" },
+        "capability":  { "router": "R", "certifying": "R", "assessing": "R", "verifying": "R", "governance": "R" },
+        "run_id":      { "router": "R", "certifying": "R", "assessing": "R", "verifying": "R", "governance": "R" },
+        "target":      { "router": "N/A", "certifying": "R", "assessing": "R", "verifying": "R", "governance": "C" },
+        "mode":        { "router": "R", "certifying": "R", "assessing": "R", "verifying": "R", "governance": "R" },
+        "outputs":     { "router": "C", "certifying": "R", "assessing": "R", "verifying": "R", "governance": "C" },
+        "execution":   { "router": "R", "certifying": "R", "assessing": "R", "verifying": "R", "governance": "R" },
+        "limitations": { "router": "R", "certifying": "R", "assessing": "R", "verifying": "R", "governance": "R" },
+        "inputs":      { "router": "C", "certifying": "C", "assessing": "C", "verifying": "R", "governance": "C" },
+        "policy_ref":  { "router": "N/A", "certifying": "R", "assessing": "O", "verifying": "C", "governance": "O" },
+        "outcome_ref": { "router": "O", "certifying": "R", "assessing": "R", "verifying": "R", "governance": "C" }
+      },
+      "declaration_model": {
+        "used_enum": ["required", "produces", "consumes", "optional"],
+        "contract_field": "contract",
+        "implemented_field": "implemented",
+        "supported_field": "supported",
+        "supported_form": "declared-list-of-majors",
+        "omit_unused": true,
+        "mandatory_contract": "final.envelope",
+        "unknown_major": "incompatible"
+      }
+    },
+    "final.harness": {
+      "contract_id": "final.harness",
+      "title": "FinalHarness control-reference and run-record contract",
+      "status": "approved",
+      "version": "0.1",
+      "spec_file": "harness/1.harness.md",
+      "capability_local_specs": []
+    },
+    "final.verify": {
+      "contract_id": "final.verify",
+      "title": "FinalVerify replay-verification contract",
+      "status": "approved",
+      "version": "1.0",
+      "spec_file": "verify/1.verify.md",
+      "capability_local_specs": []
+    },
+    "final.review": {
+      "contract_id": "final.review",
+      "title": "FinalReview change-set review contract",
+      "status": "approved",
+      "version": "1.0",
+      "spec_file": "review/1.review.md",
+      "capability_local_specs": []
+    },
+    "final.security": {
+      "contract_id": "final.security",
+      "title": "FinalSecurity heuristic evidence contract",
+      "status": "approved",
+      "version": "1.0",
+      "spec_file": "security/1.security.md",
+      "capability_local_specs": []
+    },
+    "final.deploy": {
+      "contract_id": "final.deploy",
+      "title": "FinalDeploy preparation contract (execution excluded)",
+      "status": "approved",
+      "version": "1.0",
+      "spec_file": "deploy/1.deploy.md",
+      "capability_local_specs": []
+    }
+  },
+  "capability_tag_states": {
+    "FC": "frozen",
+    "CTRL": "implemented",
+    "FVER": "implemented",
+    "FREV": "implemented",
+    "FSEC": "implemented",
+    "FDEP": "implemented",
+    "FHN": "rejected"
+  },
+  "capability_declarations": {
+    "finalcode": {
+      "contracts": [
+        { "contract": "final.envelope", "used": "required", "implemented": "1" }
+      ]
+    },
+    "final": {
+      "contracts": [
+        { "contract": "final.envelope", "used": "required", "implemented": "1", "supported": ["1"] }
+      ]
+    },
+    "finalharness": {
+      "contracts": [
+        { "contract": "final.envelope", "used": "required", "implemented": "1" },
+        { "contract": "final.harness", "used": "required", "implemented": "0.1" }
+      ]
+    },
+    "finalverify": {
+      "contracts": [
+        { "contract": "final.envelope", "used": "required", "implemented": "1", "supported": ["1"] },
+        { "contract": "final.verify", "used": "required", "implemented": "1" }
+      ]
+    },
+    "finalreview": {
+      "contracts": [
+        { "contract": "final.envelope", "used": "required", "implemented": "1" },
+        { "contract": "final.review", "used": "required", "implemented": "1" }
+      ]
+    },
+    "finalsecurity": {
+      "contracts": [
+        { "contract": "final.envelope", "used": "required", "implemented": "1" },
+        { "contract": "final.security", "used": "required", "implemented": "1" }
+      ]
+    },
+    "finaldeploy": {
+      "contracts": [
+        { "contract": "final.envelope", "used": "required", "implemented": "1" },
+        { "contract": "final.deploy", "used": "required", "implemented": "1" }
+      ]
+    }
+  }
+}
