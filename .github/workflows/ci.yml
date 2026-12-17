@@ -24,7 +24,7 @@ jobs:
 
       - name: Run deterministic script self-tests
         run: |
-          for script in skills/finalcode/scripts/*.py; do
+          for script in skills/*/scripts/*.py; do
             echo "::group::$script --self-test"
             python3 "$script" --self-test
             echo "::endgroup::"
@@ -34,3 +34,10 @@ jobs:
         # Benchmark tooling is CI-scoped, not a runtime skill artifact: write
         # results to the controlled runner workspace, never over the tracked file.
         run: python3 benchmarks/scripts/validate-regression.py --output "$RUNNER_TEMP/finalcode-validation-results.json"
+
+      - name: Validate specs/final drift (D-α)
+        # Spec registry ↔ spec-document consistency for the D-β rev-10
+        # output-root contract: stdlib-only, deterministic, exits non-zero on
+        # any pinned-value drift (contract id/version, platform roots,
+        # residual-window sentence, FinalCode binding, no FinalDeploy entries).
+        run: python3 specs/final/scripts/validate-specs.py
