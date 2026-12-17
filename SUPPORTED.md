@@ -43,7 +43,7 @@
 - Quality gates, security checks, and report generation work with any Skills-compatible agent
 - Framework support depends on project structure, tooling availability, and AI model access
 - Refer to the [Skills documentation](https://skills.sh) for the latest supported environments
-- Installation: the `npx skills add` route requires network access and the skills.sh service; a documented manual fallback (copying the `skills/finalcode/` package into the agent's supported Skills directory) is in `README.md` § Installation. For OpenCode, the officially documented discovery paths are global `~/.config/opencode/skills/`, project `.opencode/skills/`, and the `~/.claude/skills/`, `~/.agents/skills/`, `.claude/skills/`, `.agents/skills/` compatibility sources (https://opencode.ai/docs/skills); the package form is `<skill-id>/SKILL.md`. OpenCode Desktop uses this documented mechanism, but its Desktop-specific UI behavior has not been independently tested
+- Installation: the `npx skills add` route requires network access and the skills.sh service; a documented manual fallback (copying a `skills/<capability>/` package, e.g. `skills/finalcode/`, into the agent's supported Skills directory) is in `README.md` § Installation. For OpenCode, the officially documented discovery paths are global `~/.config/opencode/skills/`, project `.opencode/skills/`, and the `~/.claude/skills/`, `~/.agents/skills/`, `.claude/skills/`, `.agents/skills/` compatibility sources (https://opencode.ai/docs/skills); the package form is `<skill-id>/SKILL.md`. OpenCode Desktop uses this documented mechanism, but its Desktop-specific UI behavior has not been independently tested
 
 ## Plugin Architecture
 
@@ -72,6 +72,8 @@ Each policy defines blocking rules, enabled gates, required evidence, minimum qu
 
 | Version | Date | Stability | Summary |
 |---------|------|-----------|---------|
+| 6.0.0 | 2026-12-17 | Stable | Unified Final ecosystem: seven capabilities, shared contracts, router |
+| 5.5.0 | 2026-12-14 | Stable | Security verdict enforcement |
 | 5.0.0 | 2026-07-14 | Stable | Organization Intelligence Platform |
 | 4.5.0 | 2026-07-14 | Stable | Engineering Decision Validation Framework |
 | 4.4.0 | 2026-07-14 | Stable | Context-Aware Certification Framework |

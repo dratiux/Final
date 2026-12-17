@@ -2,7 +2,7 @@
 
 ## Responsible Disclosure
 
-Report security vulnerabilities through [GitHub Security Advisories](../../security/advisories/new). Do not report vulnerabilities through public issues.
+Report security vulnerabilities through [GitHub Security Advisories](https://github.com/dratiux/Final/security/advisories/new). Do not report vulnerabilities through public issues.
 
 You should receive a response within 48 hours. If you do not, follow up to confirm receipt.
 
@@ -20,15 +20,15 @@ You should receive a response within 48 hours. If you do not, follow up to confi
 
 | Version | Supported |
 |---------|-----------|
-| 5.1.x | Yes |
-| 5.0.x | Yes |
-| < 5.0 | No |
+| 6.0.x | Yes |
+| 5.5.x | Yes |
+| < 5.5 | No |
 
-Security patches are applied to the current major version and the previous two minor versions.
+Security patches are applied to the current major version and the previous minor release line.
 
 ## Scope
 
-FinalCode is a skill definition for the Skills ecosystem. It instructs AI assistants how to audit repositories. As such:
+Final is a set of seven skill definitions for the Skills ecosystem (the FinalCode coding and artifact-development capability plus router, harness, verify, review, security, and deploy-preparation companions). They instruct AI assistants how to audit repositories and handle release evidence. As such:
 
 - **No code execution.** FinalCode does not execute code itself.
 - **No network access.** FinalCode does not make network requests.

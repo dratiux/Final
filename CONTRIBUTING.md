@@ -103,30 +103,30 @@ Include:
 
 ## Releasing
 
-Releases are cut from `main` only, after all checks pass. Established since v3.2.0; every existing release on GitHub follows it.
+Releases are cut from `main` only, after all checks pass. The FinalCode-era process dates to v3.2.0; ecosystem releases (v6.0.0+) follow the product scheme below.
 
-1. **Version bump (one commit on `main`)** — set the new version in `skills/finalcode/SKILL.md`, the `version` field in `skills/finalcode/rules/rule-registry.json`, `skills/finalcode/core/rule-registry.md`, and `skills/finalcode/references/architecture.md`; add a `## [X.Y.Z] - YYYY-MM-DD` section to `CHANGELOG.md` (Keep a Changelog format: Added / Changed / Fixed / Removed).
+1. **Version declaration (one commit on `main`)** — for an ecosystem product release (`Final vX.Y.Z`), declare the version in a `## [X.Y.Z] - YYYY-MM-DD` section in `CHANGELOG.md` (Keep a Changelog format) and in `RELEASE.md`; capability, contract, and schema versions change only under their own rules (for a FinalCode-only release, bump `skills/finalcode/SKILL.md`, the `version` field in `skills/finalcode/rules/rule-registry.json`, `skills/finalcode/core/rule-registry.md`, and `skills/finalcode/references/architecture.md` as before).
 2. **Tag** — `vX.Y.Z` (semver, lowercase `v`, no suffixes), created as part of the release step below, targeting the release commit.
-3. **Release title** — exactly `FinalCode vX.Y.Z — <theme>`. The `FinalCode` prefix is always present, the separator is an em dash, and the theme is copied from the release's headline change in that version's CHANGELOG section — never invented.
+3. **Release title** — `Final vX.Y.Z` for ecosystem releases (v6.0.0 used the bare title; append ` — <theme>` only when the theme is stated in that version's CHANGELOG headline — never invented). Pre-6.0 releases used `FinalCode vX.Y.Z — <theme>`.
 4. **Release notes** — mirror the CHANGELOG section structure (Added / Changed / Fixed / Removed) and end with a `## Verification` section listing the pre-release check results (`validate_skill_integrity.py`, all `--self-test` runs, `validate-regression.py`).
 
 Create the tag and release together, so the tag exists at the moment the release is published:
 
 ```bash
-gh release create vX.Y.Z --target main --title "FinalCode vX.Y.Z — <theme>" --notes-file <notes.md>
+gh release create vX.Y.Z --target main --title "Final vX.Y.Z" --notes-file <notes.md>
 ```
 
 ### Release anti-patterns (do not do these)
 
 - **Never rename or delete a published tag.** Tags are referenced by commits, releases, and external links; renaming breaks all of them. If the release *title* is wrong, fix the title only: `gh release edit vX.Y.Z --title "..."`.
 - **Never cut a release before the version-bump commit is on `main`** — the tag must point at a commit whose SKILL.md, registry, and CHANGELOG already agree on the version.
-- **Never omit the `FinalCode` prefix or the theme** in the title (both were missing in pre-5.3.1 releases and had to be repaired in place).
+- **Never omit the product prefix** (`Final` for ecosystem releases; `FinalCode` for pre-6.0 releases — both were missing in pre-5.3.1 releases and had to be repaired in place).
 
 ## Review Checklist
 
 When reviewing a pull request:
 
-- [ ] Changes are in `skills/finalcode/` only
+- [ ] Changes are scoped to the intended capability (`skills/<capability>/`) and, for shared contracts, `specs/final/`
 - [ ] Skill structure is valid
 - [ ] No broken cross-references between documents
 - [ ] Terminology is consistent

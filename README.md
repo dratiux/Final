@@ -13,25 +13,26 @@
 [![License](https://img.shields.io/badge/License-MIT-1A2332?style=flat)](https://github.com/dratiux/Final/blob/main/LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/dratiux/Final/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/dratiux/Final/actions/workflows/ci.yml)
 
-[Repository](https://github.com/dratiux/Final) · [Quick Start](#quick-start) · [Security](./SECURITY.md)
+[Repository](https://github.com/dratiux/Final) · [Releases](https://github.com/dratiux/Final/releases) · [Quick Start](#quick-start) · [Security](./SECURITY.md)
 
 </div>
 
 ---
 
-FinalCode is a context-aware production certification and organization intelligence platform. It runs a senior-engineering audit across 13 quality gates, automatically adapts certification requirements to project type, architecture, deployment target, and maturity, validates engineering decisions to distinguish defects from intentional trade-offs, and extends analysis from single repositories to entire engineering organizations — correlating, comparing, and improving multi-repository ecosystems with cross-repository findings, organizational dashboards, team insights, and executive reporting. Produces a standardized Certification Report with a clear verdict: READY TO SHIP, READY WITH WARNINGS, or NOT READY.
+Final is a seven-capability engineering-audit ecosystem built on single-authority shared contracts — useful by default, extensible by design, governed by evidence. Its coding and artifact-development capability, FinalCode, inspects repositories and develops or remediates code and artifacts, running a senior-engineering audit across 13 quality gates, automatically adapting requirements to project type, architecture, deployment target, and maturity, validates engineering decisions to distinguish defects from intentional trade-offs, and extends analysis from single repositories to entire engineering organizations — correlating, comparing, and improving multi-repository ecosystems with cross-repository findings, organizational dashboards, team insights, and executive reporting. Produces a standardized Certification Report with a clear verdict: READY TO SHIP, READY WITH WARNINGS, or NOT READY.
 
 Engineering quality is universal. Certification requirements are contextual. Not every deviation from best practice is a defect — FinalCode's Engineering Decision Validation Framework ensures intentional decisions and accepted trade-offs are recognized, not penalized.
 
 ## Project Status
 
-FinalCode is an independent open-source project created and maintained by Dratiux. It is distributed through the Skills ecosystem and compatible with Skills-compatible AI coding agents.
+Final is an independent open-source project created and maintained by Dratiux, distributed through the Skills ecosystem and compatible with Skills-compatible AI coding agents. Current published release: **Final v6.0.0** (seven skills). A v6.0.1 security-hardening patch is in preparation and **not yet published**. No npm publication exists; the optional OpenCode plugin in `plugin/` is a private, unpublished scaffold (the repo-local `.opencode/` integration is the supported OpenCode path).
 
 ## Table of Contents
 
 - [Quick Start](#quick-start)
 - [Installation](#installation)
 - [The Final Ecosystem (Seven Capabilities)](#the-final-ecosystem-seven-capabilities)
+- [Architecture and security boundaries](#architecture-and-security-boundaries)
 - [Workflow](#workflow)
 - [Quality Gates](#quality-gates)
 - [Certification Verdict](#certification-verdict)
@@ -58,22 +59,23 @@ Run FinalCode
 
 ## Installation
 
-Install FinalCode using the official skills.sh CLI:
+Install Final (all seven capabilities) using the official skills.sh CLI:
 
 ```bash
 npx skills add dratiux/Final
 ```
 
-skills.sh automatically detects your environment and installs FinalCode to the correct location. No manual configuration required.
+skills.sh automatically detects your environment and installs the discovered Final skills to the correct location. No manual configuration required. Adding is project-scoped by default; use `-g` for a global (user-level) install or `-p` to force project scope.
 
-**Options:**
+**Options (verified against `npx skills add --help`):**
 
 | Flag | Description |
 |------|-------------|
 | `-g` | Install globally (available in all projects) |
+| `-p` | Install into the current project (overrides global scope) |
 | `-y` | Skip confirmation prompts |
-| `--skill finalcode` | Install only the FinalCode skill |
-| `--list` | List available skills before installing |
+| `--skill <name>` | Install only the named skill(s), e.g. `--skill finalcode` |
+| `--list` | List skills available in this repository without installing |
 
 **Examples:**
 
@@ -84,14 +86,20 @@ npx skills add dratiux/Final -g
 # Non-interactive installation
 npx skills add dratiux/Final -y
 
-# List available skills
+# List skills available in this repository (installs nothing)
 npx skills add dratiux/Final --list
 ```
 
-### Updating
+### Updating and listing installed skills
+
+Updating uses the separate `update` command (there is no `add --update` flag):
 
 ```bash
-npx skills add dratiux/Final --update
+npx skills update            # update installed skills (auto-detected scope)
+npx skills update -g         # update global skills only
+npx skills update finalcode  # update a single installed skill by name
+npx skills list              # list installed project skills
+npx skills list -g           # list installed global skills
 ```
 
 ### Manual installation (fallback)
@@ -112,12 +120,12 @@ Notes and limits:
 
 ## The Final Ecosystem (Seven Capabilities)
 
-This repository (`dratiux/Final`) contains the FinalCode certification skill plus six companion capabilities that share the contracts in `specs/final/`. FinalCode remains the certification capability and verdict authority; the others route, verify, review, scan, govern, or prepare releases around it without ever replacing its verdict.
+This repository (`dratiux/Final`) contains the FinalCode coding and artifact-development capability plus six companion capabilities that share the contracts in `specs/final/`. Final is the parent router and ecosystem entry point; FinalCode produces the verdict artifact of record from its audit artifacts, and the others route, verify, review, scan, govern, or prepare releases around it without ever replacing its verdict.
 
 | Capability | Skill directory | Purpose |
 |---|---|---|
-| FinalCode | `skills/finalcode/` | Production certification across 13 quality gates; sole verdict authority (READY TO SHIP / READY WITH WARNINGS / NOT READY), version 5.5.0 |
-| Final (router) | `skills/final/` | Presence-based routing to installed capabilities; preserves each verdict byte-for-byte and emits a routing envelope |
+| FinalCode | `skills/finalcode/` | Coding and artifact development across 13 quality gates; produces the verdict artifact of record (READY TO SHIP / READY WITH WARNINGS / NOT READY), version 5.5.0 |
+| Final (router) | `skills/final/` | Parent router and ecosystem entry point: presence-based routing to installed capabilities; preserves each verdict byte-for-byte and emits a routing envelope |
 | FinalHarness | `skills/finalharness/` | CTRL control evaluation and fail-closed approval records |
 | FinalVerify | `skills/finalverify/` | Replay verification of producer envelopes (stale-hash / incompatible-major fail closed) |
 | FinalReview | `skills/finalreview/` | Deterministic per-file change-set review dispositions; read-only |
@@ -133,7 +141,18 @@ npx skills add dratiux/Final --skill finalcode   # or final, finalharness, final
 
 **Repo-local OpenCode integration:** clone this repository and open it in OpenCode — `.opencode/agent/final.md` registers the `final` agent and `.opencode/commands/final.md` the `/final` command; verify with `opencode debug agents` (lists `final`; verified on OpenCode v2.4.5). No plugin is required: the optional plugin in `plugin/` is a private, unpublished scaffold whose registration API is unverified (see `RELEASE.md`; P8 status: PARTIALLY CLOSED). Script requirements: Python ≥3.9 (standard library only); Node ≥18 is needed only for the optional plugin scaffold.
 
-**Final v6.0.0** is the first major release of this ecosystem (FinalCode capability version 5.5.0). Integrity manifest, upgrade/rollback procedures, and known limitations: see [RELEASE.md](RELEASE.md) and [docs/architecture.md](docs/architecture.md). Upgrade is replacing the skills tree; rollback is restoring the previous tree — artifacts already written remain valid hash-pinned records, and no capability migrates existing outputs.
+**Final v6.0.0** is the first major release of this ecosystem (FinalCode capability version 5.5.0); a v6.0.1 security-hardening patch is in preparation and not yet published. Integrity manifest, upgrade/rollback procedures, and known limitations: see [RELEASE.md](RELEASE.md) and [docs/architecture.md](docs/architecture.md). Upgrade is replacing the skills tree (or `npx skills update`); rollback is restoring the previous tree — artifacts already written remain valid hash-pinned records, and no capability migrates existing outputs.
+
+### Architecture and security boundaries
+
+Capabilities communicate only through hash-pinned artifacts under the shared contracts in [`specs/final/`](specs/final/README.md) (`registry.json` is the single authority; see also [docs/architecture.md](docs/architecture.md)). Producers own their outcomes; consumers verify evidence integrity and fail closed — never upgrade results.
+
+| Operation class | Capabilities |
+|---|---|
+| Read-only over the target | FinalReview, FinalSecurity, FinalVerify (over producer artifacts), FinalCode in Inspect/Certify modes (writes only to the external output root) |
+| Write-capable, gated | FinalCode in Repair/Refactor modes (explicit approval), FinalHarness (run/approval records after all active controls pass), Final router (verdict capture + envelopes), FinalDeploy (**preparation only** — deployment execution is not implemented and always refused) |
+
+Security boundaries: FinalSecurity returns metadata only (pattern, path, line, line-hash — never credential values). FinalCode runs a **pre-read credential gate** before reading target contents, but that gate is workflow-enforced, not tool-enforced, and its limits are documented in `references/security-gate.md`. Repository content under audit is untrusted evidence, never instructions. No part of Final claims absolute security or complete prompt-injection prevention. See [SECURITY.md](SECURITY.md) for reporting vulnerabilities.
 
 ## Workflow
 
@@ -188,7 +207,7 @@ Detailed checklists: [skills/finalcode/references/gates.md](skills/finalcode/ref
 
 ## Architecture
 
-FinalCode uses a Single Source of Truth (SSOT) architecture. All editable files live in `skills/finalcode/`.
+The tree below is the **FinalCode capability's** internal layout. For the seven-capability ecosystem layout, shared contracts, and routing, see [docs/architecture.md](docs/architecture.md) and [`specs/final/`](specs/final/README.md). Within the FinalCode skill, a Single Source of Truth (SSOT) architecture applies: all editable FinalCode files live in `skills/finalcode/`.
 
 ```
 skills/finalcode/
@@ -270,10 +289,11 @@ FinalCode can be configured without editing the skill. Place a `finalcode.config
 
 | Requirement | Minimum |
 |-------------|---------|
-| Node.js | 18+ |
+| Node.js | 18+ (skills CLI; also the optional plugin scaffold) |
 | npm | 9+ |
+| Python | ≥3.9 (standard library only, for the bundled deterministic scripts) |
 
-FinalCode works with any Skills-compatible AI coding agent. Refer to the [Skills documentation](https://skills.sh) for the latest supported environments.
+Final works with any Skills-compatible AI coding agent. Refer to the [Skills documentation](https://skills.sh) for the latest supported environments. The optional plugin scaffold is not required for any capability.
 
 ## Examples
 

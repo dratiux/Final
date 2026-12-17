@@ -25,8 +25,8 @@ orientation only.
 
 | Capability | Role | Envelope class |
 |---|---|---|
-| FinalCode | Certification verdicts (verdict of record) | Certifying (+ B-7 sidecar) |
-| Final (router) | Orchestration + presentation | Router |
+| FinalCode | Coding and artifact development; produces the verdict artifact of record | Certifying (+ B-7 sidecar) |
+| Final (router) | Parent router and ecosystem entry point (orchestration + presentation) | Router |
 | FinalHarness | Control evaluation + approval records | Governance |
 | FinalVerify | Replay verification of producer evidence | Verifying |
 | FinalReview | Change-set review dispositions | Assessing |
