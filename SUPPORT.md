@@ -11,8 +11,8 @@
 
 ## Contact
 
-- [GitHub Issues](https://github.com/dratiux/FinalCode/issues) -- Bug reports, feature requests
-- [GitHub Discussions](https://github.com/dratiux/FinalCode/discussions) -- Questions, ideas
+- [GitHub Issues](https://github.com/dratiux/Final/issues) -- Bug reports, feature requests
+- [GitHub Discussions](https://github.com/dratiux/Final/discussions) -- Questions, ideas
 - dratiux@gmail.com
 
 ## Installation Issues

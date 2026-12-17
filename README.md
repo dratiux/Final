@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://github.com/dratiux/FinalCode">
+<a href="https://github.com/dratiux/Final">
   <img src="assets/finalcode-logo.svg" alt="FinalCode" width="468" />
 </a>
 
@@ -8,12 +8,12 @@
 
 **Context-Aware Production Certification & Engineering Organization Intelligence Platform**
 
-[![Skills](https://www.skills.sh/b/dratiux/FinalCode)](https://www.skills.sh/b/dratiux/FinalCode)
-[![Release](https://img.shields.io/github/v/release/dratiux/FinalCode?style=flat)](https://github.com/dratiux/FinalCode/releases)
-[![License](https://img.shields.io/badge/License-MIT-1A2332?style=flat)](https://github.com/dratiux/FinalCode/blob/main/LICENSE)
-[![CI](https://img.shields.io/github/actions/workflow/status/dratiux/FinalCode/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/dratiux/FinalCode/actions/workflows/ci.yml)
+[![Skills](https://www.skills.sh/b/dratiux/Final)](https://www.skills.sh/b/dratiux/Final)
+[![Release](https://img.shields.io/github/v/release/dratiux/Final?style=flat)](https://github.com/dratiux/Final/releases)
+[![License](https://img.shields.io/badge/License-MIT-1A2332?style=flat)](https://github.com/dratiux/Final/blob/main/LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/dratiux/Final/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/dratiux/Final/actions/workflows/ci.yml)
 
-[Repository](https://github.com/dratiux/FinalCode) · [Quick Start](#quick-start) · [Security](./SECURITY.md)
+[Repository](https://github.com/dratiux/Final) · [Quick Start](#quick-start) · [Security](./SECURITY.md)
 
 </div>
 
@@ -31,6 +31,7 @@ FinalCode is an independent open-source project created and maintained by Dratiu
 
 - [Quick Start](#quick-start)
 - [Installation](#installation)
+- [The Final Ecosystem (Seven Capabilities)](#the-final-ecosystem-seven-capabilities)
 - [Workflow](#workflow)
 - [Quality Gates](#quality-gates)
 - [Certification Verdict](#certification-verdict)
@@ -46,7 +47,7 @@ FinalCode is an independent open-source project created and maintained by Dratiu
 ## Quick Start
 
 ```bash
-npx skills add dratiux/FinalCode
+npx skills add dratiux/Final
 ```
 
 Then restart your AI coding agent and run:
@@ -60,7 +61,7 @@ Run FinalCode
 Install FinalCode using the official skills.sh CLI:
 
 ```bash
-npx skills add dratiux/FinalCode
+npx skills add dratiux/Final
 ```
 
 skills.sh automatically detects your environment and installs FinalCode to the correct location. No manual configuration required.
@@ -78,19 +79,19 @@ skills.sh automatically detects your environment and installs FinalCode to the c
 
 ```bash
 # Global installation
-npx skills add dratiux/FinalCode -g
+npx skills add dratiux/Final -g
 
 # Non-interactive installation
-npx skills add dratiux/FinalCode -y
+npx skills add dratiux/Final -y
 
 # List available skills
-npx skills add dratiux/FinalCode --list
+npx skills add dratiux/Final --list
 ```
 
 ### Updating
 
 ```bash
-npx skills add dratiux/FinalCode --update
+npx skills add dratiux/Final --update
 ```
 
 ### Manual installation (fallback)
@@ -98,7 +99,7 @@ npx skills add dratiux/FinalCode --update
 The `npx skills add` route above requires network access (to fetch the Skills CLI) and the skills.sh service/catalog. If that route is unavailable, you can install the skill package manually from a repository clone:
 
 1. Clone this repository (or download its archive).
-2. Copy the entire `skills/finalcode/` directory — preserving its internal structure (`SKILL.md` entry point, `core/`, `references/`, `scripts/`, `rules/`, `plugins/`, `evals/`) — into a Skills directory your agent scans, keeping the package directory name `finalcode` (required `<skill-id>/SKILL.md` form).
+2. Copy the entire `skills/finalcode/` directory (or any other `skills/<capability>/` directory from the ecosystem table below) — preserving its internal structure (`SKILL.md` entry point, `core/`, `references/`, `scripts/`, `rules/`, `plugins/`, `evals/` for FinalCode) — into a Skills directory your agent scans, keeping the package directory name (required `<skill-id>/SKILL.md` form).
 3. Restart or reload your agent and confirm the skill is discovered (e.g. it appears in the agent's skill list, or the `/finalcode` command responds).
 
 **OpenCode discovery paths** (officially documented at <https://opencode.ai/docs/skills>): global `~/.config/opencode/skills/`, project `.opencode/skills/`, plus compatibility sources `~/.claude/skills/` and `~/.agents/skills/` (global) and `.claude/skills/` / `.agents/skills/` (project). The corresponding FinalCode installations are `~/.config/opencode/skills/finalcode/SKILL.md` (global) or `.opencode/skills/finalcode/SKILL.md` (project-local). Additional configured sources are supported via the `skills` array in `opencode.json(c)`.
@@ -108,6 +109,31 @@ Notes and limits:
 - Copying the package does **not** guarantee automatic discovery by every agent — discovery depends on the agent's supported Skills directory and configuration. The paths above are the documented OpenCode locations; other agents have their own conventions.
 - OpenCode Desktop uses the same documented discovery mechanism, but its Desktop-specific UI behavior has **not been independently tested** here; verify discovery after copying as in step 3.
 - The bundled scripts require only Python 3 (standard library); no package installation is needed for the skill itself.
+
+## The Final Ecosystem (Seven Capabilities)
+
+This repository (`dratiux/Final`) contains the FinalCode certification skill plus six companion capabilities that share the contracts in `specs/final/`. FinalCode remains the certification capability and verdict authority; the others route, verify, review, scan, govern, or prepare releases around it without ever replacing its verdict.
+
+| Capability | Skill directory | Purpose |
+|---|---|---|
+| FinalCode | `skills/finalcode/` | Production certification across 13 quality gates; sole verdict authority (READY TO SHIP / READY WITH WARNINGS / NOT READY), version 5.5.0 |
+| Final (router) | `skills/final/` | Presence-based routing to installed capabilities; preserves each verdict byte-for-byte and emits a routing envelope |
+| FinalHarness | `skills/finalharness/` | CTRL control evaluation and fail-closed approval records |
+| FinalVerify | `skills/finalverify/` | Replay verification of producer envelopes (stale-hash / incompatible-major fail closed) |
+| FinalReview | `skills/finalreview/` | Deterministic per-file change-set review dispositions; read-only |
+| FinalSecurity | `skills/finalsecurity/` | Read-only heuristic credential-pattern scanning with redacted, hash-bound observations |
+| FinalDeploy | `skills/finaldeploy/` | Release-manifest preparation gated on FinalHarness approvals; deployment **execution is not implemented** and always refused |
+
+Install every skill the CLI discovers in this repository, or a single capability by name:
+
+```bash
+npx skills add dratiux/Final
+npx skills add dratiux/Final --skill finalcode   # or final, finalharness, finalverify, finalreview, finalsecurity, finaldeploy
+```
+
+**Repo-local OpenCode integration:** clone this repository and open it in OpenCode — `.opencode/agent/final.md` registers the `final` agent and `.opencode/commands/final.md` the `/final` command; verify with `opencode debug agents` (lists `final`; verified on OpenCode v2.4.5). No plugin is required: the optional plugin in `plugin/` is a private, unpublished scaffold whose registration API is unverified (see `RELEASE.md`; P8 status: PARTIALLY CLOSED). Script requirements: Python ≥3.9 (standard library only); Node ≥18 is needed only for the optional plugin scaffold.
+
+**Final v6.0.0** is the first major release of this ecosystem (FinalCode capability version 5.5.0). Integrity manifest, upgrade/rollback procedures, and known limitations: see [RELEASE.md](RELEASE.md) and [docs/architecture.md](docs/architecture.md). Upgrade is replacing the skills tree; rollback is restoring the previous tree — artifacts already written remain valid hash-pinned records, and no capability migrates existing outputs.
 
 ## Workflow
 
@@ -167,7 +193,7 @@ FinalCode uses a Single Source of Truth (SSOT) architecture. All editable files 
 ```
 skills/finalcode/
 ├── SKILL.md                     # Skill specification
-├── scripts/                     # User-facing: verdict.py (final verdict + Critical-security blocker), health_score.py, validate_findings.py, report_scaffold.py, artifact_policy.py (output-root enforcement), profile_resolution.py
+├── scripts/                     # User-facing: verdict.py (final verdict + Critical-security blocker), health_score.py, validate_findings.py, report_scaffold.py, artifact_policy.py (output-root enforcement), profile_resolution.py, envelope_writer.py (B-7 envelope sidecar)
 │                                # Internal validation: validate_skill_integrity.py, compare_eval_runs.py (eval comparator)
 │                                # Tests: test_artifact_policy.py, test_security_blocker.py, test_profile_resolution.py, test_approval_contract.py
 ├── evals/                       # Measurable evals + fixtures (5 evals)
@@ -298,8 +324,8 @@ See [SECURITY.md](SECURITY.md).
 
 ## Support
 
-- [GitHub Issues](https://github.com/dratiux/FinalCode/issues)
-- [GitHub Discussions](https://github.com/dratiux/FinalCode/discussions)
+- [GitHub Issues](https://github.com/dratiux/Final/issues)
+- [GitHub Discussions](https://github.com/dratiux/Final/discussions)
 - dratiux@gmail.com
 
 See [SUPPORT.md](SUPPORT.md) for troubleshooting.

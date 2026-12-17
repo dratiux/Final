@@ -3,7 +3,7 @@
 ## Development Workflow
 
 1. Fork the repository and create a feature branch from `main`
-2. Make changes in `skills/finalcode/` only
+2. Make changes in the capability you are changing (`skills/<capability>/`); shared-contract changes go in `specs/final/` (see `specs/final/README.md`)
 3. Verify the skill structure is valid
 4. Open a pull request with a clear description of the change
 
@@ -70,12 +70,14 @@ Use consistent terms throughout all documentation:
 
 ## Local Verification
 
-Run all three deterministic checks before opening a pull request. CI runs the same checks on every push and PR:
+Run all of these deterministic checks before opening a pull request. CI runs the same checks on every push and PR:
 
 ```bash
 python3 skills/finalcode/scripts/validate_skill_integrity.py
-for script in skills/finalcode/scripts/*.py; do python3 "$script" --self-test; done
-python3 benchmarks/scripts/validate-regression.py
+for script in skills/*/scripts/*.py; do python3 "$script" --self-test; done
+python3 benchmarks/scripts/validate-regression.py --output <temp-results.json>
+python3 specs/final/scripts/validate-specs.py
+python3 specs/final/scripts/validate-specs.py --fail-drill
 ```
 
 All three must exit 0. The first also exits 0 with informational outdated-version warnings; broken references or orphaned documents fail the run.
@@ -84,7 +86,7 @@ All three must exit 0. The first also exits 0 with informational outdated-versio
 
 Before submitting a pull request:
 
-1. **Verify skill structure** -- ensure all files are in `skills/finalcode/` with correct layout
+1. **Verify skill structure** -- ensure all files are in the changed capability's `skills/<capability>/` directory (and `specs/final/` for shared contracts) with correct layout
 2. **Check cross-references** -- ensure all file links point to existing files
 3. **Verify terminology** -- use the correct terms from the table above
 4. **Update CHANGELOG.md** -- add a section for your change under the appropriate version
@@ -139,4 +141,4 @@ This project follows the [Contributor Covenant Code of Conduct](CODE_OF_CONDUCT.
 
 ## Questions
 
-Open a [GitHub Discussion](https://github.com/dratiux/FinalCode/discussions) or contact dratiux@gmail.com.
+Open a [GitHub Discussion](https://github.com/dratiux/Final/discussions) or contact dratiux@gmail.com.
