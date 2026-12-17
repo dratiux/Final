@@ -4,11 +4,19 @@ All notable changes to FinalCode are documented in this file.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [6.0.2] - 2026-12-17
+
+Branding and identity patch release on top of v6.0.1. No implementation, contract, capability, or schema version changes.
+
+### Added
+
+- **Final branding asset system** (`assets/branding/`) — Final Master Brand and Compact logos (Light/Dark) plus individual Light/Dark logos for all six companion capabilities, organized as `assets/branding/final/` and `assets/branding/capabilities/<capability>/`.
+- **README Individual Identity presentation** — Master Brand hero with Light/Dark switching, followed by seven independent identity sections (Final compact logo; each capability's own logo as its visual heading) with canonical responsibility descriptions and documentation links.
 
 ### Changed
 
 - Capability identity corrected in product-facing documentation and FinalCode's own skill definition: Final is the parent router/ecosystem entry point, and FinalCode is described by its coding and artifact-development responsibility (producing the verdict artifact of record), not as an ecosystem-wide certification or final authority. Implementations, contracts, modes, identifiers, and capability versions are unchanged; FinalCode capability version remains 5.5.0.
+- README hero now uses the Final Master Brand assets; the Final identity section uses the Compact Logo; identity logos are left-aligned at a consistent size with explicit anchors preserving table-of-contents navigation.
 
 ## [6.0.1] - 2026-12-17
 

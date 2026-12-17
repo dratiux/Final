@@ -72,6 +72,8 @@ Each policy defines blocking rules, enabled gates, required evidence, minimum qu
 
 | Version | Date | Stability | Summary |
 |---------|------|-----------|---------|
+| 6.0.2 | 2026-12-17 | Stable | Branding and identity patch: Final branding system, README individual identities |
+| 6.0.1 | 2026-12-17 | Stable | Security hardening patch: Unicode hygiene, pre-read credential gate, trust boundaries |
 | 6.0.0 | 2026-12-17 | Stable | Unified Final ecosystem: seven capabilities, shared contracts, router |
 | 5.5.0 | 2026-12-14 | Stable | Security verdict enforcement |
 | 5.0.0 | 2026-07-14 | Stable | Organization Intelligence Platform |

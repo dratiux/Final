@@ -2,8 +2,8 @@
 
 <a href="https://github.com/dratiux/Final">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/branding/final/logo-dark.png" />
-    <img src="assets/branding/final/logo-light.png" alt="Final" width="468" />
+    <source media="(prefers-color-scheme: dark)" srcset="assets/branding/final/master-logo-dark.png" />
+    <img src="assets/branding/final/master-logo-light.png" alt="Final" width="468" />
   </picture>
 </a>
 
@@ -30,7 +30,7 @@ Engineering quality is universal. Certification requirements are contextual. Not
 
 ## Project Status
 
-Final is an independent open-source project created and maintained by Dratiux, distributed through the Skills ecosystem and compatible with Skills-compatible AI coding agents. Current published release: **Final v6.0.1** (seven skills; security-hardening patch on v6.0.0). No npm publication exists; the optional OpenCode plugin in `plugin/` is a private, unpublished scaffold (the repo-local `.opencode/` integration is the supported OpenCode path).
+Final is an independent open-source project created and maintained by Dratiux, distributed through the Skills ecosystem and compatible with Skills-compatible AI coding agents. Current published release: **Final v6.0.2** (seven skills; branding and identity patch on v6.0.1). No npm publication exists; the optional OpenCode plugin in `plugin/` is a private, unpublished scaffold (the repo-local `.opencode/` integration is the supported OpenCode path).
 
 ## Table of Contents
 
@@ -136,14 +136,12 @@ This repository (`dratiux/Final`) contains the FinalCode coding and artifact-dev
 
 **Capabilities:** [Final](#final) · [FinalCode](#finalcode) · [FinalDeploy](#finaldeploy) · [FinalHarness](#finalharness) · [FinalReview](#finalreview) · [FinalSecurity](#finalsecurity) · [FinalVerify](#finalverify)
 
-### Final
+<a id="final"></a>
 
-<div align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/branding/final/logo-dark.png" />
-  <img src="assets/branding/final/logo-light.png" alt="Final" width="320" />
+  <img src="assets/branding/final/logo-light.png" alt="Final" width="260" />
 </picture>
-</div>
 
 **Parent Router & Ecosystem Entry Point** — *Governed by Evidence.*
 
@@ -151,14 +149,12 @@ Final coordinates the ecosystem: it discovers installed sibling capabilities by 
 
 Documentation: [`skills/final/SKILL.md`](skills/final/SKILL.md) · [`specs/final/README.md`](specs/final/README.md) · [docs/architecture.md](docs/architecture.md)
 
-### FinalCode
+<a id="finalcode"></a>
 
-<div align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/branding/capabilities/finalcode/logo-dark.png" />
-  <img src="assets/branding/capabilities/finalcode/logo-light.png" alt="FinalCode" width="320" />
+  <img src="assets/branding/capabilities/finalcode/logo-light.png" alt="FinalCode" width="260" />
 </picture>
-</div>
 
 **Coding & Artifact Development** — *Build with Evidence.*
 
@@ -166,14 +162,12 @@ FinalCode inspects repositories and develops or remediates code and artifacts ac
 
 Documentation: [`skills/finalcode/SKILL.md`](skills/finalcode/SKILL.md) · [docs/philosophy.md](docs/philosophy.md) · [`specs/final/capabilities/finalcode.md`](specs/final/capabilities/finalcode.md)
 
-### FinalDeploy
+<a id="finaldeploy"></a>
 
-<div align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/branding/capabilities/finaldeploy/logo-dark.png" />
-  <img src="assets/branding/capabilities/finaldeploy/logo-light.png" alt="FinalDeploy" width="320" />
+  <img src="assets/branding/capabilities/finaldeploy/logo-light.png" alt="FinalDeploy" width="260" />
 </picture>
-</div>
 
 **Release Preparation** — *Prepare with Control.*
 
@@ -181,14 +175,12 @@ FinalDeploy prepares hash-pinned release manifests and rollback plans, gated on 
 
 Documentation: [`skills/finaldeploy/SKILL.md`](skills/finaldeploy/SKILL.md) · [`specs/final/deploy/1.deploy.md`](specs/final/deploy/1.deploy.md)
 
-### FinalHarness
+<a id="finalharness"></a>
 
-<div align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/branding/capabilities/finalharness/logo-dark.png" />
-  <img src="assets/branding/capabilities/finalharness/logo-light.png" alt="FinalHarness" width="320" />
+  <img src="assets/branding/capabilities/finalharness/logo-light.png" alt="FinalHarness" width="260" />
 </picture>
-</div>
 
 **Control Evaluation & Approval** — *Evaluate. Govern. Approve.*
 
@@ -196,14 +188,12 @@ FinalHarness evaluates registered `CTRL-<AREA>-<NNN>` controls against hash-vali
 
 Documentation: [`skills/finalharness/SKILL.md`](skills/finalharness/SKILL.md) · [`specs/final/harness/1.harness.md`](specs/final/harness/1.harness.md) · [`skills/finalharness/controls.json`](skills/finalharness/controls.json)
 
-### FinalReview
+<a id="finalreview"></a>
 
-<div align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/branding/capabilities/finalreview/logo-dark.png" />
-  <img src="assets/branding/capabilities/finalreview/logo-light.png" alt="FinalReview" width="320" />
+  <img src="assets/branding/capabilities/finalreview/logo-light.png" alt="FinalReview" width="260" />
 </picture>
-</div>
 
 **Deterministic Change-Set Review** — *Every Change. Precisely Reviewed.*
 
@@ -211,14 +201,12 @@ FinalReview classifies each file in a declared change-set manifest as `reviewed`
 
 Documentation: [`skills/finalreview/SKILL.md`](skills/finalreview/SKILL.md) · [`specs/final/review/1.review.md`](specs/final/review/1.review.md)
 
-### FinalSecurity
+<a id="finalsecurity"></a>
 
-<div align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/branding/capabilities/finalsecurity/logo-dark.png" />
-  <img src="assets/branding/capabilities/finalsecurity/logo-light.png" alt="FinalSecurity" width="320" />
+  <img src="assets/branding/capabilities/finalsecurity/logo-light.png" alt="FinalSecurity" width="260" />
 </picture>
-</div>
 
 **Read-only Credential Security** — *Detect Risks. Protect Secrets.*
 
@@ -226,14 +214,12 @@ FinalSecurity performs read-only heuristic credential-pattern scanning (cloud ke
 
 Documentation: [`skills/finalsecurity/SKILL.md`](skills/finalsecurity/SKILL.md) · [`specs/final/security/1.security.md`](specs/final/security/1.security.md)
 
-### FinalVerify
+<a id="finalverify"></a>
 
-<div align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/branding/capabilities/finalverify/logo-dark.png" />
-  <img src="assets/branding/capabilities/finalverify/logo-light.png" alt="FinalVerify" width="320" />
+  <img src="assets/branding/capabilities/finalverify/logo-light.png" alt="FinalVerify" width="260" />
 </picture>
-</div>
 
 **Envelope Replay Verification** — *Replay. Verify. Prove.*
 
@@ -250,7 +236,7 @@ npx skills add dratiux/Final --skill finalcode   # or final, finalharness, final
 
 **Repo-local OpenCode integration:** clone this repository and open it in OpenCode — `.opencode/agent/final.md` registers the `final` agent and `.opencode/commands/final.md` the `/final` command; verify with `opencode debug agents` (lists `final`; verified on OpenCode v2.4.5). No plugin is required: the optional plugin in `plugin/` is a private, unpublished scaffold whose registration API is unverified (see `RELEASE.md`; P8 status: PARTIALLY CLOSED). Script requirements: Python ≥3.9 (standard library only); Node ≥18 is needed only for the optional plugin scaffold.
 
-**Final v6.0.0** was the first major release of this ecosystem (FinalCode capability version 5.5.0); the current published release is **Final v6.0.1**, a backward-compatible security-hardening patch. Integrity manifest, upgrade/rollback procedures, and known limitations: see [RELEASE.md](RELEASE.md) and [docs/architecture.md](docs/architecture.md). Upgrade is replacing the skills tree (or `npx skills update`); rollback is restoring the previous tree — artifacts already written remain valid hash-pinned records, and no capability migrates existing outputs.
+**Final v6.0.0** was the first major release of this ecosystem (FinalCode capability version 5.5.0); the current published release is **Final v6.0.2**, a backward-compatible branding and identity patch on v6.0.1. Integrity manifest, upgrade/rollback procedures, and known limitations: see [RELEASE.md](RELEASE.md) and [docs/architecture.md](docs/architecture.md). Upgrade is replacing the skills tree (or `npx skills update`); rollback is restoring the previous tree — artifacts already written remain valid hash-pinned records, and no capability migrates existing outputs.
 
 ### Architecture and security boundaries
 
