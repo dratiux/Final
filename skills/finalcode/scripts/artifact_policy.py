@@ -45,6 +45,7 @@ ARTIFACTS = {
     "REPORT": "{timestamp}-{mode}-certification.md",
     "REPORT_JSON": "{timestamp}-{mode}.json",
     "REPORT_SARIF": "{timestamp}-{mode}.sarif",
+    "ENVELOPE": "{timestamp}-{mode}.envelope.json",
     "TREND": "TREND.md",
     "BASELINE": "BASELINE.md",
     "CONTEXT_MEMORY": "CONTEXT_MEMORY.md",
@@ -53,7 +54,7 @@ ARTIFACTS = {
 }
 # Only the Markdown report scaffold is emitted by bundled tooling. All other
 # entries are workflow instructions for agent-generated artifacts.
-SCRIPT_ENFORCED = frozenset({"REPORT"})
+SCRIPT_ENFORCED = frozenset({"REPORT", "ENVELOPE"})
 
 
 class ArtifactPolicyError(Exception):

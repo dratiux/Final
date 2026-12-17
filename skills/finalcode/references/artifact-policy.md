@@ -69,6 +69,7 @@ All paths are relative to the validated output root and are produced by
 |---|---|---|---|
 | Certification report | `{timestamp}-{mode}-certification.md` | `scripts/report_scaffold.py` | **Technically enforced** via `prepare_output_dir()` before `write_text()` |
 | Machine-readable report | `{timestamp}-{mode}.json` | Workflow instruction (agent-generated) | Policy path resolved by `artifact_policy.py`; content generation relies on agent compliance |
+| Envelope sidecar (B-7) | `{timestamp}-{mode}.envelope.json` | `scripts/envelope_writer.py` | **Technically enforced** via `prepare_output_dir()` before write; additive sidecar — the machine-readable verdict report above remains the verdict of record, byte-unchanged whether or not the sidecar is emitted |
 | SARIF report | `{timestamp}-{mode}.sarif` | Workflow instruction (agent-generated) | Policy path resolved by `artifact_policy.py`; content generation relies on agent compliance |
 | Trend snapshot | `TREND.md` | Workflow instruction (agent-generated) | Policy path resolved by `artifact_policy.py`; no bundled writer |
 | Baseline snapshot | `BASELINE.md` | Workflow instruction (agent-generated) | Policy path resolved by `artifact_policy.py`; no bundled writer |
@@ -76,8 +77,8 @@ All paths are relative to the validated output root and are produced by
 | Decision timeline | `DECISION_TIMELINE.md` | Workflow instruction (agent-generated) | Policy path resolved by `artifact_policy.py`; no bundled writer |
 | Pull request body | `PULL_REQUEST.md` | Workflow instruction (agent-generated) | Policy path resolved by `artifact_policy.py`; no bundled writer |
 
-Only the Markdown report scaffold has a bundled implementation that enforces
-the policy at the write call. All other artifacts are **workflow
+Only the Markdown report scaffold and the envelope sidecar have bundled
+implementations that enforce the policy at the write call. All other artifacts are **workflow
 instructions**: the agent must resolve their path through
 `scripts/artifact_policy.py --artifact NAME` (or `artifact_path()`) and must
 not invent an in-repository location. No technical enforcement is claimed for
