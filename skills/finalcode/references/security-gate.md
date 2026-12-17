@@ -16,6 +16,18 @@ This is the exhaustive checklist for the Security Gate (Gate 9). The Phase 2 tab
 
 Every discovered vulnerability must report: **Severity**, **CVE Category** (if applicable), **Affected Files**, **Attack Vector**, **Potential Impact**, **Recommended Mitigation**, **Verification Method** — in addition to the standard Finding Format fields (Classification will always be "Security Vulnerability").
 
+## Pre-Read Credential Gate (mandatory before content inspection)
+
+Report redaction does not prevent secrets from entering the model context, so the audit begins — **before Phase 1 content inspection** (filenames/metadata only until the gate has run) and re-affirmed at Phase 2 — with a deterministic gate **before any target file is read**:
+
+1. Honor `.finalcodeignore` / `ignorePaths` exclusions first (recorded under "Files Ignored").
+2. Inventory filenames only (listing/metadata, not contents) and classify sensitive paths: `.env*` files; private keys (`*.pem`, `*.key`, `*.p12`, `id_rsa*`, `id_ed25519*`); credential files (`credentials*`, `*secret*`, `kubeconfig`, cloud-provider credential/config files); database/connection configuration. Filenames alone are **not** sufficient — a secret can exist in an ordinary source file.
+3. Run deterministic local secret-pattern detection over the target (the sibling FinalSecurity scanner when installed; otherwise equivalent local pattern matching) **before reading contents**. Patterns cover cloud key shapes, secret assignments, private-key headers, and database connection URLs with embedded credentials. The scanner may read bytes internally; the agent receives **metadata only** — pattern name, file path, line number, line hash, severity. Never print or pass detected credential values or matching lines into the conversation, findings, or reports.
+4. Exclude every flagged file and every sensitive-named file (step 2) from subsequent agent reads. Continue auditing all non-sensitive content normally.
+5. Record coverage in the report, distinguishing: fully inspected files; secret-bearing files excluded from model reading; files excluded by `.finalcodeignore`; unreadable files; files not scanned; and pattern-scan limitations. Never silently skip a sensitive file; never weaken criteria because content was excluded.
+
+**Limit of this gate:** it is workflow-enforced, not tool-enforced. It protects only when the scan precedes any read of target contents; if sensitive content was already exposed in this run, disclose that in the coverage report rather than claiming prevention. Pattern matching is heuristic — no matches is not proof that no secret exists (e.g. high-entropy values without recognizable shape, or files outside scanned extensions such as `.env`, which step 2 excludes by name).
+
 ## Authentication
 - Session handling
 - Password handling
