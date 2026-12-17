@@ -7,11 +7,9 @@
   </picture>
 </a>
 
-<strong>Useful by default. Extensible by design. Governed by evidence.</strong>
-
 <p>&nbsp;</p>
 
-**Context-Aware Production Certification & Engineering Organization Intelligence Platform**
+**Useful by default. Extensible by design. Governed by evidence.**
 
 [![Skills](https://www.skills.sh/b/dratiux/Final)](https://www.skills.sh/b/dratiux/Final)
 [![Release](https://img.shields.io/github/v/release/dratiux/Final?style=flat)](https://github.com/dratiux/Final/releases)
