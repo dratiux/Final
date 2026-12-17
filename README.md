@@ -136,6 +136,8 @@ This repository (`dratiux/Final`) contains the FinalCode coding and artifact-dev
 
 **Capabilities:** [Final](#final) · [FinalCode](#finalcode) · [FinalDeploy](#finaldeploy) · [FinalHarness](#finalharness) · [FinalReview](#finalreview) · [FinalSecurity](#finalsecurity) · [FinalVerify](#finalverify)
 
+<p>&nbsp;</p>
+
 <a id="final"></a>
 
 <picture>
@@ -143,11 +145,15 @@ This repository (`dratiux/Final`) contains the FinalCode coding and artifact-dev
   <img src="assets/branding/final/logo-light.png" alt="Final" width="260" />
 </picture>
 
+<p>&nbsp;</p>
+
 **Parent Router & Ecosystem Entry Point** — *Governed by Evidence.*
 
 Final coordinates the ecosystem: it discovers installed sibling capabilities by presence, routes executions through their own canonical sequences, preserves each capability's verdict artifact byte-for-byte with its exit code, and emits a routing envelope plus presentation. It never reinterprets, upgrades, or downgrades outcomes, and records absent capabilities honestly instead of fabricating results. Works without any plugin.
 
 Documentation: [`skills/final/SKILL.md`](skills/final/SKILL.md) · [`specs/final/README.md`](specs/final/README.md) · [docs/architecture.md](docs/architecture.md)
+
+<p>&nbsp;</p>
 
 <a id="finalcode"></a>
 
@@ -156,11 +162,15 @@ Documentation: [`skills/final/SKILL.md`](skills/final/SKILL.md) · [`specs/final
   <img src="assets/branding/capabilities/finalcode/logo-light.png" alt="FinalCode" width="260" />
 </picture>
 
+<p>&nbsp;</p>
+
 **Coding & Artifact Development** — *Build with Evidence.*
 
 FinalCode inspects repositories and develops or remediates code and artifacts across 13 quality gates plus Security Gate 2.0 (Inspect, Repair, Refactor, and Certify-mode artifact production), distinguishing defects from intentional trade-offs. Its deterministic scripts produce findings, reports, and the **verdict artifact of record** (READY TO SHIP / READY WITH WARNINGS / NOT READY; capability version 5.5.0). It is not the ecosystem's final engineering, certification, or approval authority.
 
 Documentation: [`skills/finalcode/SKILL.md`](skills/finalcode/SKILL.md) · [docs/philosophy.md](docs/philosophy.md) · [`specs/final/capabilities/finalcode.md`](specs/final/capabilities/finalcode.md)
+
+<p>&nbsp;</p>
 
 <a id="finaldeploy"></a>
 
@@ -169,11 +179,15 @@ Documentation: [`skills/finalcode/SKILL.md`](skills/finalcode/SKILL.md) · [docs
   <img src="assets/branding/capabilities/finaldeploy/logo-light.png" alt="FinalDeploy" width="260" />
 </picture>
 
+<p>&nbsp;</p>
+
 **Release Preparation** — *Prepare with Control.*
 
 FinalDeploy prepares hash-pinned release manifests and rollback plans, gated on revalidated FinalHarness approval artifacts (stale or missing approvals refuse). Deployment **execution is not implemented and is always refused** by design; publishing a release remains an owner-operated, separately authorized action.
 
 Documentation: [`skills/finaldeploy/SKILL.md`](skills/finaldeploy/SKILL.md) · [`specs/final/deploy/1.deploy.md`](specs/final/deploy/1.deploy.md)
+
+<p>&nbsp;</p>
 
 <a id="finalharness"></a>
 
@@ -182,11 +196,15 @@ Documentation: [`skills/finaldeploy/SKILL.md`](skills/finaldeploy/SKILL.md) · [
   <img src="assets/branding/capabilities/finalharness/logo-light.png" alt="FinalHarness" width="260" />
 </picture>
 
+<p>&nbsp;</p>
+
 **Control Evaluation & Approval** — *Evaluate. Govern. Approve.*
 
 FinalHarness evaluates registered `CTRL-<AREA>-<NNN>` controls against hash-valid evidence and emits approval artifacts **only when every active control passes**; otherwise it fails closed with no approval document. Its run records are governance evidence, never certification verdicts.
 
 Documentation: [`skills/finalharness/SKILL.md`](skills/finalharness/SKILL.md) · [`specs/final/harness/1.harness.md`](specs/final/harness/1.harness.md) · [`skills/finalharness/controls.json`](skills/finalharness/controls.json)
+
+<p>&nbsp;</p>
 
 <a id="finalreview"></a>
 
@@ -195,11 +213,15 @@ Documentation: [`skills/finalharness/SKILL.md`](skills/finalharness/SKILL.md) ·
   <img src="assets/branding/capabilities/finalreview/logo-light.png" alt="FinalReview" width="260" />
 </picture>
 
+<p>&nbsp;</p>
+
 **Deterministic Change-Set Review** — *Every Change. Precisely Reviewed.*
 
 FinalReview classifies each file in a declared change-set manifest as `reviewed`, `needs-attention`, or `not-evaluated`, deterministically and read-only over the target. Dispositions are review evidence; it holds no verdict authority over other capabilities and claims no shared findings contract.
 
 Documentation: [`skills/finalreview/SKILL.md`](skills/finalreview/SKILL.md) · [`specs/final/review/1.review.md`](specs/final/review/1.review.md)
+
+<p>&nbsp;</p>
 
 <a id="finalsecurity"></a>
 
@@ -208,11 +230,15 @@ Documentation: [`skills/finalreview/SKILL.md`](skills/finalreview/SKILL.md) · [
   <img src="assets/branding/capabilities/finalsecurity/logo-light.png" alt="FinalSecurity" width="260" />
 </picture>
 
+<p>&nbsp;</p>
+
 **Read-only Credential Security** — *Detect Risks. Protect Secrets.*
 
 FinalSecurity performs read-only heuristic credential-pattern scanning (cloud keys, secret assignments, private-key headers, database URLs with embedded credentials) and reports **metadata only** — pattern, path, line, and line-hash, never secret values — under a closed profile catalog with fail-closed handling of missing/unreadable files. It issues no certification verdicts.
 
 Documentation: [`skills/finalsecurity/SKILL.md`](skills/finalsecurity/SKILL.md) · [`specs/final/security/1.security.md`](specs/final/security/1.security.md)
+
+<p>&nbsp;</p>
 
 <a id="finalverify"></a>
 
@@ -220,6 +246,8 @@ Documentation: [`skills/finalsecurity/SKILL.md`](skills/finalsecurity/SKILL.md) 
   <source media="(prefers-color-scheme: dark)" srcset="assets/branding/capabilities/finalverify/logo-dark.png" />
   <img src="assets/branding/capabilities/finalverify/logo-light.png" alt="FinalVerify" width="260" />
 </picture>
+
+<p>&nbsp;</p>
 
 **Envelope Replay Verification** — *Replay. Verify. Prove.*
 
