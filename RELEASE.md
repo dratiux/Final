@@ -2,9 +2,11 @@
 
 **Release:** `Final v6.0.0` (Git tag `v6.0.0`, GitHub Release on `dratiux/Final`) · **Baseline HEAD:** `787b08959fdecaa98b918c4268b8d2ef5deccc56` (FinalCode 5.5.0 release commit; this release builds on it in the working tree) · **Status:** first major release of the unified seven-capability Final ecosystem, published via GitHub Release. The earlier local candidate `final-rc-20261217` is superseded by this release. npm publication and optional plugin publication have **not** been performed and are not part of this release. Migration history: GitHub repository renamed to `dratiux/Final` and local parent folder renamed `FinalCode` → `Final` by owner (repo root `08_Code` unchanged); local `origin` updated by owner to `https://github.com/dratiux/Final.git` (verified in P11.2).
 
+**Post-release patch candidate (v6.0.1, unreleased, working tree only):** security hardening from the P14.1 investigation — U+00AD removal plus a Unicode-hygiene guard in skill integrity validation, a documented pre-read credential gate and trust boundaries in FinalCode/router/FinalSecurity instructions, a FinalSecurity database-URL pattern, and documentation of the intentional `tiny-app` eval fixture. No contract or capability version changes; the v6.0.0 tag and release are unchanged. Not yet tagged or published.
+
 ## Contents
 
-- Skills: `skills/finalcode/` (certification, verdict of record), `skills/final/` (router), `skills/finalharness/`, `skills/finalverify/`, `skills/finalreview/`, `skills/finalsecurity/`, `skills/finaldeploy/` (preparation-only; execution refused).
+- Skills: `skills/finalcode/` (coding and artifact development; verdict artifact of record), `skills/final/` (parent router/ecosystem entry point), `skills/finalharness/` (control evaluation and approval gate), `skills/finalverify/` (envelope replay verification), `skills/finalreview/` (deterministic change-set review), `skills/finalsecurity/` (read-only credential-pattern scanning), `skills/finaldeploy/` (release preparation gate; execution refused).
 - Contracts: `specs/final/` (registry.json single authority; output-root Rev10, envelope 1.0 + §9 shapes, harness 0.1, verify/review/security/deploy 1.0).
 - Plugin scaffold: `plugin/` (inert; repo-local `.opencode/` registration is the verified path).
 
@@ -40,11 +42,11 @@ Upgrade = replace the skills tree (contracts are additive; envelope/registry cha
 - specs/final/output-root/1.output-root.md — d95b48b7…
 - skills/finalcode/scripts/verdict.py — 83dba82b…
 - skills/finalcode/scripts/envelope_writer.py — 681d5253…
-- skills/final/scripts/final_router.py — 8d62dc41…
+- skills/final/scripts/final_router.py — a7e4b533…
 - skills/finalharness/scripts/harness.py — f53e66ad…
 - skills/finalverify/scripts/final_verify.py — 311cb072…
 - skills/finalreview/scripts/final_review.py — aa5635d7…
-- skills/finalsecurity/scripts/final_security.py — eef6675a…
+- skills/finalsecurity/scripts/final_security.py — f742b8fa…
 - skills/finaldeploy/scripts/final_deploy.py — 6151394a…
 - plugin/final.js — 1570ab2b…
 
@@ -58,6 +60,8 @@ Upgrade = replace the skills tree (contracts are additive; envelope/registry cha
 
 **P13 v6.0.0 release execution (2026-12-17, fresh runs on the release tree):** skill integrity PASS (0 errors) · CI self-test loop 19/19 PASS · benchmark regression PASS · drift validator PASS + 25/25 adversarial drill PASS · verdict byte-identity PASS (identical to the 5.5.0 baseline, and routed capture byte-identical to a direct verdict) · cross-capability chain PASS (FinalHarness refusal without complete evidence exit 3; FinalVerify fail-closed cases in self-tests; FinalSecurity redaction probe clean; FinalDeploy prepare PASS, `--execute` refused exit 3) · clean-copy router/discovery PASS · integrity manifest 12/12 PASS · secret/personal-path scan of the proposed public tree: 0 hits.
 
+**P14.2 security-hardening patch candidate (2026-12-17, fresh runs, working tree only — unreleased):** CI self-test loop 19/19 PASS (including the extended Unicode-hygiene, FinalSecurity pre-read, and trust-boundary instruction tests) · skill integrity PASS with Unicode guard scanning all skills (0 prohibited characters) · drift validator PASS + 25/25 drill · benchmark PASS · verdict byte-identity PASS · cross-capability chain PASS (deploy `--execute` still refused) · clean-copy router/discovery PASS (integrity validator in a partial copy reports only pre-existing out-of-copy references, Unicode hits 0) · secret/personal-path scan 0 hits · integrity manifest re-verified after the `final_security.py` hash update. External Socket/Snyk re-evaluation is pending publication of this patch; pre-fix report pages are unchanged.
+
 ## Known limitations
 
 - Plugin registration via config hook unverified on v2.4.5 (repo-local path is the supported one).
@@ -70,6 +74,7 @@ Upgrade = replace the skills tree (contracts are additive; envelope/registry cha
 
 - [x] Approve release-candidate contents — owner-authorized Final v6.0.0 release execution (P13)
 - [x] Publish Final v6.0.0 GitHub Release (tag `v6.0.0`) — owner-authorized in P13
+- [ ] Publish v6.0.1 patch release (tag/release + scanner re-evaluation) — prepared as working-tree candidate in P14.2; publication not yet authorized
 - [ ] Approve npm publication (package name/version) — external operation, not performed
 - [x] Execute P11 manual rename sequence (below) — GitHub rename and local folder rename owner-confirmed completed 2026-12-17; post-migration verification completed in P11.1 (see Test report)
 - [x] Update local `origin` remote URL to `https://github.com/dratiux/Final.git` — completed by owner (owner-confirmed 2026-12-17; verified in P11.2)

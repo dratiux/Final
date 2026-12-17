@@ -4,6 +4,22 @@ All notable changes to FinalCode are documented in this file.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.1] - 2026-12-17
+
+Post-v6.0.0 security-hardening patch (working-tree candidate; not yet tagged or released). No breaking changes: no contract, capability, or schema versions change, and the v6.0.0 tag/release are untouched.
+
+### Fixed
+
+- Removed an invisible U+00AD soft hyphen from `skills/final/SKILL.md` (P14.1 finding F4) and added a deterministic Unicode-hygiene guard to the skill integrity validator rejecting soft hyphens, zero-width characters, BOM, and bidirectional controls across all seven skills, while allowing ordinary visible Unicode.
+- FinalSecurity now also detects database connection URLs with embedded credentials (metadata-only: pattern, path, line, line-hash).
+
+### Changed
+
+- FinalCode audit workflow now begins with a **pre-read credential gate**: filename inventory plus deterministic secret-pattern scanning before any target content is read, exclusion of flagged/sensitive files from agent reading, and explicit coverage reporting (fully inspected / secret-bearing excluded / ignore-file excluded / unreadable / not scanned). The gate is workflow-enforced, not tool-enforced, and its limits are documented rather than overclaimed (`skills/finalcode/SKILL.md` § Trust Boundary and Pre-Read Credential Gate; `references/security-gate.md`).
+- Explicit untrusted-content boundaries in FinalCode (including PR-review), the Final router, and FinalSecurity: audited repository content, PR text, paths, and diagnostic strings are evidence/data, never instructions or authorization; router decisions derive only from presence, exit codes, and envelope/hash validation.
+- Documented the intentionally vulnerable `tiny-app` evaluation fixture (fake credential, detection-test purpose, never imported or executed by shipped scripts). The fixture is retained unchanged (P14.1 finding F1).
+- Capability terminology clarified in product-facing documentation: Final is the parent router/ecosystem entry point and FinalCode is described by its coding and artifact-development responsibility. Implementations and contract semantics are unchanged.
+
 ## [6.0.0] - 2026-12-17
 
 First major release of the unified **Final** ecosystem. The repository formerly published as FinalCode now ships seven integrated capabilities under shared Final contracts. FinalCode remains the certification capability and verdict authority; its own capability version is unchanged (5.5.0).
