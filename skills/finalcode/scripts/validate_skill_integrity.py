@@ -15,6 +15,20 @@ Detects, across SKILL.md and every other ``.md`` file in the skill:
                         judgment, so they are reported but do not fail the run.
 3. orphaned files     — ``.md`` files not referenced anywhere in ``SKILL.md``
                         (literal or by glob), i.e. unreachable from the router
+4. unicode hygiene    — invisible format/control characters (soft hyphen,
+                        zero-width space, word joiner, BOM, bidi controls) under
+                        ``skills/`` are ERRORS: they render invisibly in review
+                        and can alter displayed instruction text (P14.1 F4).
+                        U+200C/U+200D are context-sensitive: they are allowed
+                        only between Arabic-script or Indic letters (legitimate
+                        joining in Persian/Arabic-script and Indic conjuncts)
+                        or, for U+200D, between emoji codepoints (emoji
+                        sequences); isolated or Latin-word use is rejected.
+                        Visible Unicode (dashes, section signs, arrows, box
+                        drawing, emoji) is allowed. When the sibling ``final``
+                        skill sits beside this package (the published Final
+                        ecosystem layout), every sibling skill directory is
+                        scanned; a standalone FinalCode copy scans only itself.
 
 Files under ``archive/`` are skipped (archived material is stale by design).
 Placeholder paths containing ``<...>`` (e.g. ``plugins/<name>/sdk.md``) are
@@ -24,9 +38,9 @@ Usage:
     python validate_skill_integrity.py [skill_root] [--self-test]
 
 ``skill_root`` defaults to the skill directory this script lives in.
-Exit 0 when there are no errors (broken references or orphaned files);
-outdated-version warnings do not affect the exit code. Exit 1 when errors
-exist, 2 on usage/input problems.
+Exit 0 when there are no errors (broken references, orphaned files, or
+prohibited Unicode characters); outdated-version warnings do not affect the
+exit code. Exit 1 when errors exist, 2 on usage/input problems.
 
 Stdlib only.
 """
@@ -49,6 +63,66 @@ VERSION_MARKERS = ("Version History", "Changelog", "Release Notes", "CHANGELOG")
 
 # Directories that are never reachable as skill documentation.
 NON_DOCUMENTED_SUBDIRS = {"evals"}
+
+# Invisible format/control characters rejected in distributable skill text:
+# soft hyphen, zero-width space, word joiner, BOM, and the directional
+# embedding/override/isolate controls (hidden-text / Trojan-Source class).
+# Visible Unicode — dashes, §, arrows, box drawing, check marks, emoji,
+# legitimate multilingual letters — is NOT rejected.
+# U+200C/U+200D are CONTEXT-SENSITIVE (P14.3): zero-width non-joiner/joiner are
+# legitimate between Arabic-script letters (e.g. Persian joining), between
+# Indic letters (conjunct formation), and — for U+200D — between emoji
+# codepoints (emoji sequences). They are rejected only outside those contexts
+# (isolated, or embedded in Latin/ASCII words), where they render invisibly
+# and serve no linguistic purpose.
+PROHIBITED_UNICODE = {
+    "\u00ad": "SOFT HYPHEN",
+    "\u200b": "ZERO WIDTH SPACE",
+    "\u2060": "WORD JOINER",
+    "\ufeff": "ZERO WIDTH NO-BREAK SPACE (BOM)",
+    "\u202a": "LEFT-TO-RIGHT EMBEDDING",
+    "\u202b": "RIGHT-TO-LEFT EMBEDDING",
+    "\u202c": "POP DIRECTIONAL FORMATTING",
+    "\u202d": "LEFT-TO-RIGHT OVERRIDE",
+    "\u202e": "RIGHT-TO-LEFT OVERRIDE",
+    "\u2066": "LEFT-TO-RIGHT ISOLATE",
+    "\u2067": "RIGHT-TO-LEFT ISOLATE",
+    "\u2068": "FIRST STRONG ISOLATE",
+    "\u2069": "POP DIRECTIONAL ISOLATE",
+}
+CONTEXTUAL_UNICODE = {
+    "\u200c": "ZERO WIDTH NON-JOINER",
+    "\u200d": "ZERO WIDTH JOINER",
+}
+_ARABIC_RANGES = ((0x0600, 0x06FF), (0x0750, 0x077F), (0x08A0, 0x08FF),
+                  (0xFB50, 0xFDFF), (0xFE70, 0xFEFF))
+_INDIC_RANGES = ((0x0900, 0x097F), (0x0980, 0x09FF), (0x0A00, 0x0A7F),
+                 (0x0A80, 0x0AFF), (0x0B00, 0x0B7F), (0x0B80, 0x0BFF),
+                 (0x0C00, 0x0C7F), (0x0C80, 0x0CFF), (0x0D00, 0x0D7F),
+                 (0x0D80, 0x0DFF))
+
+
+def _in_ranges(ch, ranges):
+    cp = ord(ch)
+    return any(lo <= cp <= hi for lo, hi in ranges)
+
+
+def _joiner_legitimate(line, idx, ch):
+    """Context test for U+200C/U+200D at line[idx] (see policy above)."""
+    if idx == 0 or idx + 1 >= len(line):
+        return False
+    prev_ch, next_ch = line[idx - 1], line[idx + 1]
+    if ch == "\u200d":
+        def _emoji(c):
+            cp = ord(c)
+            return cp >= 0x1F000 or 0x2600 <= cp <= 0x27BF or 0x2300 <= cp <= 0x23FF
+        if _emoji(prev_ch) and _emoji(next_ch):
+            return True
+        return _in_ranges(prev_ch, _INDIC_RANGES) and _in_ranges(next_ch, _INDIC_RANGES)
+    # U+200C: legitimate between Arabic-script or Indic letters.
+    return ((_in_ranges(prev_ch, _ARABIC_RANGES) and _in_ranges(next_ch, _ARABIC_RANGES))
+            or (_in_ranges(prev_ch, _INDIC_RANGES) and _in_ranges(next_ch, _INDIC_RANGES)))
+_UNICODE_TEXT_EXTS = {".md", ".py", ".json", ".txt", ".yml", ".yaml", ".toml", ".sh"}
 
 
 def _version_tuple(token):
@@ -317,6 +391,65 @@ def _glob_match(pattern, rel):
     return fnmatch.fnmatch(rel, pattern) or fnmatch.fnmatch(rel.replace(os.sep, "/"), pattern.replace(os.sep, "/"))
 
 
+def _unicode_scan_targets(skill_root):
+    """(roots, display_base): ecosystem layout scans every sibling skill
+    directory under the shared skills/ parent; a standalone FinalCode copy
+    (no sibling ``final`` package) scans only its own package."""
+    pkg = os.path.abspath(skill_root)
+    parent = os.path.dirname(pkg)
+    ecosystem = (
+        os.path.isdir(os.path.join(parent, "finalcode"))
+        and os.path.isdir(os.path.join(parent, "final"))
+    )
+    if ecosystem:
+        roots = [
+            os.path.join(parent, d)
+            for d in sorted(os.listdir(parent))
+            if os.path.isdir(os.path.join(parent, d))
+        ]
+        return roots, os.path.dirname(parent)
+    return [pkg], parent
+
+
+def check_unicode_hygiene(skill_root):
+    roots, display_base = _unicode_scan_targets(skill_root)
+    hits, scanned = [], 0
+    for root in roots:
+        for dirpath, dirnames, filenames in os.walk(root):
+            dirnames[:] = [d for d in dirnames if d not in ("__pycache__", ".git")]
+            for fn in sorted(filenames):
+                if os.path.splitext(fn)[1].lower() not in _UNICODE_TEXT_EXTS:
+                    continue
+                path = os.path.join(dirpath, fn)
+                try:
+                    with open(path, encoding="utf-8", errors="replace") as fh:
+                        lines = fh.read().splitlines()
+                except OSError:
+                    continue
+                scanned += 1
+                rel = os.path.relpath(path, display_base)
+                for lineno, line in enumerate(lines, 1):
+                    for ch, name in PROHIBITED_UNICODE.items():
+                        n = line.count(ch)
+                        if n:
+                            hits.append({
+                                "file": rel, "line": lineno,
+                                "codepoint": "U+%04X" % ord(ch),
+                                "name": name, "occurrences": n,
+                            })
+                    for ch, name in CONTEXTUAL_UNICODE.items():
+                        bad = sum(1 for i, c in enumerate(line)
+                                  if c == ch and not _joiner_legitimate(line, i, ch))
+                        if bad:
+                            hits.append({
+                                "file": rel, "line": lineno,
+                                "codepoint": "U+%04X" % ord(ch),
+                                "name": name + " (isolated/contextual)",
+                                "occurrences": bad,
+                            })
+    return hits, scanned
+
+
 def validate(skill_root):
     md_files = all_md_files(skill_root)
     current_ver = current_version(skill_root)
@@ -332,6 +465,7 @@ def validate(skill_root):
     broken = check_broken_references(md_files, skill_root)
     outdated = check_outdated_versions(md_files, skill_root, current_ver)
     orphans = check_orphans(md_files, skill_root)
+    unicode_hits, unicode_scanned = check_unicode_hygiene(skill_root)
     result["broken_references"] = broken
     result["orphaned_files"] = orphans
     # Outdated version strings are warnings, not errors: a version inside a
@@ -339,12 +473,21 @@ def validate(skill_root):
     # script cannot tell that context from a stale declaration. Report every
     # hit; decide per item. They do not affect ok/exit code.
     result["outdated_version_warnings"] = outdated
+    result["unicode_hygiene"] = {
+        "scanned_files": unicode_scanned,
+        "prohibited_characters": unicode_hits,
+        "policy_codepoints": sorted(
+            "U+%04X" % ord(c) for c in {**PROHIBITED_UNICODE, **CONTEXTUAL_UNICODE}),
+        "context_sensitive_codepoints": sorted(
+            "U+%04X" % ord(c) for c in CONTEXTUAL_UNICODE),
+    }
     result["errors"] = {
         "broken_references": len(broken),
         "orphaned_files": len(orphans),
+        "unicode_hygiene": len(unicode_hits),
     }
     result["warnings"] = {"outdated_versions": len(outdated)}
-    result["total_errors"] = len(broken) + len(orphans)
+    result["total_errors"] = len(broken) + len(orphans) + len(unicode_hits)
     result["total_warnings"] = len(outdated)
     result["ok"] = result["total_errors"] == 0
     return result
@@ -401,9 +544,36 @@ def self_test():
         open(os.path.join(tmp2, "SKILL.md"), "w", encoding="utf-8").write(
             "# Test\n\nVersion: 5.2.0\n\nSee `a.md`.\n")
         open(os.path.join(tmp2, "a.md"), "w", encoding="utf-8").write(
-            "ok; identical to v1.9.0 behavior\n")
+            "ok; identical to v1.9.0 behavior — § → ✓ visible unicode\n"
+            "persian joining: \u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645 "  # ZWNJ between Arabic letters: legitimate
+            "emoji sequence: \U0001F468\u200d\U0001F469\n")  # ZWJ between emoji: legitimate
         r2 = validate(tmp2)
         assert r2["ok"] and r2["total_errors"] == 0, r2
+        # Unicode hygiene: visible unicode passes; every prohibited code
+        # point is detected, in ecosystem (sibling-scan) and standalone modes.
+        assert r2["unicode_hygiene"]["prohibited_characters"] == [], r2["unicode_hygiene"]
+        eco = os.path.join(tmp, "eco", "skills")
+        for d in ("finalcode", "final"):
+            os.makedirs(os.path.join(eco, d))
+        open(os.path.join(eco, "finalcode", "SKILL.md"), "w", encoding="utf-8").write(
+            "# T\n\nVersion: 5.2.0\n\nSee `b.md`.\n")
+        open(os.path.join(eco, "finalcode", "b.md"), "w", encoding="utf-8").write("ok — §\n")
+        bad_lines = "".join("bad%sx\n" % c for c in
+                            ("\u00ad", "\u200b", "\u200c", "\u200d", "\u2060", "\ufeff", "\u202e"))
+        open(os.path.join(eco, "final", "SKILL.md"), "w", encoding="utf-8").write(
+            "# F\n\n" + bad_lines)
+        r3 = validate(os.path.join(eco, "finalcode"))
+        found = {h["codepoint"] for h in r3["unicode_hygiene"]["prohibited_characters"]}
+        assert {"U+00AD", "U+200B", "U+200C", "U+200D", "U+2060", "U+FEFF",
+                "U+202E"} <= found, found
+        assert not r3["ok"] and "final/SKILL.md" in str(r3["unicode_hygiene"]), r3["unicode_hygiene"]
+        solo = os.path.join(tmp, "solo")
+        os.makedirs(solo)
+        open(os.path.join(solo, "SKILL.md"), "w", encoding="utf-8").write(
+            "# T\n\nVersion: 5.2.0\n\nSee `b.md`.\n")
+        open(os.path.join(solo, "b.md"), "w", encoding="utf-8").write("bad\u00adx\n")
+        r4 = validate(solo)
+        assert {h["codepoint"] for h in r4["unicode_hygiene"]["prohibited_characters"]} == {"U+00AD"}, r4["unicode_hygiene"]
         assert len(r2["outdated_version_warnings"]) == 1, r2  # warning, not error
         shutil.rmtree(tmp2)
         print("validate_skill_integrity self-test OK")
