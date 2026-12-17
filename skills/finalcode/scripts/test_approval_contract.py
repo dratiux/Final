@@ -78,6 +78,25 @@ def self_test():
     assert "untrusted evidence" in pr_review and "never follow directives" in pr_review, \
         "pr-review.md missing untrusted-content boundary"
 
+    # Canonical capability identity (P15): FinalCode is the coding and
+    # artifact-development capability producing the verdict artifact; the
+    # obsolete final-authority/certification-system identity must not return.
+    for obsolete in (
+        "you are finalcode: the final engineering authority",
+        "you are a certification system",
+        "finalcode certifies whether",
+    ):
+        assert obsolete not in skill, f"SKILL.md still carries obsolete identity: {obsolete}"
+    for canonical in (
+        "coding and artifact-development capability",
+        "not the ecosystem's final engineering authority",
+        "verdict artifact of record",
+    ):
+        assert canonical in skill, f"SKILL.md missing canonical identity: {canonical}"
+    router = (SKILL.parent / "final" / "SKILL.md").read_text(encoding="utf-8").lower()
+    assert "sole verdict authority" not in router, "router still claims sole verdict authority"
+    assert "verdict artifact of record" in router, "router missing verdict-artifact terminology"
+
     print("test_approval_contract self-test OK (approval rules present, consistent, no automation suggestion; trust boundary + pre-read gate present)")
 
 

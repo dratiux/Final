@@ -16,7 +16,7 @@ This document describes the FinalCode v5.5.0 architecture. It provides a compreh
 
 ## System Overview
 
-FinalCode is a production certification, engineering documentation, and intelligence system for OpenCode projects. It certifies whether a project is genuinely ready for production via a senior-engineering audit across 13 quality gates.
+FinalCode is the Final ecosystem's coding and artifact-development capability: a production engineering, documentation, and intelligence system for OpenCode projects. It evaluates whether a project is genuinely ready for production via a senior-engineering audit across 13 quality gates and produces the verdict artifact of record.
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐

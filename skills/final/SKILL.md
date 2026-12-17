@@ -26,8 +26,8 @@ router records that honestly instead of fabricating results.
    performs steps 2–5 in one invocation and returns the child verdict's
    exit code. The router script itself never changes the verdict bytes.
 4. **Present** the child verdict verbatim (the child capability remains the
-   sole verdict authority; Final routes and presents, it does not
-   reinterpret, upgrade, or downgrade outcomes).
+   producer of the verdict artifact of record; Final routes and presents, it
+   does not reinterpret, upgrade, or downgrade outcomes).
 5. **Routing envelope:** the router emits its own `final.envelope` record
    (capability `final`; `target`/`policy_ref` N/A; child sidecar recorded
    under `inputs` as a B-6 reference with B-3 validation; presentation

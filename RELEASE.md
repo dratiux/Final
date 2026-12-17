@@ -2,7 +2,7 @@
 
 **Release:** `Final v6.0.0` (Git tag `v6.0.0`, GitHub Release on `dratiux/Final`) · **Baseline HEAD:** `787b08959fdecaa98b918c4268b8d2ef5deccc56` (FinalCode 5.5.0 release commit; this release builds on it in the working tree) · **Status:** first major release of the unified seven-capability Final ecosystem, published via GitHub Release. The earlier local candidate `final-rc-20261217` is superseded by this release. npm publication and optional plugin publication have **not** been performed and are not part of this release. Migration history: GitHub repository renamed to `dratiux/Final` and local parent folder renamed `FinalCode` → `Final` by owner (repo root `08_Code` unchanged); local `origin` updated by owner to `https://github.com/dratiux/Final.git` (verified in P11.2).
 
-**Post-release patch candidate (v6.0.1, unreleased, working tree only):** security hardening from the P14.1 investigation — U+00AD removal plus a Unicode-hygiene guard in skill integrity validation, a documented pre-read credential gate and trust boundaries in FinalCode/router/FinalSecurity instructions, a FinalSecurity database-URL pattern, and documentation of the intentional `tiny-app` eval fixture. No contract or capability version changes; the v6.0.0 tag and release are unchanged. Not yet tagged or published.
+**Post-release patches:** v6.0.1 (security hardening from the P14.1 investigation — U+00AD removal plus a Unicode-hygiene guard, a documented pre-read credential gate and trust boundaries, a FinalSecurity database-URL pattern, and documentation of the intentional `tiny-app` eval fixture) was published as GitHub Release `v6.0.1` on 2026-12-17, with no contract or capability version changes. A further **identity-correction candidate is unreleased in the working tree**: product-facing descriptions now use the canonical responsibilities (Final = parent router/ecosystem entry point; FinalCode = coding and artifact development producing the verdict artifact of record), with no version, contract, or behavior changes.
 
 ## Contents
 
@@ -74,7 +74,8 @@ Upgrade = replace the skills tree (contracts are additive; envelope/registry cha
 
 - [x] Approve release-candidate contents — owner-authorized Final v6.0.0 release execution (P13)
 - [x] Publish Final v6.0.0 GitHub Release (tag `v6.0.0`) — owner-authorized in P13
-- [ ] Publish v6.0.1 patch release (tag/release + scanner re-evaluation) — prepared as working-tree candidate in P14.2; publication not yet authorized
+- [x] Publish v6.0.1 patch release (tag/release) — published 2026-12-17 (P14.4); scanner re-evaluation remains external/pending
+- [ ] Publish identity-correction patch release — working-tree candidate only; publication not yet authorized
 - [ ] Approve npm publication (package name/version) — external operation, not performed
 - [x] Execute P11 manual rename sequence (below) — GitHub rename and local folder rename owner-confirmed completed 2026-12-17; post-migration verification completed in P11.1 (see Test report)
 - [x] Update local `origin` remote URL to `https://github.com/dratiux/Final.git` — completed by owner (owner-confirmed 2026-12-17; verified in P11.2)

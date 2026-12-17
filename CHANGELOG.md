@@ -4,6 +4,12 @@ All notable changes to FinalCode are documented in this file.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Capability identity corrected in product-facing documentation and FinalCode's own skill definition: Final is the parent router/ecosystem entry point, and FinalCode is described by its coding and artifact-development responsibility (producing the verdict artifact of record), not as an ecosystem-wide certification or final authority. Implementations, contracts, modes, identifiers, and capability versions are unchanged; FinalCode capability version remains 5.5.0.
+
 ## [6.0.1] - 2026-12-17
 
 Post-v6.0.0 security-hardening patch (working-tree candidate; not yet tagged or released). No breaking changes: no contract, capability, or schema versions change, and the v6.0.0 tag/release are untouched.

@@ -2,15 +2,15 @@
 
 ## Why FinalCode Exists
 
-FinalCode exists because software teams need a reliable way to determine whether a repository is ready for production. Linters check syntax. Test runners check behavior. Security scanners check known vulnerabilities. None of these answer the question: "Is this project ready to ship?"
+The Final ecosystem exists because software teams need a reliable way to determine whether a repository is ready for production. Linters check syntax. Test runners check behavior. Security scanners check known vulnerabilities. None of these answer the question: "Is this project ready to ship?"
 
-FinalCode answers that question by running a senior-engineering audit across 13 quality gates and producing a certification verdict with a clear exit code.
+FinalCode — the ecosystem's coding and artifact-development capability — contributes the evidence for that question by running a senior-engineering audit across 13 quality gates and producing the verdict artifact of record with a clear exit code. It is not the ecosystem's final engineering authority or its certification/approval authority; those boundaries belong to the parent router (Final), the approval gate (FinalHarness), and the other bounded capabilities.
 
 ## Engineering Philosophy
 
-FinalCode is not a code reviewer, linter, or formatter. It is a certification system. The distinction matters:
+FinalCode is not a code reviewer, linter, or formatter. It is a coding and artifact-development capability. The distinction matters:
 
-- **Code reviewers** suggest improvements. FinalCode certifies readiness.
+- **Code reviewers** suggest improvements. FinalCode develops/remediates code and artifacts and produces the readiness evidence and verdict artifact.
 - **Linters** enforce style rules. FinalCode enforces engineering standards.
 - **Formatters** fix syntax. FinalCode fixes nothing unless explicitly asked.
 
@@ -34,11 +34,11 @@ The same repository state produces the same findings. FinalCode does not produce
 
 ## Certification Philosophy
 
-Certification is a formal act. When FinalCode certifies a repository as "READY TO SHIP," it is making a statement about the engineering quality of that repository. This statement must be traceable.
+The verdict artifact is a formal record. When it records a repository as "READY TO SHIP," it is making a statement about the engineering quality of that repository. This statement must be traceable.
 
 ### Traceability
 
-Every certification decision shows exactly which gates passed, which blockers exist, and which findings contributed to the verdict. There are no hidden decisions.
+Every verdict shows exactly which gates passed, which blockers exist, and which findings contributed to the verdict. There are no hidden decisions.
 
 ### Conservative Defaults
 
