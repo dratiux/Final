@@ -1,7 +1,10 @@
 <div align="center">
 
 <a href="https://github.com/dratiux/Final">
-  <img src="assets/finalcode-logo.svg" alt="FinalCode" width="468" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/final_dark_mode.png" />
+    <img src="assets/final_light_mode.png" alt="Final" width="468" />
+  </picture>
 </a>
 
 <p>&nbsp;</p>
