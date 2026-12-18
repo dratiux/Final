@@ -2,9 +2,9 @@
 // Run: node --test plugin/final.test.mjs   (Node >= 18)
 import assert from "node:assert/strict";
 import test from "node:test";
-import PluginModule, { FinalPlugin } from "./final.js";
+import PluginModule, { FinalPlugin, setupFinal } from "./final.js";
 
-test("wrapper shape: id, server factory, setup no-op", async () => {
+test("wrapper shape: id, server factory, setup entrypoint", async () => {
   assert.equal(PluginModule.id, "final.opencode");
   assert.equal(typeof PluginModule.server, "function");
   assert.equal(typeof PluginModule.setup, "function");
@@ -67,4 +67,103 @@ test("no authority surface: no tool/chat/permission hooks", async () => {
   for (const forbidden of ["tool", "chat.message", "chat.params", "permission", "event"]) {
     assert.equal(hooks[forbidden], undefined, forbidden);
   }
+});
+
+// The v2.5.1 TUI invokes setup(app), not the server factory. These mocks follow
+// the observed host registries: agent.transform -> { get, update }, and
+// command.transform -> { add }.
+function mockHost() {
+  const agents = new Map();
+  const commands = new Map();
+  let addCalls = 0;
+  const agentRegistry = {
+    get: (id) => agents.get(id),
+    list: () => [...agents.values()],
+    update: (id, updater) => {
+      const draft = agents.get(id) ?? { id, name: id };
+      const result = updater(draft);
+      agents.set(id, result === undefined ? draft : result);
+    },
+  };
+  const commandRegistry = {
+    add: (def) => {
+      addCalls += 1;
+      commands.set(def.name, def);
+    },
+  };
+  let agentTransform;
+  let commandTransform;
+  const app = {
+    agent: { transform: (fn) => { agentTransform = fn; } },
+    command: { transform: (fn) => { commandTransform = fn; } },
+  };
+  return {
+    app,
+    agents,
+    commands,
+    addCalls: () => addCalls,
+    runAgentTransform: () => agentTransform(agentRegistry),
+    runCommandTransform: () => commandTransform(commandRegistry),
+  };
+}
+
+test("setup(app): registers final agent and both commands when missing", () => {
+  const host = mockHost();
+  setupFinal(host.app);
+  host.runAgentTransform();
+  host.runCommandTransform();
+  const agent = host.agents.get("final");
+  assert.equal(agent.mode, "primary");
+  assert.match(agent.description, /Final parent agent/);
+  assert.match(agent.prompt, /parent routing agent/);
+  assert.deepEqual([...host.commands.keys()], ["final", "finalcode"]);
+  assert.match(host.commands.get("final").template, /Final skill/);
+  assert.match(host.commands.get("finalcode").template, /FinalCode skill/);
+});
+
+test("setup(app): an existing final agent always wins", () => {
+  const host = mockHost();
+  host.agents.set("final", { id: "final", description: "user agent", prompt: "user prompt" });
+  setupFinal(host.app);
+  host.runAgentTransform();
+  assert.equal(host.agents.get("final").description, "user agent");
+  assert.equal(host.agents.get("final").prompt, "user prompt");
+});
+
+test("setup(app): commands are added once per registry", () => {
+  const host = mockHost();
+  setupFinal(host.app);
+  host.runCommandTransform();
+  host.runCommandTransform();
+  host.runCommandTransform();
+  assert.equal(host.addCalls(), 2);
+  assert.equal(host.commands.size, 2);
+});
+
+test("setup(app): repeated agent transforms are idempotent", () => {
+  const host = mockHost();
+  setupFinal(host.app);
+  host.runAgentTransform();
+  const snapshot = JSON.stringify(host.agents.get("final"));
+  host.runAgentTransform();
+  host.runAgentTransform();
+  assert.equal(JSON.stringify(host.agents.get("final")), snapshot);
+});
+
+test("setup(app): malformed or foreign host API is a no-op, never a throw", () => {
+  for (const bad of [undefined, null, {}, { agent: {} }, { command: {} }]) {
+    assert.doesNotThrow(() => setupFinal(bad));
+  }
+  assert.doesNotThrow(() => setupFinal({ agent: { transform: () => { throw new Error("host"); } } }));
+  assert.doesNotThrow(() => setupFinal({ command: { transform: () => { throw new Error("host"); } } }));
+});
+
+test("default setup delegates to the setup(app) registration", () => {
+  const host = mockHost();
+  PluginModule.setup(host.app);
+  host.runAgentTransform();
+  host.runCommandTransform();
+  assert.ok(host.agents.get("final"));
+  assert.ok(host.commands.get("final"));
+  assert.ok(host.commands.get("finalcode"));
 });
