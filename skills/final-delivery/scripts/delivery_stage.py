@@ -42,6 +42,19 @@ def _hash_ok(value):
     return isinstance(value, str) and len(value) == 64 and all(c in "0123456789abcdef" for c in value.lower())
 
 
+def canonical_sha256(root, rel):
+    """Published bytes: the Git blob when available, else the checkout file."""
+    import subprocess
+    try:
+        proc = subprocess.run(["git", "-C", str(root), "cat-file", "blob", f":{rel}"],
+                              capture_output=True)
+        if proc.returncode == 0:
+            return hashlib.sha256(proc.stdout).hexdigest()
+    except OSError:
+        pass
+    return sha256_file(Path(root) / rel)
+
+
 def validate(manifest, root=None):
     errs = []
     if not isinstance(manifest, dict):
@@ -79,7 +92,7 @@ def validate(manifest, root=None):
             real = Path(root) / path
             if not real.is_file():
                 errs.append(f"{path}: listed artifact is missing")
-            elif sha256_file(real) != art["sha256"]:
+            elif canonical_sha256(root, path) != art["sha256"]:
                 errs.append(f"{path}: hash mismatch")
     sync = manifest.get("version_sync") or {}
     if sync.get("ok") is not True:

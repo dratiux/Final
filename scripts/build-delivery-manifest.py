@@ -35,12 +35,26 @@ KIND_BY_PREFIX = (("skills/", "skill"), ("specs/", "spec"), ("hosts/", "host"),
                   (".opencode/", "host"))
 
 
-def sha256_file(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as fh:
-        for chunk in iter(lambda: fh.read(65536), b""):
-            h.update(chunk)
-    return h.hexdigest()
+def canonical_bytes(root, rel):
+    """Bytes of a tracked artifact as published: the Git blob, not the checkout.
+
+    A working tree may carry CRLF variants (``* text=auto`` normalizes them in
+    the index), so hashing the checkout is not reproducible. ``git cat-file
+    blob :<path>`` reads the exact committed content. Falls back to file bytes
+    only when Git is unavailable (non-release tooling).
+    """
+    try:
+        proc = subprocess.run(["git", "-C", str(root), "cat-file", "blob", f":{rel}"],
+                              capture_output=True)
+        if proc.returncode == 0:
+            return proc.stdout
+    except OSError:
+        pass
+    return (Path(root) / rel).read_bytes()
+
+
+def sha256_artifact(root, rel):
+    return hashlib.sha256(canonical_bytes(root, rel)).hexdigest()
 
 
 def shipped_paths(root):
@@ -67,10 +81,34 @@ def kind_for(rel):
     return "doc"
 
 
+def dirty_shipped_paths(root):
+    """Tracked-shipped modifications/deletions and new shippable files."""
+    try:
+        proc = subprocess.run(["git", "-C", str(root), "status", "--porcelain"],
+                              capture_output=True, text=True)
+    except OSError:
+        return []
+    if proc.returncode != 0:
+        return []
+    dirty = []
+    for line in proc.stdout.splitlines():
+        path = line[3:].strip().strip('"')
+        if " -> " in path:
+            path = path.split(" -> ", 1)[1]
+        if path in SHIPPED_ROOT_FILES or (path.startswith(SHIPPED_PREFIXES)
+                                         and not path.startswith(EXCLUDED)):
+            dirty.append(path)
+    return dirty
+
+
 def build(root):
     root = Path(root)
+    dirty = dirty_shipped_paths(root)
+    if dirty:
+        raise SystemExit("refusing to build a release manifest from a dirty tree "
+                         "(commit or revert first): " + ", ".join(dirty[:20]))
     version = json.loads((root / "version.json").read_text(encoding="utf-8"))["version"]
-    artifacts = [{"path": rel, "sha256": sha256_file(root / rel), "kind": kind_for(rel)}
+    artifacts = [{"path": rel, "sha256": sha256_artifact(root, rel), "kind": kind_for(rel)}
                  for rel in shipped_paths(root)]
     carriers = [{"path": "version.json", "value": version, "ok": True}]
     changelog = (root / "CHANGELOG.md").read_text(encoding="utf-8")
@@ -106,7 +144,43 @@ def build(root):
     }
 
 
+def self_test():
+    import tempfile
+    tmp = Path(tempfile.mkdtemp(prefix="final_manifest_"))
+    try:
+        subprocess.run(["git", "init", "-q", str(tmp)], check=True)
+        subprocess.run(["git", "-C", str(tmp), "config", "user.email", "t@example.com"], check=True)
+        subprocess.run(["git", "-C", str(tmp), "config", "user.name", "T"], check=True)
+        (tmp / ".gitattributes").write_text("* text=auto\n", encoding="utf-8")
+        (tmp / "docs").mkdir()
+        (tmp / "docs" / "a.txt").write_bytes(b"line one\nline two\n")
+        subprocess.run(["git", "-C", str(tmp), "add", "."], check=True)
+        subprocess.run(["git", "-C", str(tmp), "commit", "-q", "-m", "base"], check=True)
+        committed = hashlib.sha256(b"line one\nline two\n").hexdigest()
+        assert sha256_artifact(tmp, "docs/a.txt") == committed
+        # A CRLF checkout must not change the published artifact hash.
+        (tmp / "docs" / "a.txt").write_bytes(b"line one\r\nline two\r\n")
+        assert (tmp / "docs" / "a.txt").read_bytes() != b"line one\nline two\n"
+        assert sha256_artifact(tmp, "docs/a.txt") == committed
+        # A real (non-normalized) change must refuse, not silently hash the index.
+        (tmp / "docs" / "a.txt").write_bytes(b"real content change\n")
+        assert dirty_shipped_paths(tmp) == ["docs/a.txt"], dirty_shipped_paths(tmp)
+        try:
+            build(tmp)
+            raise AssertionError("dirty tree must be refused")
+        except SystemExit:
+            pass
+        print("build-delivery-manifest self-test OK (canonical blob hashing is checkout-independent; dirty tree refused)")
+    finally:
+        import shutil
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if "--self-test" in argv:
+        self_test()
+        return 0
     ap = argparse.ArgumentParser(prog="build-delivery-manifest.py")
     ap.add_argument("--output", required=True)
     ap.add_argument("--root", default=str(REPO_ROOT))
