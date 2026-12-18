@@ -1,0 +1,40 @@
+{
+  "artifact": "final.approval/1",
+  "schema_version": 1,
+  "approval_id": "APR-V7-DELIVERY-A1",
+  "action_class": "A1",
+  "stage": "final.delivery",
+  "scope": "Approve the v7.0.0 Delivery manifest output",
+  "subject": [
+    {
+      "path": "final.release-subject/7.0.0",
+      "sha256": "e69464e750737ad575c657e52a3dcf40c7296aa3a8e6372f468f227d80688df1"
+    }
+  ],
+  "subject_digest": "sha256:c3eb25e6df411c15393ed796c62b460608e37300d92b0f6f4d8e38ac6a930fbb",
+  "release_commit": "9cfcd8143585d8c0c8e4e7ff40c7138f399b59cb",
+  "evidence_digest": "sha256:915e3dffcbf717d71b856bc214346d69a9ffca6cb1307a0c666a90aec06c7d93",
+  "controls_digest": "sha256:0b160ae61f49703afc045e096961a97624f4f9d9538a24e0441de831d2db2df5",
+  "checklist_digest": "sha256:62968a3105a15cc182c282b97ef2ac82a0619a4a6a9fec4b9393cab8ead66f43",
+  "policy_version": "final.governance/1",
+  "project_id": "prj_final_repository_release",
+  "decision": "granted",
+  "status": "active",
+  "approver": {
+    "identity": "owner",
+    "role": "project-owner"
+  },
+  "requested_by": "agent:final-release",
+  "producer_identity": "agent:final-release",
+  "granted_at": "2026-12-18T20:52:56Z",
+  "expires_at": null,
+  "conditions": [],
+  "evidence_refs": [
+    "CTRL-SEC-001",
+    "CTRL-REL-001",
+    "CTRL-ENV-001"
+  ],
+  "invalidated": null,
+  "used_for": [],
+  "notes": "Owner decision explicitly given in the P46 master directive (owner authorization of the required approvals); recorded by the agent through the implemented final.approval/1 mechanism. No cryptographic identity proof is claimed."
+}
