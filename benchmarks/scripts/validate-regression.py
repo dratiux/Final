@@ -6,9 +6,12 @@ Compares current release against previous release for each benchmark.
 Reports unexpected differences.
 """
 
+import hashlib
 import json
 import os
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -45,16 +48,34 @@ class RegressionValidator:
         return ""
 
     def validate_benchmark(self, benchmark_name: str) -> Dict[str, Any]:
-        """Validate a single benchmark."""
+        """Validate a single benchmark (structural load only).
+
+        The nine legacy definitions contain no executable code under test;
+        loading their metadata/expected/golden files is structural evidence
+        only. They are therefore reported quarantined-unverified and are
+        never counted as executed/verified benchmarks (ADR-003 quarantine,
+        preserved byte-for-byte in place; the only executable fixture is
+        benchmarks/tiny-app/ via --pipeline).
+        """
         metadata = self.load_benchmark_metadata(benchmark_name)
         expected = self.load_expected_findings(benchmark_name)
         golden = self.load_golden_report(benchmark_name)
+        bench_dir = self.benchmarks_dir / "benchmarks" / benchmark_name
+        code_files = sorted(
+            str(p.relative_to(bench_dir))
+            for p in bench_dir.rglob("*")
+            if p.is_file() and p.suffix in (".py", ".js", ".ts", ".tsx", ".jsx", ".rs", ".go")
+        ) if bench_dir.is_dir() else []
 
         result = {
             "benchmark": benchmark_name,
             "metadata_loaded": bool(metadata),
             "expected_findings_loaded": bool(expected),
             "golden_report_loaded": bool(golden),
+            "code_present": bool(code_files),
+            "code_files": code_files,
+            "execution_status": "quarantined-unverified",
+            "verified": False,
             "status": "valid",
             "issues": []
         }
@@ -97,6 +118,12 @@ class RegressionValidator:
             "total_benchmarks": len(benchmarks),
             "valid": sum(1 for r in results if r["status"] == "valid"),
             "invalid": sum(1 for r in results if r["status"] == "invalid"),
+            # Structural loads are not execution evidence: verified_executable
+            # stays 0 in default mode; quarantined definitions are reported,
+            # never counted as pass evidence (see --pipeline for tiny-app).
+            "verified_executable": 0,
+            "quarantined_unverified": sum(
+                1 for r in results if r["execution_status"] == "quarantined-unverified"),
             "results": results
         }
 
@@ -253,6 +280,8 @@ class RegressionValidator:
         print(f"   Total: {benchmark_results['total_benchmarks']}")
         print(f"   Valid: {benchmark_results['valid']}")
         print(f"   Invalid: {benchmark_results['invalid']}")
+        print(f"   Quarantined (unverified, no executable code, not counted as verified): "
+              f"{benchmark_results['quarantined_unverified']}")
 
         # Validate regression dashboard
         print("\n2. Validating regression dashboard...")
@@ -316,6 +345,411 @@ class RegressionValidator:
         }
 
 
+# ---------------------------------------------------------------------------
+# Executable tiny-app pipeline (P23, ADR-003)
+#
+# Executes the actual candidate scripts (FinalSecurity scanner, health
+# scorer) on the derived scanner findings, and the verdict runner, as
+# separate subprocesses over benchmarks/tiny-app/source/. Results are
+# derived from those executions; expected.json is only a comparison
+# reference and is never refreshed automatically. Raw step evidence
+# (argv/exit/stdout/stderr/parsed output) is retained in the report.
+# Process separation with a temp cwd/out-dir and the fixture read-only is
+# isolation of evidence, NOT a sandbox claim: candidate code runs with the
+# invoking user's privileges, never against the protected installation.
+# ---------------------------------------------------------------------------
+
+def _sha256_file(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def _repo_root(benchmarks_dir):
+    return Path(benchmarks_dir).resolve().parent
+
+
+def _candidate_identity(role_paths):
+    identity = {}
+    for role, path in sorted(role_paths.items()):
+        p = Path(path)
+        identity[role] = {
+            "path": str(p),
+            "sha256": _sha256_file(p) if p.is_file() else None,
+        }
+    return identity
+
+
+def _source_revision(repo_root):
+    def git(*args):
+        try:
+            proc = subprocess.run(["git", *args], cwd=str(repo_root),
+                                  capture_output=True, text=True, timeout=10)
+            return proc.stdout.strip() if proc.returncode == 0 else None
+        except Exception:
+            return None
+    return {"head": git("rev-parse", "HEAD"),
+            "dirty": bool(git("status", "--porcelain"))}
+
+
+def _run_step(name, argv, cwd, timeout):
+    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+    raw = {"step": name, "argv": [str(a) for a in argv],
+           "exit_code": None, "stdout": "", "stderr": "",
+           "timed_out": False, "parsed": None, "parse_error": None}
+    try:
+        proc = subprocess.run([str(a) for a in argv], cwd=str(cwd), env=env,
+                              capture_output=True, text=True, timeout=timeout)
+        raw["exit_code"] = proc.returncode
+        raw["stdout"] = proc.stdout[-20000:]
+        raw["stderr"] = proc.stderr[-20000:]
+    except subprocess.TimeoutExpired as exc:
+        raw["timed_out"] = True
+        raw["stdout"] = (exc.stdout or b"").decode("utf-8", "replace")[-20000:] \
+            if isinstance(exc.stdout, bytes) else ""
+        raw["stderr"] = (exc.stderr or b"").decode("utf-8", "replace")[-20000:] \
+            if isinstance(exc.stderr, bytes) else ""
+    except OSError as exc:
+        raw["stderr"] = f"spawn failed: {exc}"
+    return raw
+
+
+def _parse_json_stdout(raw):
+    try:
+        raw["parsed"] = json.loads(raw["stdout"])
+    except (ValueError, TypeError) as exc:
+        raw["parse_error"] = f"stdout is not valid JSON: {exc}"
+    return raw["parsed"]
+
+
+def _derive_findings(observations):
+    """Pipeline-owned mapping: scanner observations -> Confirmed findings."""
+    ordered = sorted(observations,
+                     key=lambda o: (o.get("path", ""), o.get("line", 0),
+                                    o.get("pattern", "")))
+    findings = []
+    for i, obs in enumerate(ordered, start=1):
+        path = obs.get("path", "?")
+        line = obs.get("line", "?")
+        findings.append({
+            "id": f"FC-SEC-{i:03d}",
+            "severity": "Critical",
+            "status": "Confirmed",
+            "category": "Security",
+            "classification": "Security Vulnerability",
+            "evidence": (f"FinalSecurity observation {obs.get('pattern')} at "
+                         f"{path}:{line} (line hash {obs.get('line_hash')})"),
+            "affected_files": [f"{path}:{line}"],
+            "impact": "Credential-shaped material present in fixture source (pipeline-derived).",
+            "root_cause": "Deterministic scanner observation mapped by the benchmark pipeline.",
+            "preventive_recommendation": "Remove credential-shaped material from source fixtures.",
+            "recommended_fix": "P0: remove the flagged material; re-run the pipeline.",
+            "verification_method": "Re-run validate-regression.py --pipeline; observation must clear.",
+            "confidence": "High",
+        })
+    return findings
+
+
+def _execute_once(fixture_dir, candidate_paths, config, timeout, workdir):
+    """One full execution: scanner -> derive findings -> health -> verdict."""
+    source_dir = Path(fixture_dir) / "source"
+    steps = []
+    drift = []
+
+    out_dir = Path(workdir) / "scanner-out"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    raw = _run_step("scanner",
+                    [sys.executable, candidate_paths["scanner"], "--target",
+                     str(source_dir), "--out-dir", str(out_dir)],
+                    workdir, timeout)
+    steps.append(raw)
+    report = None
+    if raw["timed_out"]:
+        drift.append({"kind": "TIMEOUT", "detail": "scanner step timed out"})
+    elif raw["exit_code"] != 0:
+        drift.append({"kind": "EXECUTION_FAILURE",
+                      "detail": f"scanner exited {raw['exit_code']}: {raw['stderr'][:300]}"})
+    else:
+        reports = sorted(p for p in out_dir.glob("*-security.json")
+                         if "envelope" not in p.name)
+        if not reports:
+            raw["parse_error"] = "scanner produced no security report"
+            drift.append({"kind": "MISSING_EVIDENCE",
+                          "detail": "scanner produced no security report in out-dir"})
+        else:
+            try:
+                report = json.loads(reports[-1].read_text(encoding="utf-8"))
+                raw["parsed"] = {"files_scanned": report.get("files_scanned"),
+                                 "observations": report.get("observations"),
+                                 "pattern_set_digest": report.get("pattern_set_digest"),
+                                 "manifest_digest": report.get("manifest_digest")}
+            except (OSError, ValueError) as exc:
+                raw["parse_error"] = f"scanner report unreadable: {exc}"
+                drift.append({"kind": "MALFORMED_OUTPUT",
+                              "detail": f"scanner report unreadable: {exc}"})
+    if report is None or drift:
+        return None, steps, drift
+
+    observations = report.get("observations")
+    if not isinstance(observations, list) or not isinstance(report.get("files_scanned"), int):
+        drift.append({"kind": "MALFORMED_OUTPUT",
+                      "detail": "scanner report lacks observations/files_scanned"})
+        return None, steps, drift
+    findings = _derive_findings(observations)
+    findings_path = Path(workdir) / "derived-findings.json"
+    findings_path.write_text(json.dumps({"findings": findings}, indent=2),
+                             encoding="utf-8")
+
+    raw_h = _run_step("health",
+                      [sys.executable, candidate_paths["health"], str(findings_path)],
+                      workdir, timeout)
+    steps.append(raw_h)
+    if raw_h["timed_out"]:
+        drift.append({"kind": "TIMEOUT", "detail": "health step timed out"})
+    elif raw_h["exit_code"] != 0:
+        drift.append({"kind": "EXECUTION_FAILURE",
+                      "detail": f"health exited {raw_h['exit_code']}: {raw_h['stderr'][:300]}"})
+    else:
+        _parse_json_stdout(raw_h)
+        if raw_h["parse_error"] or not isinstance(raw_h["parsed"], dict) \
+                or "score" not in (raw_h["parsed"] or {}):
+            drift.append({"kind": "MALFORMED_OUTPUT",
+                          "detail": "health output lacks a numeric score"})
+            return None, steps, drift
+    if drift:
+        return None, steps, drift
+
+    raw_v = _run_step("verdict",
+                      [sys.executable, candidate_paths["verdict"], str(findings_path),
+                       "--proposed", "READY TO SHIP",
+                       "--profile", config.get("verdict_profile", "Library"),
+                       "--security-exception",
+                       config.get("verdict_exception", "tiny-app pipeline fixture")],
+                      workdir, timeout)
+    steps.append(raw_v)
+    if raw_v["timed_out"]:
+        drift.append({"kind": "TIMEOUT", "detail": "verdict step timed out"})
+        return None, steps, drift
+    _parse_json_stdout(raw_v)
+    if raw_v["parse_error"] or not isinstance(raw_v["parsed"], dict) \
+            or "verdict" not in (raw_v["parsed"] or {}):
+        if raw_v["exit_code"] not in (0, 1, 2, 3):
+            drift.append({"kind": "EXECUTION_FAILURE",
+                          "detail": f"verdict exited {raw_v['exit_code']}"})
+        else:
+            drift.append({"kind": "MALFORMED_OUTPUT",
+                          "detail": "verdict output is not a verdict JSON object"})
+        return None, steps, drift
+
+    health = raw_h["parsed"]
+    verdict = raw_v["parsed"]
+    # The scanner's own manifest_digest binds the absolute target path, so
+    # it is not portable across fixture locations/machines. Normalization
+    # pins a digest over the relative per-file manifest entries only; the
+    # raw manifest_digest stays in the retained raw report evidence.
+    manifest_files = ((report.get("manifest") or {}).get("files")) or []
+    manifest_files_digest = hashlib.sha256(json.dumps(
+        manifest_files, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+    normalized = {
+        "scanner": {
+            "files_scanned": report.get("files_scanned"),
+            "observations": sorted(
+                [{"pattern": o.get("pattern"), "path": o.get("path"),
+                  "line": o.get("line"), "line_hash": o.get("line_hash")}
+                 for o in observations if isinstance(o, dict)],
+                key=lambda o: (o["path"] or "", o["line"] or 0, o["pattern"] or "")),
+            "pattern_set_digest": report.get("pattern_set_digest"),
+            "manifest_files_digest": manifest_files_digest,
+        },
+        "health": {
+            "score": health.get("score"),
+            "grade": health.get("grade"),
+            "classification": health.get("classification"),
+            "deduction_finding_ids": sorted(
+                d.get("finding") for d in health.get("deductions", [])
+                if isinstance(d, dict) and d.get("finding")),
+        },
+        "verdict": {
+            "exit_code": raw_v["exit_code"],
+            "verdict": verdict.get("verdict"),
+            "security_state": verdict.get("security_state"),
+            "critical_security_blockers": verdict.get("critical_security_blockers") or [],
+        },
+    }
+    return normalized, steps, drift
+
+
+def run_pipeline(benchmarks_dir, fixture_dir=None, expected_path=None,
+                 candidate_overrides=None, timeout=None, repeat=None):
+    """Execute the tiny-app pipeline; return the full report dict.
+
+    Fail-closed: fixture drift, version mismatch, missing/invalid expected
+    evidence, execution failure/timeout/malformed output, normalized
+    mismatch, or repeat nondeterminism each produce a named drift kind and
+    ``status: FAIL``. The expected artifact is never modified.
+    """
+    benchmarks_dir = Path(benchmarks_dir)
+    fixture_dir = Path(fixture_dir) if fixture_dir else benchmarks_dir / "tiny-app"
+    expected_path = Path(expected_path) if expected_path else fixture_dir / "expected.json"
+    repo_root = _repo_root(benchmarks_dir)
+    drift = []
+
+    report = {
+        "benchmark": "tiny-app",
+        "mode": "pipeline",
+        "status": "FAIL",
+        "drift": drift,
+        "runs": [],
+        "normalized": None,
+        "comparison": None,
+        "candidate": None,
+        "fixture": None,
+        "environment": {"python": sys.version.split()[0],
+                        "executable": sys.executable,
+                        "platform": sys.platform},
+    }
+
+    fixture_file = fixture_dir / "fixture.json"
+    if not fixture_file.is_file():
+        drift.append({"kind": "MISSING_EVIDENCE",
+                      "detail": f"fixture.json not found in {fixture_dir}"})
+        return report
+    try:
+        fixture = json.loads(fixture_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        drift.append({"kind": "INVALID_EVIDENCE",
+                      "detail": f"fixture.json unreadable: {exc}"})
+        return report
+    config = fixture.get("pipeline_config") or {}
+    timeout = int(timeout or config.get("timeout_seconds") or 30)
+    repeat = int(repeat or config.get("repeat") or 1)
+    report["fixture"] = {"fixture_id": fixture.get("fixture_id"),
+                         "version": fixture.get("version"),
+                         "source_files": fixture.get("source_files")}
+
+    # Fixture integrity: every manifest file present with matching digest,
+    # and no extra source files (manifest drift in either direction fails).
+    manifest = fixture.get("source_files") or {}
+    actual_files = {}
+    source_dir = fixture_dir / "source"
+    if source_dir.is_dir():
+        for p in sorted(source_dir.rglob("*")):
+            if p.is_file():
+                actual_files[str(p.relative_to(fixture_dir))] = _sha256_file(p)
+    for rel, digest in sorted(manifest.items()):
+        if rel not in actual_files:
+            drift.append({"kind": "FIXTURE_DRIFT",
+                          "detail": f"manifest file missing: {rel}"})
+        elif actual_files[rel] != digest:
+            drift.append({"kind": "FIXTURE_DRIFT",
+                          "detail": f"manifest digest mismatch: {rel}"})
+    for rel in sorted(set(actual_files) - set(manifest)):
+        drift.append({"kind": "FIXTURE_DRIFT",
+                      "detail": f"unmanifested source file: {rel}"})
+    if drift:
+        return report
+
+    # Expected evidence: present, parseable, version-compatible.
+    expected_doc = None
+    if not expected_path.is_file():
+        drift.append({"kind": "MISSING_EVIDENCE",
+                      "detail": f"expected artifact not found: {expected_path}"})
+        return report
+    try:
+        expected_doc = json.loads(expected_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        drift.append({"kind": "INVALID_EVIDENCE",
+                      "detail": f"expected artifact unreadable: {exc}"})
+        return report
+    if expected_doc.get("fixture_version") != fixture.get("version"):
+        drift.append({"kind": "FIXTURE_VERSION_MISMATCH",
+                      "detail": f"expected fixture_version "
+                                f"{expected_doc.get('fixture_version')!r} != fixture "
+                                f"version {fixture.get('version')!r}"})
+        return report
+    expected = expected_doc.get("expected")
+    if not isinstance(expected, dict):
+        drift.append({"kind": "INVALID_EVIDENCE",
+                      "detail": "expected artifact lacks an 'expected' object"})
+        return report
+    report["expected"] = expected
+
+    # Candidate identity: default repo scripts, or explicit overrides
+    # (overrides exist so tests can prove defective/changed candidates fail).
+    role_paths = {}
+    for role, rel in (fixture.get("candidate_roles") or {}).items():
+        role_paths[role] = Path(candidate_overrides[role]) \
+            if candidate_overrides and role in candidate_overrides \
+            else repo_root / rel
+    missing_roles = [r for r in ("scanner", "health", "verdict")
+                     if r not in role_paths or not Path(role_paths[r]).is_file()]
+    if missing_roles:
+        drift.append({"kind": "INVALID_EVIDENCE",
+                      "detail": f"candidate script missing for roles: {missing_roles}"})
+        return report
+    candidate = _candidate_identity(role_paths)
+    report["candidate"] = {
+        "roles": candidate,
+        "source_revision": _source_revision(repo_root),
+        "timeout_seconds": timeout,
+        "repeat": repeat,
+    }
+
+    normalized_runs = []
+    with tempfile.TemporaryDirectory(prefix="tiny_app_pipeline_") as td:
+        for i in range(repeat):
+            workdir = Path(td) / f"run{i}"
+            workdir.mkdir(parents=True, exist_ok=True)
+            normalized, steps, step_drift = _execute_once(
+                fixture_dir, role_paths, config, timeout, workdir)
+            report["runs"].append({
+                "run": i,
+                "steps": steps,
+                "normalized": normalized,
+                "drift": step_drift,
+            })
+            drift.extend(step_drift)
+            if normalized is not None:
+                normalized_runs.append(normalized)
+    if drift:
+        return report
+    if not normalized_runs:
+        drift.append({"kind": "MISSING_EVIDENCE",
+                      "detail": "no execution produced a normalized result"})
+        return report
+    if any(n != normalized_runs[0] for n in normalized_runs[1:]):
+        drift.append({"kind": "DETERMINISM_VIOLATION",
+                      "detail": "repeated executions produced different normalized results"})
+        return report
+
+    normalized = normalized_runs[0]
+    report["normalized"] = normalized
+    comparison = {}
+    pinned_candidate = expected_doc.get("candidate_sha256") or {}
+    candidate_changed = any(
+        pinned_candidate.get(role) != identity.get("sha256")
+        for role, identity in candidate.items())
+    mismatch_kind = {"scanner": "STALE_EXPECTED", "health": "SCORE_MISMATCH",
+                     "verdict": "VERDICT_MISMATCH"}
+    for section in ("scanner", "health", "verdict"):
+        exp = expected.get(section)
+        obs = normalized.get(section)
+        comparison[section] = {"match": exp == obs, "expected": exp, "observed": obs}
+        if exp != obs:
+            kind = mismatch_kind[section]
+            if section == "scanner" and candidate_changed and \
+                    pinned_candidate.get("scanner") != candidate["scanner"]["sha256"]:
+                kind = "STALE_EXPECTED"
+            drift.append({"kind": kind,
+                          "detail": f"{section} normalized result differs from expected"
+                                    + (" (candidate digest also changed from the "
+                                       "blessed candidate; expected may be stale)"
+                                       if candidate_changed else "")})
+    report["comparison"] = comparison
+    report["candidate_changed_from_blessed"] = candidate_changed
+    if not drift:
+        report["status"] = "PASS"
+    return report
+
+
 def main(argv=None):
     """Main entry point.
 
@@ -331,9 +765,44 @@ def main(argv=None):
         "--output", default=None,
         help="where to write validation results (default: benchmarks/validation-results.json)",
     )
+    parser.add_argument("--pipeline", action="store_true",
+                        help="execute the tiny-app benchmark pipeline (actual candidate execution)")
+    parser.add_argument("--fixture-dir", default=None,
+                        help="pipeline fixture directory (default: benchmarks/tiny-app)")
+    parser.add_argument("--expected", default=None,
+                        help="expected artifact path (default: <fixture-dir>/expected.json)")
+    parser.add_argument("--scanner", default=None, help="candidate scanner script override")
+    parser.add_argument("--health", default=None, help="candidate health scorer override")
+    parser.add_argument("--verdict", default=None, help="candidate verdict script override")
+    parser.add_argument("--timeout", type=int, default=None,
+                        help="per-step timeout seconds (default: fixture config)")
+    parser.add_argument("--repeat", type=int, default=None,
+                        help="repeat executions for determinism proof (default: fixture config)")
     args = parser.parse_args(argv)
 
     benchmarks_dir = os.path.join(os.path.dirname(__file__), "..")
+
+    if args.pipeline:
+        overrides = {role: path for role, path in
+                     (("scanner", args.scanner), ("health", args.health),
+                      ("verdict", args.verdict)) if path}
+        report = run_pipeline(benchmarks_dir, fixture_dir=args.fixture_dir,
+                              expected_path=args.expected,
+                              candidate_overrides=overrides or None,
+                              timeout=args.timeout, repeat=args.repeat)
+        print("Running tiny-app executable pipeline...")
+        print(f"Candidate: { {r: i['sha256'][:12] if i['sha256'] else None for r, i in (report.get('candidate') or {}).get('roles', {}).items()} }")
+        print(f"Normalized: {json.dumps(report.get('normalized'), sort_keys=True)}")
+        for d in report["drift"]:
+            print(f"DRIFT [{d['kind']}] {d['detail']}")
+        print(f"Overall Status: {report['status']}")
+        output_path = args.output or os.path.join(benchmarks_dir, "validation-results.json")
+        os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+        with open(output_path, "w") as f:
+            json.dump(report, f, indent=2)
+        print(f"\nResults saved to: {output_path}")
+        sys.exit(0 if report["status"] == "PASS" else 1)
+
     validator = RegressionValidator(benchmarks_dir)
     result = validator.run_validation()
 

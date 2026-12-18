@@ -19,15 +19,45 @@ AI judgment variation (expected across models; NOT a determinism failure):
 Findings are joined on normalized IDs so historical padded/unpadded runs
 remain comparable. Summary semantics: ``deterministic`` is True when no
 deterministic defects exist; ``cross_model_identical`` additionally
-requires zero judgment variation. Exit 0 with a JSON summary whenever a
-parseable store is given; exit 1 on unreadable input, exit 2 on bad usage.
+requires zero judgment variation. Without ``--gate`` this is a reporting
+tool: exit 0 whenever a parseable store is given, exit 1 on unreadable
+input, exit 2 on bad usage.
+
+Release-candidate gate (ADR-004, P23)
+-------------------------------------
+Run records may declare a release candidate with ``release_candidate:
+true`` plus ``candidate_id`` (and optional ``created_at``). ``--gate``
+activates candidate selection; it takes an optional value
+(``candidate``/``release-candidate``, defaulting to ``candidate`` when
+bare) and unknown values are a validation error (exit 2), never silently
+ignored. Gate outcomes:
+
+  - no candidate marked        -> ``NO CANDIDATE TO CHECK``, exit 0
+    (claims nothing; not a passing candidate evaluation);
+  - exactly one valid candidate -> PASS (exit 0,
+    ``RELEASE CANDIDATE GATE PASS``) unless the candidate comparison has
+    deterministic defects > 0, a score delta above the declared
+    tolerance (0.0), or ``deterministic`` is False — then FAIL, exit 1.
+    ``--baseline-bar`` additionally FAILs on any judgment drift
+    (severity/classification/profile) per determinism-contract §6;
+  - multiple candidate ids     -> ``AMBIGUOUS CANDIDATE``, exit 2;
+  - invalid candidate metadata -> ``INVALID EVIDENCE``, exit 1
+    (fail closed: missing/non-string ``candidate_id`` on a marked run,
+    non-boolean ``release_candidate``, non-string ``created_at``).
+
+The gate output identifies the selected candidate and the exact
+comparison inputs (candidate id, run ids, summary, tolerance). The
+default store path resolves relative to this script's skill directory
+(``skills/finalcode/evals/runs.json``), not the caller's CWD.
 
 Usage:
     python compare_eval_runs.py [runs.json] [--self-test] [--json]
+        [--gate [candidate]] [--baseline-bar]
 """
 import json
 import re
 import sys
+from pathlib import Path
 
 sys.dont_write_bytecode = True
 
@@ -201,10 +231,88 @@ def analyze(runs):
     return report
 
 
+def candidate_groups(runs):
+    """Split marked release-candidate runs by candidate_id.
+
+    Returns (groups, invalid): groups maps candidate_id -> [runs];
+    invalid lists {"run_id", "issues"} for marked runs whose candidate
+    metadata is malformed. Unmarked runs (including all historical runs)
+    are not candidates and are ignored here.
+    """
+    groups, invalid = {}, []
+    for r in runs:
+        if not isinstance(r, dict) or r.get("is_template"):
+            continue
+        marked = r.get("release_candidate", False)
+        issues = []
+        if "release_candidate" in r and not isinstance(marked, bool):
+            issues.append("release_candidate must be a boolean")
+            marked = "invalid"
+        cid = r.get("candidate_id")
+        if "created_at" in r and not isinstance(r.get("created_at"), str):
+            issues.append("candidate created_at must be a string")
+        if marked is True:
+            if not isinstance(cid, str) or not cid.strip():
+                issues.append("marked candidate requires a non-empty string candidate_id")
+        if issues:
+            invalid.append({"run_id": r.get("run_id", "?"), "issues": issues})
+            continue
+        if marked is True:
+            groups.setdefault(cid, []).append(r)
+    return groups, invalid
+
+
+def gate_evaluate(runs, baseline_bar=False):
+    """ADR-004 candidate gate over a run store. Returns result + exit code."""
+    groups, invalid = candidate_groups(runs)
+    base = {"tolerance": SCORE_TOLERANCE, "baseline_bar": bool(baseline_bar)}
+    if invalid:
+        return {**base, "status": "INVALID EVIDENCE",
+                "candidate_id": None, "run_ids": [],
+                "invalid": invalid}, 1
+    if not groups:
+        return {**base, "status": "NO CANDIDATE TO CHECK",
+                "candidate_id": None, "run_ids": []}, 0
+    if len(groups) > 1:
+        return {**base, "status": "AMBIGUOUS CANDIDATE",
+                "candidate_id": None,
+                "candidate_ids": sorted(groups),
+                "run_ids": []}, 2
+    cid = next(iter(groups))
+    group = groups[cid]
+    rep = analyze(group)
+    summary = rep["summary"]
+    failures = []
+    if summary["deterministic_defects"] > 0:
+        failures.append("deterministic_defects")
+    if not summary["deterministic"]:
+        failures.append("deterministic_false")
+    over = [s for s in rep["score_variance"] if not s["within_tolerance"]]
+    if over:
+        failures.append("score_delta_above_tolerance")
+    if baseline_bar:
+        judgment = (summary["findings_with_severity_drift"]
+                    + summary["findings_with_classification_drift"]
+                    + summary["profile_drift_groups"])
+        if judgment > 0 or over:
+            failures.append("baseline_bar_judgment_drift")
+    result = {**base,
+              "status": "FAIL" if failures else "PASS",
+              "candidate_id": cid,
+              "run_ids": sorted(r.get("run_id", "?") for r in group),
+              "groups": [{"eval": g["eval"], "fixture": g["fixture"],
+                          "runs": g["runs"]} for g in rep["groups"]],
+              "summary": summary,
+              "failures": sorted(set(failures)),
+              "report": rep}
+    return result, (1 if failures else 0)
+
+
 def self_test():
     import tempfile
 
-    def run(rid, model, sevs, cls, score, profile=None, raw_ids=None):
+    def run(rid, model, sevs, cls, score, profile=None, raw_ids=None,
+            candidate_id=None, release_candidate=None, created_at=None):
         ids = raw_ids or list(sevs or cls or {})
         r = {"run_id": rid, "eval_name": "inspect-tiny-app", "fixture": "tiny-app",
              "model_id": model, "provider": "synthetic", "run_index": 1,
@@ -214,6 +322,12 @@ def self_test():
              "final_health_score": score}
         if profile:
             r["selected_profile"] = profile
+        if release_candidate is not None:
+            r["release_candidate"] = release_candidate
+        if candidate_id is not None:
+            r["candidate_id"] = candidate_id
+        if created_at is not None:
+            r["created_at"] = created_at
         return r
 
     a = run("m1-1", "model-a",
@@ -273,7 +387,66 @@ def self_test():
         json.dump({"runs": [a, b]}, open(p, "w"))
         rep7 = load_and_analyze(p)
         assert rep7["summary"]["findings_with_classification_drift"] == 1
-    print("compare_eval_runs self-test OK (defects vs judgment, ID normalization, duplicates, profiles, schema)")
+
+    # --- ADR-004 release-candidate gate ---
+    # No candidate marked -> NO CANDIDATE TO CHECK, exit 0 (claims nothing).
+    res, code = gate_evaluate([a, b])
+    assert (res["status"], code) == ("NO CANDIDATE TO CHECK", 0), (res, code)
+    # Exactly one valid passing candidate -> PASS, exit 0.
+    g1 = run("g-1", "model-a", {"FC-SEC-001": "High"}, {"FC-SEC-001": DEFECT},
+             93.4, profile="API", candidate_id="v-test", release_candidate=True,
+             created_at="2026-12-18")
+    g2 = run("g-2", "model-b", {"FC-SEC-001": "High"}, {"FC-SEC-001": DEFECT},
+             93.4, profile="API", candidate_id="v-test", release_candidate=True)
+    res, code = gate_evaluate([g1, g2, a])
+    assert (res["status"], code) == ("PASS", 0), (res, code)
+    assert res["candidate_id"] == "v-test" and res["run_ids"] == ["g-1", "g-2"]
+    # Deterministic defect (ID schema drift) in the candidate -> FAIL, exit 1.
+    gbad = run("g-3", "model-c", {"FC-SEC-1": "High"}, {"FC-SEC-1": DEFECT},
+               93.4, profile="API", candidate_id="v-test", release_candidate=True,
+               raw_ids=["FC-SEC-1"])
+    res, code = gate_evaluate([g1, gbad])
+    assert (res["status"], code) == ("FAIL", 1) and "deterministic_defects" in res["failures"], (res, code)
+    # Score delta above declared tolerance (0.0) -> FAIL, exit 1.
+    gscore = run("g-4", "model-b", {"FC-SEC-001": "High"}, {"FC-SEC-001": DEFECT},
+                 90.0, profile="API", candidate_id="v-test", release_candidate=True)
+    res, code = gate_evaluate([g1, gscore])
+    assert (res["status"], code) == ("FAIL", 1) and "score_delta_above_tolerance" in res["failures"], (res, code)
+    # Judgment-only drift: default gate PASSes; --baseline-bar FAILs.
+    gjudge = run("g-5", "model-b", {"FC-SEC-001": "Critical"}, {"FC-SEC-001": DEFECT},
+                 93.4, profile="API", candidate_id="v-test", release_candidate=True)
+    res, code = gate_evaluate([g1, gjudge])
+    assert (res["status"], code) == ("PASS", 0), (res, code)
+    res, code = gate_evaluate([g1, gjudge], baseline_bar=True)
+    assert (res["status"], code) == ("FAIL", 1) and "baseline_bar_judgment_drift" in res["failures"], (res, code)
+    # Multiple candidate ids -> AMBIGUOUS CANDIDATE, exit 2.
+    gother = run("g-6", "model-a", {"FC-SEC-001": "High"}, {"FC-SEC-001": DEFECT},
+                 93.4, profile="API", candidate_id="v-other", release_candidate=True)
+    res, code = gate_evaluate([g1, gother])
+    assert (res["status"], code) == ("AMBIGUOUS CANDIDATE", 2), (res, code)
+    # Invalid candidate metadata -> INVALID EVIDENCE, fail closed (exit 1).
+    for bad_run, label in (
+            (run("g-7", "m", {}, {}, 90.0, release_candidate=True), "missing candidate_id"),
+            (run("g-8", "m", {}, {}, 90.0, release_candidate=True, candidate_id=" "),
+             "blank candidate_id"),
+            (run("g-9", "m", {}, {}, 90.0, release_candidate="yes", candidate_id="v-x"),
+             "non-boolean release_candidate")):
+        res, code = gate_evaluate([bad_run])
+        assert (res["status"], code) == ("INVALID EVIDENCE", 1), (label, res, code)
+    # CLI: --gate unknown value is exit 2; --gate on historical store exits 0
+    # with the NO CANDIDATE marker; default path resolves beside the script.
+    import subprocess
+    here = os.path.dirname(os.path.abspath(__file__))
+    store = os.path.join(here, "..", "evals", "runs.json")
+    proc = subprocess.run([sys.executable, os.path.join(here, "compare_eval_runs.py"),
+                           store, "--gate", "banana"],
+                          capture_output=True, text=True)
+    assert proc.returncode == 2 and "invalid choice" in proc.stderr, (proc.returncode, proc.stderr)
+    proc = subprocess.run([sys.executable, os.path.join(here, "compare_eval_runs.py"),
+                           store, "--gate"],
+                          capture_output=True, text=True)
+    assert proc.returncode == 0 and "NO CANDIDATE TO CHECK" in proc.stdout, (proc.returncode, proc.stdout)
+    print("compare_eval_runs self-test OK (defects vs judgment, ID normalization, duplicates, profiles, schema, ADR-004 candidate gate)")
 
 
 def load_and_analyze(path):
@@ -282,17 +455,58 @@ def load_and_analyze(path):
     return analyze(runs)
 
 
+def _default_store():
+    return str(Path(__file__).resolve().parent.parent / "evals" / "runs.json")
+
+
 def main(argv):
-    if "--self-test" in argv:
+    import argparse
+    parser = argparse.ArgumentParser(
+        description="Multi-model eval comparator with ADR-004 candidate gate")
+    parser.add_argument("path", nargs="?", default=None,
+                        help="run log store (default: evals/runs.json beside this skill)")
+    parser.add_argument("--json", action="store_true", help="emit JSON report")
+    parser.add_argument("--gate", nargs="?", const="candidate", default=None,
+                        choices=["candidate", "release-candidate"],
+                        help="activate the release-candidate gate "
+                             "(optional value; unknown values are an error)")
+    parser.add_argument("--baseline-bar", action="store_true",
+                        help="with --gate: also fail on any judgment drift (implies --gate)")
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args(argv)
+    if args.self_test:
         self_test()
         return 0
-    path = argv[0] if argv and not argv[0].startswith("--") else "evals/runs.json"
+    path = args.path or _default_store()
+    gate_mode = args.gate is not None or args.baseline_bar
     try:
         rep = load_and_analyze(path)
     except (OSError, json.JSONDecodeError) as e:
         print(f"error: cannot read run log store {path!r}: {e}", file=sys.stderr)
         return 1
-    if "--json" in argv:
+    if gate_mode:
+        # Re-derive from the candidate group only; selection is explicit.
+        data = json.load(open(path, encoding="utf-8"))
+        runs = data if isinstance(data, list) else data.get("runs", [])
+        result, code = gate_evaluate(runs, baseline_bar=args.baseline_bar)
+        if args.json:
+            print(json.dumps(result, indent=2))
+        else:
+            if result["status"] == "NO CANDIDATE TO CHECK":
+                print("NO CANDIDATE TO CHECK")
+            elif result["status"] == "PASS":
+                print(f"RELEASE CANDIDATE GATE PASS candidate={result['candidate_id']} "
+                      f"runs={result['run_ids']} tolerance={result['tolerance']}")
+            elif result["status"] == "FAIL":
+                print(f"RELEASE CANDIDATE GATE FAIL candidate={result['candidate_id']} "
+                      f"runs={result['run_ids']} failures={result['failures']} "
+                      f"tolerance={result['tolerance']}")
+            elif result["status"] == "AMBIGUOUS CANDIDATE":
+                print(f"AMBIGUOUS CANDIDATE candidates={result['candidate_ids']}")
+            else:
+                print(f"INVALID EVIDENCE {result['invalid']}")
+        return code
+    if args.json:
         print(json.dumps(rep, indent=2))
     else:
         print(f"Run log store: {path} ({rep['summary']['runs_compared']} runs)")

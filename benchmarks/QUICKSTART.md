@@ -2,7 +2,9 @@
 
 ## Purpose
 
-The Benchmark Suite validates FinalCode's correctness across known engineering scenarios. Every release must pass all benchmarks to ensure backward compatibility and prevent regressions.
+The Benchmark Suite validates FinalCode's correctness across known engineering scenarios.
+
+**Quarantine status (P23, ADR-003):** the nine legacy benchmarks contain no executable code and are quarantined-unverified (structural loads only; never counted as passing execution evidence). The executable fixture is `tiny-app/` — run it with `--pipeline` below.
 
 ## Quick Start
 
@@ -38,7 +40,11 @@ Each benchmark contains:
 ### Automated Validation
 
 ```bash
+# Structural only (legacy nine reported quarantined-unverified):
 python benchmarks/scripts/validate-regression.py
+
+# Actual candidate execution (tiny-app only):
+python benchmarks/scripts/validate-regression.py --pipeline
 ```
 
 This validates:

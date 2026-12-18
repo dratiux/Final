@@ -179,12 +179,14 @@ Preserves the existing FinalCode behavior exactly. All 13 quality gates are mand
 
 Each profile is only as good as the audits that have actually exercised it. Status is derived from the benchmark suite (`benchmarks/benchmarks/`), the multi-model determinism store (`evals/runs.json`), and recorded eval runs — verified against this repository's own evidence, not asserted.
 
+**P23 quarantine correction (ADR-003):** the nine legacy benchmark definitions under `benchmarks/benchmarks/` contain no executable code and their golden claims are irreproducible (e.g. node-api 91/A vs actual 100.0/99.0). They are quarantined-unverified and confer no verification. The only pipeline-verified fixture is `benchmarks/tiny-app/` (deterministic script-layer execution: scanner → derived findings → health → verdict; see `benchmarks/tiny-app/README.md`). Rows below that cited only the quarantined suites are downgraded accordingly; the API row retains its independent tiny-app trial evidence as Partial.
+
 | Profile | Verified By | Evidence | Status |
 |---|---|---|---|
-| Default | 9 benchmark suites (all TypeScript) | `express-api`, `node-api`, `next-production`, `production-ready`, `react-large`, `react-small`, `typescript-library`, `cloudflare-worker`, `intentionally-broken` | Verified (TypeScript stacks) |
-| API | `node-api`, `express-api` benchmarks; one 2026-11-28 cross-model trial (DeepSeek) on the `tiny-app` fixture | Baseline runs `iter2-inspect-1/2` (NOT READY); DeepSeek trial 91.0, NOT READY | Verified (TS + Python) |
-| Library | `typescript-library` benchmark | READY TO SHIP, 93 | Verified (TypeScript only) |
-| SaaS | `production-ready`, `next-production` benchmarks | READY TO SHIP, 90–94 | Verified (TypeScript only) |
+| Default | 9 benchmark suites (all TypeScript) — **quarantined P23, no code under test** | `express-api`, `node-api`, `next-production`, `production-ready`, `react-large`, `react-small`, `typescript-library`, `cloudflare-worker`, `intentionally-broken` | Unverified (benchmark evidence quarantined per ADR-003; golden claims irreproducible) |
+| API | `node-api`, `express-api` benchmarks (quarantined P23); one 2026-11-28 cross-model trial (DeepSeek) on the `tiny-app` fixture | Baseline runs `iter2-inspect-1/2` (NOT READY); DeepSeek trial 91.0, NOT READY | Partial (tiny-app trial evidence stands; benchmark-cited verification withdrawn) |
+| Library | `typescript-library` benchmark — **quarantined P23, no code under test** | READY TO SHIP, 93 (golden claim only) | Unverified (benchmark evidence quarantined per ADR-003) |
+| SaaS | `production-ready`, `next-production` benchmarks — **quarantined P23, no code under test** | READY TO SHIP, 90–94 (golden claims only) | Unverified (benchmark evidence quarantined per ADR-003) |
 | Enterprise | — | No dedicated fixture; inherits Default gate behavior (all 13 gates) + compliance security dimension, which is unexercised | Partial (inheritance verified, compliance dimension unverified) |
 | Brand Website | — | No dedicated fixture | Unverified (design only) |
 | Portfolio | — | No dedicated fixture | Unverified (design only) |

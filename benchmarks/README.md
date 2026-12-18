@@ -2,7 +2,9 @@
 
 ## Purpose
 
-The Benchmark Suite validates FinalCode's correctness across known engineering scenarios. Every release must pass all benchmarks to ensure backward compatibility and prevent regressions.
+The Benchmark Suite validates FinalCode's correctness across known engineering scenarios.
+
+**Quarantine status (P23, ADR-003):** the nine legacy definitions under `benchmarks/benchmarks/` contain only metadata/expected/golden files — no executable code — and their golden claims are irreproducible. They are **quarantined-unverified**: structurally loadable, byte-preserved for provenance, and never counted as execution evidence or as passing benchmarks. The one executable, pipeline-validated fixture is `tiny-app/` (below); validating it validates no other benchmark.
 
 ## Philosophy
 
@@ -54,6 +56,33 @@ Every benchmark declares:
 | `expectedVerdict` | Expected certification verdict |
 | `expectedRisks` | Expected risk areas |
 | `difficulty` | Difficulty level (easy, moderate, hard) |
+
+## Executable pipeline (tiny-app)
+
+```
+python3 benchmarks/scripts/validate-regression.py --pipeline
+```
+
+Executes the actual candidate scripts over `tiny-app/source/` (scanner →
+pipeline-derived findings → health scorer → verdict runner), records raw
+per-step evidence plus candidate digests/source revision, repeats the run
+for determinism, and compares the normalized result against
+`tiny-app/expected.json`. Fail-closed drift kinds: FIXTURE_DRIFT,
+FIXTURE_VERSION_MISMATCH, STALE_EXPECTED, SCORE_MISMATCH, VERDICT_MISMATCH,
+EXECUTION_FAILURE, TIMEOUT, MALFORMED_OUTPUT, MISSING_EVIDENCE,
+INVALID_EVIDENCE, DETERMINISM_VIOLATION. Golden/expected artifacts are
+comparison references only and are never auto-refreshed: an update requires
+re-running the pipeline, reviewing the diff, and recording the reason in
+`tiny-app/expected.json`. Environmental inputs recorded per run: invoking
+interpreter, platform, per-step timeout, temp out-dir (process separation,
+not a sandbox claim; no protected installation involved; no cross-machine
+determinism claim beyond what repeated local runs prove).
+
+Release-candidate drift gating lives in the comparator
+(`skills/finalcode/scripts/compare_eval_runs.py --gate candidate
+[--baseline-bar]`, ADR-004): no marked candidate exits 0 claiming nothing,
+one passing candidate exits 0, one failing candidate exits 1, multiple
+candidates exit 2, invalid candidate metadata fails closed.
 
 ## Golden Reports
 

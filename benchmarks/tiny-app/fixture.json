@@ -1,0 +1,24 @@
+{
+  "benchmark_id": "tiny-app",
+  "fixture_id": "tiny-app",
+  "version": "1.0.0",
+  "derived_from": "skills/finalcode/evals/fixtures/tiny-app/ (byte-identical source copies; fake documented credential only)",
+  "status": "executable-validated",
+  "source_files": {
+    "source/README.md": "efe6463924b15014481fa56f00cb4d5db37ec0b5654598f20817705c5386b47a",
+    "source/app.py": "b51b310b4419dd2d14c03ab2ad280b2b2ac385226de51d6f30d8be3fa9e6ab34",
+    "source/config.py": "8f7ebaef738d50d0af2d40cf93311ce20993553f5e2e13a2e0dbd546ee2ee593"
+  },
+  "candidate_roles": {
+    "scanner": "skills/finalsecurity/scripts/final_security.py",
+    "health": "skills/finalcode/scripts/health_score.py",
+    "verdict": "skills/finalcode/scripts/verdict.py"
+  },
+  "pipeline_config": {
+    "timeout_seconds": 30,
+    "repeat": 2,
+    "verdict_profile": "Library",
+    "verdict_exception": "tiny-app pipeline fixture: no security proof in benchmark sandbox",
+    "environment_notes": "Runs with the invoking interpreter (sys.executable), PYTHONDONTWRITEBYTECODE=1, per-step timeout, neutral temp cwd and temp out-dir. No network, no protected installation, fixture tree read-only. This is process separation, not a claimed sandbox. Python version and platform are recorded per run in the raw report."
+  }
+}

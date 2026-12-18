@@ -35,6 +35,17 @@ jobs:
         # results to the controlled runner workspace, never over the tracked file.
         run: python3 benchmarks/scripts/validate-regression.py --output "$RUNNER_TEMP/finalcode-validation-results.json"
 
+      - name: Execute tiny-app benchmark pipeline (P23)
+        # Actual candidate execution over benchmarks/tiny-app/source/ --
+        # not a golden-file load. The nine legacy benchmarks remain
+        # quarantined-unverified and are never counted as verified.
+        run: python3 benchmarks/scripts/validate-regression.py --pipeline --output "$RUNNER_TEMP/tiny-app-pipeline.json"
+
+      - name: Release-candidate gate (ADR-004)
+        # Until a run is explicitly marked release_candidate this prints
+        # NO CANDIDATE TO CHECK and exits 0 -- honest, non-blocking.
+        run: python3 skills/finalcode/scripts/compare_eval_runs.py --gate candidate skills/finalcode/evals/runs.json
+
       - name: Validate specs/final drift (D-α)
         # Spec registry ↔ spec-document consistency for the D-β rev-10
         # output-root contract: stdlib-only, deterministic, exits non-zero on
