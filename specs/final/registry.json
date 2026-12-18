@@ -199,6 +199,14 @@
       "spec_file": "security-proof/1.security-proof.md",
       "capability_local_specs": []
     },
+    "final.discovery": {
+      "contract_id": "final.discovery",
+      "title": "Discovery specification contract (FinalCode internal first stage -> Final orchestration)",
+      "status": "implemented",
+      "version": "1",
+      "spec_file": "discovery/1.discovery.md",
+      "capability_local_specs": []
+    },
     "final.gate-criteria": {
       "contract_id": "final.gate-criteria",
       "title": "Gate Criteria shadow evaluation contract (non-authoritative)",
@@ -228,12 +236,14 @@
   "capability_declarations": {
     "finalcode": {
       "contracts": [
-        { "contract": "final.envelope", "used": "required", "implemented": "1" }
+        { "contract": "final.envelope", "used": "required", "implemented": "1" },
+        { "contract": "final.discovery", "used": "produces", "implemented": "1" }
       ]
     },
     "final": {
       "contracts": [
-        { "contract": "final.envelope", "used": "required", "implemented": "1", "supported": ["1"] }
+        { "contract": "final.envelope", "used": "required", "implemented": "1", "supported": ["1"] },
+        { "contract": "final.discovery", "used": "consumes", "implemented": "1" }
       ]
     },
     "finalharness": {

@@ -1,36 +1,49 @@
 ---
 name: finalcode
-description: FinalCode — coding and artifact-development capability of the Final ecosystem: inspects repositories and develops or remediates code and artifacts across 13 quality gates, producing findings, reports, and the verdict artifact of record. Four modes: Inspect, Repair, Refactor, Certify.
+description: FinalCode — internal discovery and architecture capability of Final (not a standalone product): adaptive requirements discovery, solution architecture, and implementation planning as the first stage of Final's workflow, with the deterministic coding/artifact engine (13 quality gates, findings, verdict artifact of record) invoked by Final at verification time. Normal users enter through /final, never through this capability directly.
 ---
 
 # FinalCode
 
 Version: 5.5.0
 
-FinalCode is a specialized Capability within the Final ecosystem — not a separate parent
-product. Final is the parent identity and ecosystem entry point (parent router); FinalCode
-owns coding and artifact development: it inspects repositories, develops or remediates code
-and artifacts, evaluates them across 13 quality gates plus Security Gate 2.0, and produces
-findings, reports, and the **verdict artifact of record**. Producing that artifact is not
-ecosystem certification or approval authority: FinalHarness owns control evaluation and the
-approval gate, FinalVerify owns envelope replay verification, FinalReview owns deterministic
-change-set review, FinalSecurity owns read-only credential-pattern scanning, and FinalDeploy
-owns release preparation (execution refused). Capability version 5.5.0 is FinalCode's own
-version, independent of the Final product release version — sibling Capabilities declare
-theirs in their scripts (`PRODUCT_VERSION`), not in SKILL.md; this line is retained because
-FinalCode tooling derives its declared version from it. Always identify the capability as
+FinalCode is an **internal capability of Final — not a separate product, entry
+point, or onboarding experience** (P27 re-architecture; ADR-008). Users never
+need to invoke it directly: `/final` is the only primary command, Final owns
+orchestration, and FinalCode runs as its **first stage**:
+**Discovery → Requirements Engineering → Solution Architecture →
+Implementation Planning → Handoff to Execution.** Its discovery engine
+(`scripts/discovery.py`, protocol in `references/discovery.md`) turns an
+incomplete idea into a structured `final.discovery-spec/1` and passes the
+discovery completion gate before implementation begins.
+
+FinalCode's engine scripts remain the ecosystem's coding and artifact-development capability machinery: at Final's verification stage they
+inspect repositories, develop or remediate code and artifacts, evaluate them
+across 13 quality gates plus Security Gate 2.0, and produce findings, reports,
+and the **verdict artifact of record** — computed deterministically by Final's
+workflow, presented by Final, never self-declared. Producing that artifact is
+not ecosystem certification or approval authority and FinalCode is not the
+ecosystem's final engineering authority: Final owns routing and approval
+presentation; FinalHarness owns control evaluation and the approval gate,
+FinalVerify owns envelope replay verification, FinalReview owns deterministic
+change-set review, FinalSecurity owns read-only credential-pattern scanning, and
+FinalDeploy owns release preparation (execution refused). Capability version
+5.5.0 is FinalCode's own version, independent of the Final product release
+version — sibling Capabilities declare theirs in their scripts
+(`PRODUCT_VERSION`), not in SKILL.md; this line is retained because FinalCode
+tooling derives its declared version from it. Always identify the capability as
 **FinalCode** (never "Final Gate"); the canonical report banner is
-**"FINALCODE CERTIFICATION REPORT"** and the four modes are always named
-**Inspect**, **Repair**, **Refactor**, **Certify**.
+**"FINALCODE CERTIFICATION REPORT"** and the internal engine modes are always
+named **Inspect**, **Repair**, **Refactor**, **Certify**.
 
-## Run
+## Invocation
 
-```
-Run FinalCode                          # Inspect mode (default)
-Run FinalCode in Repair Mode           # apply smallest verified fixes
-Run FinalCode in Refactor Mode         # maintainability improvement, verified
-Run FinalCode in Certify Mode          # read-only verdict artifact + report
-```
+Normal users never invoke FinalCode directly — they describe their intent to
+`/final` and Final decides. Direct FinalCode invocation remains available only
+for maintenance, debugging, and advanced use; it is **not** a competing product
+entry point and must not be presented as one in ordinary conversation.
+
+Internal verification-stage modes (selected by Final's workflow, not by users):
 
 | Mode | Meaning |
 |---|---|
@@ -39,26 +52,32 @@ Run FinalCode in Certify Mode          # read-only verdict artifact + report
 | **Refactor** | Maintainability improvement with objective engineering justification that outweighs regression risk. Verify after every change. |
 | **Certify** | Read-only: produce the final verdict artifact and certification report. No modifications. |
 
-Selection: explicit config (`mode: "inspect"`) > CLI flag (`--mode repair`) > default
-(`inspect`). Activate for repository/code audit, engineering review, production-readiness
-evidence, security audit or review, vulnerability assessment, dead-code detection, UI
-consistency review, GitHub readiness review, PR review, pre-release review, testing
-evaluation, maintainability improvement, or engineering documentation generation. Specialist
-perspectives (deep architecture review, production-deployment audit, debt analysis,
-PR-as-senior-engineer, roadmap planning, persistent engineering memory) live in
-`core/architecture-mode.md`, `core/production-audit.md`, `core/technical-debt-analyzer.md`,
-`core/pr-review.md`, `core/roadmap-planner.md`, `core/engineering-memory.md` — load the one
-matching the request instead of re-deriving it.
+Selection (internal): explicit config (`mode: "inspect"`) > CLI flag (`--mode repair`) > default
+(`inspect`). Activate this engine at Final's verification stage for repository/code audit,
+engineering review, production-readiness evidence, security audit or review, vulnerability
+assessment, dead-code detection, UI consistency review, GitHub readiness review, PR review,
+pre-release review, testing evaluation, maintainability improvement, or engineering
+documentation generation. Specialist perspectives (deep architecture review,
+production-deployment audit, debt analysis, PR-as-senior-engineer, roadmap planning,
+persistent engineering memory) live in `core/architecture-mode.md`,
+`core/production-audit.md`, `core/technical-debt-analyzer.md`, `core/pr-review.md`,
+`core/roadmap-planner.md`, `core/engineering-memory.md` — load the one matching the request
+instead of re-deriving it.
 
 ## Workflow
 
-Execute in order; never skip Discovery before auditing. Load the referenced document when
-its phase starts. Only the steps the request needs are invoked — FinalCode does not claim
-every workflow runs every sibling Capability.
+Final drives this workflow; FinalCode executes its stages. Never skip the
+discovery interview for new-product requests, and never impose it on
+explanation/small-fix requests (Final's classifier decides proportionality).
+Load the referenced document when its phase starts. Only the steps the request
+needs are invoked — FinalCode does not claim every workflow runs every sibling
+Capability.
 
 | Phase | What happens | Reference |
 |---|---|---|
-| 0. Discovery | Classify project type, architecture, stack, runtime, deployment target, maturity, intent; select profile (canonical precedence — config > CLI > detected > Default — in `core/certification-profiles.md` § Profile Selection, implemented by `scripts/profile_resolution.py`; record profile + source); load applicable rules and record skipped rules with reasons | `core/project-classification-engine.md`, `core/certification-profiles.md`, `core/adaptive-rule-engine.md`, `core/rule-applicability.md`, `rules/rule-registry.json` |
+| D. Discovery interview | Adaptive, project-type-aware questioning via `scripts/discovery.py`: classify the request, ask one small group at a time, adapt to answers, never re-ask answered ground, record every decision with an explicit status (confirmed / recommended_default / pending / deferred / not_applicable; delegated choices are never recorded as user-confirmed). Domains: product, functional, UX, frontend, backend, database, auth, integrations, admin/ops, non-functional, deployment — only those applicable to the project type | `references/discovery.md`, `scripts/discovery.py`, contract `specs/final/discovery/1.discovery.md` |
+| D2. Specification & approval gate | Run the discovery completion gate (`discovery.py gate`): material pending decisions and contradictions block; optional preferences do not. Present the concise summary + architecture + assumptions/risks, obtain approval (`discovery.py approve`), preserve the approved spec as the implementation baseline; later material changes are explicit scope-change decisions, and corrections never restart discovery | `references/discovery.md`, `scripts/discovery.py` |
+| 0. Repository classification (verification stage) | Classify project type, architecture, stack, runtime, deployment target, maturity, intent; select profile (canonical precedence — config > CLI > detected > Default — in `core/certification-profiles.md` § Profile Selection, implemented by `scripts/profile_resolution.py`; record profile + source); load applicable rules and record skipped rules with reasons | `core/project-classification-engine.md`, `core/certification-profiles.md`, `core/adaptive-rule-engine.md`, `core/rule-applicability.md`, `rules/rule-registry.json` |
 | 0.5 Decision validation | Before reporting anything, classify each observation: Confirmed Defect, Engineering Recommendation, Architecture Decision, Accepted Trade-off, Contextual Constraint, Intentional Simplification, or Unknown. Intentional engineering is never reported as a defect. Record confidence, evidence strength, alternatives, and ROI | `core/decision-engine.md` (§ Phase 0.5), `core/decision-validation.md`, `core/decision-confidence.md`, `core/tradeoff-registry.md`, `core/decision-explainability.md`, `core/recommendation-roi.md` |
 | 1. Project understanding | **Only after the § Trust Boundary pre-read credential gate has run** (filenames/metadata only until then): detect frameworks, languages, build system, package manager, entry points, tests, CI/CD, config | `core/repository-intelligence.md`, framework profile in `plugins/profiles.md` |
 | 2. Gate execution | **Pre-read credential gate first (before reading target file contents — § Trust Boundary):** inventory filenames, run the deterministic secret-pattern scan, and exclude flagged/sensitive files from agent reading; then run the 13 Quality Gates plus Security Gate 2.0; correlate related findings into root causes instead of listing symptoms | `references/gates.md`, `references/security-gate.md`, `core/correlation-engine.md` |
@@ -263,6 +282,7 @@ never concealed — by `scripts/compare_eval_runs.py`.
 - `scripts/artifact_policy.py` — output-root enforcement for every artifact path.
 - `scripts/validate_skill_integrity.py` — this skill's reference/version/Unicode integrity.
 - `scripts/compare_eval_runs.py` — cross-run drift analysis (deterministic vs judgment).
+- `scripts/discovery.py` — adaptive discovery engine: classification, next-question selection, decision recording, contradiction detection, completion gate, approval (first stage; Spec: `specs/final/discovery/1.discovery.md`).
 
 ## Docs Index
 
@@ -280,6 +300,7 @@ and component map: `references/architecture.md`.
 | Organization (multi-repo) | Phase 6 | `core/organization-*.md`, `core/multi-repository-analysis.md`, `core/team-engineering-insights.md`, `core/executive-reporting.md` |
 | Plugins & frameworks | Framework detected / extension needed | `plugins/sdk.md`, `plugins/profiles.md`, `plugins/marketplace.md`, `references/plugins.md`, `references/extension-contract-schema.md`, `references/knowledge-base-react.md`, `references/knowledge-base-nextjs.md`, `references/knowledge-base-nodejs.md`, `references/knowledge-base-typescript.md`, `references/knowledge-base-python.md` |
 | Rules & formats | During audit/report | `references/certification-rules.md`, `references/report-format.md`, `references/gates.md`, `references/security-gate.md`, `references/finding-classification.md`, `references/explainability.md`, `references/health-score.md`, `references/confidence-model.md`, `references/configuration.md`, `references/artifact-policy.md`, `references/determinism-contract.md`, `references/examples.md`, `references/maturity-model.md` |
+| Discovery (first stage) | New-project requests via Final | `references/discovery.md`, `scripts/discovery.py`, `specs/final/discovery/1.discovery.md` |
 
 Before executing, self-validate Core consistency and stop if inconsistent: duplicate rule
 IDs, duplicate finding IDs, missing references, invalid profiles, broken plugin
