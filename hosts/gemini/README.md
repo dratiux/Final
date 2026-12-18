@@ -2,9 +2,9 @@
 
 The installer manages a `GEMINI.md` managed block (project root or
 `~/.gemini/GEMINI.md`), symlinks capability trees into `.gemini/skills/`
-(respectively `~/.gemini/skills/`), and copies TOML command wrappers
-(`commands/final.toml`, `commands/finalcode.toml` here) into
-`.gemini/commands/` (respectively `~/.gemini/commands/`).
+(respectively `~/.gemini/skills/`), and copies every TOML command wrapper in
+`commands/` (the `/final` orchestrator and the eight stage commands during the
+v7 surface) into `.gemini/commands/` (respectively `~/.gemini/commands/`).
 
 Lifecycle caveat (ADR-007 R-9): upstream documentation states Gemini CLI was
 replaced by Antigravity CLI for unpaid/Google One users on 2026-06-18. This

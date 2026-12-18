@@ -10,8 +10,8 @@ Statuses: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `IMPLEMENTED` · `VERIF
 | P36 | Governance and approval engine | IN_PROGRESS | P35 | `P36-REPORT.md` |
 | P37 | Eight official stages | VERIFIED | P34, P35, P36 | `P37-REPORT.md` |
 | P38 | Final workflow orchestrator | VERIFIED | P37 | `P38-REPORT.md` |
-| P39 | Plugin and host adapters | IN_PROGRESS | P38 | `P39-REPORT.md` |
-| P40 | Capability migration and retirement | NOT_STARTED | P39 | — |
+| P39 | Plugin and host adapters | VERIFIED (host limits recorded) | P38 | `P39-REPORT.md` |
+| P40 | Capability migration and retirement | IN_PROGRESS | P39 | `P40-REPORT.md` |
 | P41 | Public identity and GitHub documentation reset | NOT_STARTED | P40 | — |
 | P42 | Complete validation and regression | NOT_STARTED | P41 | — |
 | P43 | Final v7.0.0 release preparation | NOT_STARTED | P42 | — |

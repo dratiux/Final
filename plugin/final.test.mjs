@@ -1,8 +1,13 @@
-// P25 unit tests for plugin/final.js (mock config objects; no runtime).
+// Unit tests for plugin/final.js (mock host objects; no runtime).
 // Run: node --test plugin/final.test.mjs   (Node >= 18)
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
-import PluginModule, { FinalPlugin, setupFinal } from "./final.js";
+import PluginModule, { FINAL_COMMANDS, FinalPlugin, setupFinal } from "./final.js";
+
+const STAGE_NAMES = ["discovery", "requirements", "architecture", "design",
+  "planning", "development", "verification", "delivery"];
+const EXPECTED_COMMANDS = ["final", ...STAGE_NAMES.map((n) => `final-${n}`)];
 
 test("wrapper shape: id, server factory, setup entrypoint", async () => {
   assert.equal(PluginModule.id, "final.opencode");
@@ -17,14 +22,23 @@ test("factory returns exactly the config hook (thin plugin)", async () => {
   assert.equal(typeof hooks.config, "function");
 });
 
-test("registers missing final agent and /final + /finalcode commands", async () => {
+test("command table matches the canonical stage registry", () => {
+  const registry = JSON.parse(readFileSync(new URL("../specs/final/registry.json", import.meta.url)));
+  const fromRegistry = ["final",
+    ...registry.stages.order.map((id) => registry.stages.stages[id].command_name)];
+  assert.deepEqual(Object.keys(FINAL_COMMANDS).sort(), fromRegistry.sort());
+  assert.equal(FINAL_COMMANDS.finalcode, undefined, "retired command must not be registered");
+});
+
+test("registers missing final agent and all nine commands", async () => {
   const { config } = await FinalPlugin();
   const cfg = {};
   await config(cfg);
   assert.equal(cfg.agent.final.mode, "primary");
   assert.match(cfg.agent.final.description, /Final parent agent/);
   assert.match(cfg.command.final.template, /Final skill/);
-  assert.match(cfg.command.finalcode.template, /FinalCode skill/);
+  assert.deepEqual(Object.keys(cfg.command).sort(), [...EXPECTED_COMMANDS].sort());
+  assert.match(cfg.command["final-requirements"].template, /skills\/final-requirements/);
 });
 
 test("collisions: existing user/repo-local definitions always win", async () => {
@@ -37,7 +51,7 @@ test("collisions: existing user/repo-local definitions always win", async () => 
   await config(cfg);
   assert.equal(cfg.agent.final.description, "user agent");
   assert.equal(cfg.command.final, mine);
-  assert.ok(cfg.command.finalcode, "missing sibling still registered");
+  assert.ok(cfg.command["final-delivery"], "missing sibling still registered");
 });
 
 test("repeated initialization is idempotent (no duplication)", async () => {
@@ -59,7 +73,7 @@ test("malformed config objects are a no-op, never a throw", async () => {
   await config(cfg);
   assert.equal(typeof cfg.agent, "object");
   assert.equal(typeof cfg.command, "object");
-  assert.ok(cfg.agent.final && cfg.command.finalcode);
+  assert.ok(cfg.agent.final && cfg.command["final-discovery"]);
 });
 
 test("no authority surface: no tool/chat/permission hooks", async () => {
@@ -107,7 +121,7 @@ function mockHost() {
   };
 }
 
-test("setup(app): registers final agent and both commands when missing", () => {
+test("setup(app): registers final agent and all nine commands when missing", () => {
   const host = mockHost();
   setupFinal(host.app);
   host.runAgentTransform();
@@ -115,10 +129,10 @@ test("setup(app): registers final agent and both commands when missing", () => {
   const agent = host.agents.get("final");
   assert.equal(agent.mode, "primary");
   assert.match(agent.description, /Final parent agent/);
-  assert.match(agent.prompt, /parent routing agent/);
-  assert.deepEqual([...host.commands.keys()], ["final", "finalcode"]);
+  assert.match(agent.prompt, /workflow orchestrator/);
+  assert.deepEqual([...host.commands.keys()].sort(), [...EXPECTED_COMMANDS].sort());
   assert.match(host.commands.get("final").template, /Final skill/);
-  assert.match(host.commands.get("finalcode").template, /FinalCode skill/);
+  assert.match(host.commands.get("final-verification").template, /skills\/final-verification/);
 });
 
 test("setup(app): an existing final agent always wins", () => {
@@ -136,8 +150,8 @@ test("setup(app): commands are added once per registry", () => {
   host.runCommandTransform();
   host.runCommandTransform();
   host.runCommandTransform();
-  assert.equal(host.addCalls(), 2);
-  assert.equal(host.commands.size, 2);
+  assert.equal(host.addCalls(), EXPECTED_COMMANDS.length);
+  assert.equal(host.commands.size, EXPECTED_COMMANDS.length);
 });
 
 test("setup(app): repeated agent transforms are idempotent", () => {
@@ -165,5 +179,7 @@ test("default setup delegates to the setup(app) registration", () => {
   host.runCommandTransform();
   assert.ok(host.agents.get("final"));
   assert.ok(host.commands.get("final"));
-  assert.ok(host.commands.get("finalcode"));
+  for (const name of STAGE_NAMES) {
+    assert.ok(host.commands.get(`final-${name}`), name);
+  }
 });
