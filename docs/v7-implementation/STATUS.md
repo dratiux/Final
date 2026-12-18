@@ -26,6 +26,7 @@ Statuses: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `IMPLEMENTED` · `VERIF
 | P52 | Release readiness and publication preparation | COMPLETE (publication authorization pending) | P51 | `P52-REPORT.md` |
 | P53 | Authorized publication execution | COMPLETE — PUBLISHED AND VERIFIED | P52 | `PUBLICATION-EXECUTION-REPORT.md` |
 | P54 | Post-release CI/security remediation | COMPLETE WITH ENVIRONMENT LIMITATIONS | P53 | `P53-POST-RELEASE-CI-SECURITY-REMEDIATION/P53-FINAL-REPORT.md` |
+| P54b | Release traceability reconciliation & v7.0.1 preparation (P54 directive) | COMPLETE WITH CI ENVIRONMENT LIMITATION | P54 | `P54-RELEASE-TRACEABILITY-V701/P54-FINAL-REPORT.md` |
 
 ## Release blockers
 

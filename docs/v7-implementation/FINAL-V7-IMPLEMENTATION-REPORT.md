@@ -222,3 +222,16 @@ Final classification: **`READY_FOR_OWNER_APPROVAL`** (P45 integrity classificati
 - **No tag, push or publication occurred.**
 
 Final classification for the project: **`IMPLEMENTATION_COMPLETE_RELEASE_READY_FOR_PUBLICATION`** (see `FINAL-V7.0.0-COMPLETION-REPORT.md`).
+
+---
+
+# P54 Addendum (2026-12-19) — v7.0.1 preparation and historical reconciliation
+
+- **Historical v7.0.0 digest reconciled**: the recorded `sha256:e69464e7…` was computed from a CRLF checkout of `LICENSE` and `assets/finalcode-logo.svg`. The reproducible canonical Git-tree digest is `sha256:d06c61d5…`. All 266 paths match; no published artifact changed. The published tag and release are intact and were not modified. The two values are distinct labels and are never interchangeable.
+- **Release identity specified**: `final.release-identity/1` (`specs/final/release/1.release.md` §13), implemented once in `skills/final/scripts/engines/artifact_identity.py` and imported by the builder, evaluator, Delivery stage and collector.
+- **v7.0.1 candidate**: version `7.0.1`, candidate commit `4a0890b`, 269 artifacts, release subject `sha256:36600b4a…`, evidence `sha256:5b30ecc8…`, controls `sha256:0b160ae6…`, checklist `sha256:62968a31…`, Delivery decision `READY_FOR_OWNER_APPROVAL`.
+- **Owner approvals for v7.0.1**: none created; the v7.0.0 approvals cannot be reused. Exact requirements are documented.
+- **GitHub Actions: `NOT_RUN`** on the corrected branch (no push authorization, no runner here).
+- **No v7.0.1 tag, push or release exists.**
+
+P54 classification: `P54_COMPLETE_WITH_CI_ENVIRONMENT_LIMITATION` (`docs/v7-implementation/P54-RELEASE-TRACEABILITY-V701/P54-FINAL-REPORT.md`).
