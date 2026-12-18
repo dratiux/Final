@@ -1,6 +1,6 @@
 {
   "name": "final-opencode-plugin",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Final parent plugin for OpenCode (optional sugar; not published). Registers the final agent and /final command surface.",
@@ -9,6 +9,7 @@
     "node": ">=18"
   },
   "scripts": {
-    "check": "node --check final.js"
+    "check": "node --check final.js",
+    "test": "node --test final.test.mjs"
   }
 }
