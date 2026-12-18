@@ -19,13 +19,14 @@ Any non-terminal state may go to BLOCKED or FAILED. COMPLETED is reachable
 only with recorded verification + security evidence artifacts. Entering
 IMPLEMENTATION_PLANNING from AWAITING_APPROVAL requires recorded approval.
 
-Capability routing (authority preserved):
-    finalcode     discovery/spec (first stage) + internal verification engine
-    finalreview   deterministic change-set review
-    finalverify   envelope replay verification
-    finalsecurity read-only credential-pattern scanning
-    finalharness  control evaluation and approval gate
-    finaldeploy   release preparation only (execution refused by design)
+Stage routing (authority preserved):
+    final.discovery .. final.planning   discovery, requirements, architecture, design, plan
+    final.development                  implementation
+    final.verification                 tests, audit gates, security proof, replay, review
+    final.delivery                     release preparation only (execution refused)
+
+LEGACY: the Workflow state machine below is a v6 migration aid. The v7
+lifecycle authority is project_state.py + stage_runner.py.
 
 This module never executes capabilities itself and never claims a stage
 completed without recorded evidence artifacts.
@@ -52,8 +53,9 @@ STATES = (
     "BLOCKED", "FAILED",
 )
 TERMINAL = ("COMPLETED", "FAILED")
-CAPABILITIES = ("finalcode", "finalreview", "finalverify", "finalsecurity",
-                "finalharness", "finaldeploy")
+CAPABILITIES = ("final.discovery", "final.requirements", "final.architecture",
+                "final.design", "final.planning", "final.development",
+                "final.verification", "final.delivery")
 
 # Forward happy-path chain (approval branch handled via AWAITING_APPROVAL).
 _CHAIN = STATES[:13]
@@ -129,20 +131,15 @@ def plan_route(classification):
         return []
     steps = []
     if route in ("full_discovery", "existing_repo_discovery"):
-        steps.append({"capability": "finalcode", "stage": "discovery",
+        steps.append({"stage": "final.discovery",
                       "purpose": "adaptive discovery, requirements, architecture, implementation plan",
                       "requires_approval_after": True})
-    steps.append({"capability": "finalcode", "stage": "implementation",
-                  "purpose": "implement approved specification (full-stack, no fakes)"})
-    steps.append({"capability": "finalcode", "stage": "verification",
-                  "purpose": "deterministic verdict/health evidence via internal engine",
-                  "evidence": "verification"})
-    steps.append({"capability": "finalreview", "stage": "review",
-                  "purpose": "deterministic change-set review"})
-    steps.append({"capability": "finalsecurity", "stage": "security_check",
-                  "purpose": "read-only credential-pattern scan",
-                  "evidence": "security_check"})
-    steps.append({"capability": "finaldeploy", "stage": "release_preparation",
+    steps.append({"stage": "final.development",
+                  "purpose": "implement the approved plan (full-stack, no fakes)"})
+    steps.append({"stage": "final.verification",
+                  "purpose": "tests, audit gates, security proof, replay, review",
+                  "evidence": ["verification", "security_check"]})
+    steps.append({"stage": "final.delivery",
                   "purpose": "release preparation only; deployment execution refused"})
     return steps
 
@@ -241,9 +238,9 @@ def self_test():
 
     # Routing plans preserve authority boundaries.
     plan = plan_route(classify_request("Build me a SaaS platform"))
-    caps = [s["capability"] for s in plan]
-    assert caps[0] == "finalcode" and "finalreview" in caps and "finalsecurity" in caps
-    assert caps[-1] == "finaldeploy"
+    caps = [s["stage"] for s in plan]
+    assert caps[0] == "final.discovery" and "final.verification" in caps
+    assert caps[-1] == "final.delivery"
     assert all(c in CAPABILITIES for c in caps)
 
     # Happy path with evidence-gated completion; no false completion.

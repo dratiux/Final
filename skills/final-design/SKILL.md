@@ -5,6 +5,8 @@ description: Design stage of Final (stage 4 of 8). Specifies UX/UI flows, screen
 
 # Final Design Stage
 
+Version: 7.0.0
+
 Stage ID: `final.design` · Order 4 of 8 · Command `/final-design`
 Contract: `specs/final/design/1.design.md`
 

@@ -5,6 +5,8 @@ description: Discovery stage of Final (stage 1 of 8). Frames the problem, stakeh
 
 # Final Discovery Stage
 
+Version: 7.0.0
+
 Stage ID: `final.discovery` · Order 1 of 8 · Command `/final-discovery`
 Contract: `specs/final/discovery/1.discovery.md`
 
@@ -28,7 +30,7 @@ user-confirmed decisions.
 1. Inspect available context: Project State, repository files, existing docs.
    Never re-ask information already recorded.
 2. Classify the project type and interview in small related groups, adapting to
-   answers (protocol: the discovery contract and the adaptive engine).
+   answers (protocol: `references/discovery.md` and the discovery contract).
 3. Record every decision with an explicit status: `confirmed`,
    `recommended_default`, `pending_user_decision`, `deferred`,
    `not_applicable`. Delegated technical choices are recorded as

@@ -7,9 +7,9 @@ on:
 
 jobs:
   checks:
-    name: Skill integrity, self-tests, benchmark regression
+    name: Skill integrity, self-tests, host surfaces, benchmark regression
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
       PYTHONDONTWRITEBYTECODE: "1"
     steps:
@@ -19,16 +19,24 @@ jobs:
         with:
           python-version: "3.x"
 
-      - name: Validate skill integrity
-        run: python3 skills/finalcode/scripts/validate_skill_integrity.py
+      - name: Validate skill integrity (all nine skills)
+        run: python3 skills/final/scripts/engines/validate_skill_integrity.py
+
+      - name: Validate canonical stage registry
+        run: python3 skills/final/scripts/stage_registry.py --validate
 
       - name: Run deterministic script self-tests
         run: |
-          for script in skills/*/scripts/*.py; do
+          for script in skills/*/scripts/*.py \
+                        skills/final/scripts/engines/*.py \
+                        skills/final/scripts/engines/tests/*.py; do
             echo "::group::$script --self-test"
             python3 "$script" --self-test
             echo "::endgroup::"
           done
+
+      - name: Validate host command surfaces
+        run: python3 scripts/generate-host-surfaces.py --check
 
       - name: Validate benchmark regression
         # Benchmark tooling is CI-scoped, not a runtime skill artifact: write
@@ -44,11 +52,10 @@ jobs:
       - name: Release-candidate gate (ADR-004)
         # Until a run is explicitly marked release_candidate this prints
         # NO CANDIDATE TO CHECK and exits 0 -- honest, non-blocking.
-        run: python3 skills/finalcode/scripts/compare_eval_runs.py --gate candidate skills/finalcode/evals/runs.json
+        run: python3 skills/final/scripts/engines/compare_eval_runs.py --gate candidate skills/final-verification/evals/runs.json
 
       - name: Validate specs/final drift (D-α)
-        # Spec registry ↔ spec-document consistency for the D-β rev-10
+        # Spec registry <-> spec-document consistency for the D-β rev-11
         # output-root contract: stdlib-only, deterministic, exits non-zero on
-        # any pinned-value drift (contract id/version, platform roots,
-        # residual-window sentence, FinalCode binding, no FinalDeploy entries).
+        # any pinned-value drift.
         run: python3 specs/final/scripts/validate-specs.py

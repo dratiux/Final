@@ -214,17 +214,17 @@ class RegressionValidator:
     def validate_rule_registry_sync(self) -> Dict[str, Any]:
         """Validate the in-package rule registry is in 1:1 lockstep with the benchmark rule files.
 
-        The skill package ships `skills/finalcode/rules/rule-registry.json`; this check
+        The product ships `skills/final/scripts/engines/rules/rule-registry.json`; this check
         guarantees it cannot drift from `rule-stability.json` / `rule-validation-matrix.json`
         (rule ids, gate, severity, classification, current version, stability).
         """
         repo_root = self.benchmarks_dir.resolve().parent
-        registry_path = repo_root / "skills" / "finalcode" / "rules" / "rule-registry.json"
+        registry_path = repo_root / "skills" / "final" / "scripts" / "engines" / "rules" / "rule-registry.json"
         stability_path = self.benchmarks_dir / "rule-stability.json"
         matrix_path = self.benchmarks_dir / "rule-validation-matrix.json"
 
         if not registry_path.exists():
-            return {"status": "missing", "issues": ["skills/finalcode/rules/rule-registry.json not found"]}
+            return {"status": "missing", "issues": ["skills/final/scripts/engines/rules/rule-registry.json not found"]}
         if not stability_path.exists() or not matrix_path.exists():
             return {"status": "missing", "issues": ["benchmark rule files not found"]}
 

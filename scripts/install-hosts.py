@@ -80,28 +80,30 @@ def _block_text(host, scope, repo_root):
     if host == "codex":
         return (
             "## Final ecosystem (managed by install-hosts.py)\n\n"
-            "Final is the single user-facing product: start every request with\n"
-            "/final. FinalCode is its internal first stage (discovery and\n"
-            "architecture); the deterministic engine scripts under `skills/`\n"
-            "produce the verdict artifact of record at verification time.\n"
-            "Preserve verdicts byte-for-byte; never reinterpret a capability\n"
-            "verdict, skip FinalSecurity, or claim approval yourself.\n"
+            "Final is the parent product and workflow orchestrator: start every\n"
+            "request with /final. The eight stage commands (/final-discovery ...\n"
+            "/final-delivery) run one stage each and stop for approval; nothing\n"
+            "auto-advances. Deterministic engines under `skills/` produce evidence\n"
+            "and the verdict artifact of record at verification time. Preserve\n"
+            "verdicts byte-for-byte; never reinterpret a verdict, skip security\n"
+            "analysis, or claim approval yourself.\n"
         )
     if host == "cursor":
         return (
             "## Final ecosystem (managed by install-hosts.py)\n\n"
             "Pointer rules live in `.cursor/rules/final-*.mdc` and reference the\n"
-            "shared skills under `skills/`. Final is the single entry point;\n"
-            "FinalCode is its internal discovery stage and verification engine.\n"
-            "Preserve verdicts unchanged.\n"
+            "shared skills under `skills/`. Final is the parent product; the\n"
+            "eight stage commands run one stage each and stop for approval.\n"
+            "Preserve verdicts unchanged; never claim approval yourself.\n"
         )
     if host == "gemini":
         return (
             "## Final ecosystem (managed by install-hosts.py)\n\n"
             "Use the Final skills under `.gemini/skills/` (linked from the shared\n"
             "`skills/` tree) starting from `/final` (the primary command).\n"
-            "`/finalcode` is a restricted internal entry only. Preserve verdicts\n"
-            "unchanged; never skip FinalSecurity or fabricate approvals.\n"
+            "The eight stage commands run one stage each and stop for approval.\n"
+            "Preserve verdicts unchanged; never skip security analysis or\n"
+            "fabricate approvals.\n"
         )
     return ""
 

@@ -10,12 +10,12 @@
     "skill_path": "skills/final/SKILL.md",
     "lifecycle_stages": 8
   },
-  "description": "Machine-readable registry of shared Final capability contract specifications in specs/final/ (D-α, APPROVED). Pins contract identifiers, versions, and the normative enum/parameter sets that the CI drift check validates against the spec documents. Extensible: new contracts are added as new keys under \"contracts\"; new capability-local specs are added as one file under \"capabilities/\" and referenced from the governing contract's \"capability_local_specs\". No capability activation, deployment, or approval states are recorded here beyond the D8-approved decision states listed in \"decision_states\". Scope distinction (F-12): this registry is FinalCode-scoped in that it records FinalCode's capability-local binding (capabilities/finalcode.md); registration of the D-β contract here does NOT mean D-β has been adopted by FinalCode's existing runtime behavior or by any other capability — contract applicability and adoption are defined in the contract spec (output-root/1.output-root.md §1.19: the shared contract governs new capabilities; FinalCode behavior is unchanged) and remain per-capability decisions. Per-capability B-4 contract declarations are recorded under capability_declarations when (and only when) a capability adopts a shared contract (adoptions: finalcode -> final.envelope P3a; final -> final.envelope P3b, which consumes child envelopes across majors via supported).",
+  "description": "Machine-readable registry of shared Final capability contract specifications in specs/final/ (D-α, APPROVED). Pins contract identifiers, versions, and the normative enum/parameter sets that the CI drift check validates against the spec documents. Extensible: new contracts are added as new keys under \"contracts\"; new capability-local specs are added as one file under \"capabilities/\" and referenced from the governing contract's \"capability_local_specs\". No capability activation, deployment, or approval states are recorded here beyond the D8-approved decision states listed in \"decision_states\". Scope distinction (F-12): this registry is Final-scoped in that it records Final's capability-local binding (capabilities/final.md); registration of the D-β contract here does not by itself change engine behavior — contract applicability and adoption are defined in the contract spec (output-root/1.output-root.md §1.19: the shared contract governs new capabilities; FinalCode behavior is unchanged) and remain per-capability decisions. Per-capability B-4 contract declarations are recorded under capability_declarations when (and only when) a capability adopts a shared contract (adoption: final -> final.envelope, which consumes child envelopes across majors via supported).",
   "non_identity_with": {
-    "path": "skills/finalcode/rules/rule-registry.json",
+    "path": "skills/final/scripts/engines/rules/rule-registry.json",
     "other_registry_type": "finalcode.rule-registry",
     "relationship": "unrelated registries",
-    "note": "skills/finalcode/rules/rule-registry.json enumerates FinalCode's audit rule IDs (R6/R72 etc.) and rule definitions (the 'other_registry_type' label above is descriptive only; that file declares no registry_type field). This registry enumerates shared Final capability contract IDs and their pinned normative values. The two registries share no keys and must never be cross-populated; any identically-labeled fields (e.g. version strings) refer to different artifacts."
+    "note": "skills/final/scripts/engines/rules/rule-registry.json enumerates the audit engine's rule IDs (R6/R72 etc.) and rule definitions (the 'other_registry_type' label above is descriptive only; that file declares no registry_type field). This registry enumerates shared Final capability contract IDs and their pinned normative values. The two registries share no keys and must never be cross-populated; any identically-labeled fields (e.g. version strings) refer to different artifacts."
   },
   "scope": {
     "capability": "FinalCode capability-local binding recorded here; shared-contract applicability applies only to capabilities that adopt the registered contracts (per contract spec §1.19, FinalCode's existing behavior is unchanged and registration alone does not adopt D-β)",
@@ -41,7 +41,7 @@
       "version": "revision-11",
       "spec_file": "output-root/1.output-root.md",
       "capability_local_specs": [
-        "capabilities/finalcode.md"
+        "capabilities/final.md"
       ],
       "resolution": {
         "order": [
@@ -298,47 +298,10 @@
     "FHN": "rejected"
   },
   "capability_declarations": {
-    "finalcode": {
-      "contracts": [
-        { "contract": "final.envelope", "used": "required", "implemented": "1" },
-        { "contract": "final.discovery", "used": "produces", "implemented": "1" }
-      ]
-    },
     "final": {
       "contracts": [
         { "contract": "final.envelope", "used": "required", "implemented": "1", "supported": ["1"] },
         { "contract": "final.discovery", "used": "consumes", "implemented": "1" }
-      ]
-    },
-    "finalharness": {
-      "contracts": [
-        { "contract": "final.envelope", "used": "required", "implemented": "1" },
-        { "contract": "final.harness", "used": "required", "implemented": "0.1" }
-      ]
-    },
-    "finalverify": {
-      "contracts": [
-        { "contract": "final.envelope", "used": "required", "implemented": "1", "supported": ["1"] },
-        { "contract": "final.verify", "used": "required", "implemented": "1" }
-      ]
-    },
-    "finalreview": {
-      "contracts": [
-        { "contract": "final.envelope", "used": "required", "implemented": "1" },
-        { "contract": "final.review", "used": "required", "implemented": "1" }
-      ]
-    },
-    "finalsecurity": {
-      "contracts": [
-        { "contract": "final.envelope", "used": "required", "implemented": "1" },
-        { "contract": "final.security", "used": "required", "implemented": "1" },
-        { "contract": "final.security-proof", "used": "required", "implemented": "1" }
-      ]
-    },
-    "finaldeploy": {
-      "contracts": [
-        { "contract": "final.envelope", "used": "required", "implemented": "1" },
-        { "contract": "final.deploy", "used": "required", "implemented": "1" }
       ]
     }
   },

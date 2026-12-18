@@ -5,6 +5,8 @@ description: Architecture stage of Final (stage 3 of 8). Defines system structur
 
 # Final Architecture Stage
 
+Version: 7.0.0
+
 Stage ID: `final.architecture` · Order 3 of 8 · Command `/final-architecture`
 Contract: `specs/final/architecture/1.architecture.md`
 

@@ -44,7 +44,7 @@ FINAL_DIR = REPO_ROOT / "specs" / "final"
 REGISTRY = "registry.json"
 OUTPUT_ROOT_SPEC = "output-root/1.output-root.md"
 ENVELOPE_SPEC = "envelope/1.envelope.md"
-CAPABILITY_SPEC = "capabilities/finalcode.md"
+CAPABILITY_SPEC = "capabilities/final.md"
 README = "README.md"
 VALIDATOR_REL = "scripts/validate-specs.py"
 
@@ -184,9 +184,9 @@ def registry_identity(ctx):
     if rg.get("schema_version") != 1:
         errs.append("schema_version is %r, expected 1" % rg.get("schema_version"))
     ni = rg.get("non_identity_with", {})
-    if ni.get("path") != "skills/finalcode/rules/rule-registry.json":
+    if ni.get("path") != "skills/final/scripts/engines/rules/rule-registry.json":
         errs.append("non_identity_with.path must explicitly pin "
-                    "'skills/finalcode/rules/rule-registry.json'")
+                    "'skills/final/scripts/engines/rules/rule-registry.json'")
     return errs_or_none(errs)
 
 
@@ -649,7 +649,7 @@ def capability_spec(ctx):
         errs.append("capability spec does not cite the registry contract id")
     for marker in ("$FINAL_OUTPUT_DIR", "~/.final/reports", ".finalcode/"):
         if marker not in cap:
-            errs.append("FinalCode binding %r missing from capability spec" % marker)
+            errs.append("Final binding %r missing from capability spec" % marker)
     return errs_or_none(errs)
 
 
@@ -773,7 +773,7 @@ def fail_drill():
     # 8. Malformed registry structure (contracts object absent).
     rg8 = {"registry_type": "final.spec-registry", "schema_version": 1,
            "non_identity_with": {
-               "path": "skills/finalcode/rules/rule-registry.json"}}
+               "path": "skills/final/scripts/engines/rules/rule-registry.json"}}
     case("malformed registry (no contracts)", ctx(rg=rg8), "malformed")
 
     def env_rg(mutate):
@@ -920,11 +920,11 @@ def main(argv):
                 print("FAIL: %s" % fl, file=sys.stderr)
             return 1
         print("PASS: specs/final/ registry ↔ spec drift check "
-              "(D-β rev-11 pinned; FinalCode-local; FinalDeploy only via authorized final.deploy)")
+              "(D-β rev-11 pinned; Final-local; FinalDeploy only via authorized final.deploy)")
         return 0
 
     print("PASS: specs/final/ registry ↔ spec drift check "
-          "(D-β rev-11 pinned; FinalCode-local; FinalDeploy only via authorized final.deploy)")
+          "(D-β rev-11 pinned; Final-local; FinalDeploy only via authorized final.deploy)")
     return 0
 
 

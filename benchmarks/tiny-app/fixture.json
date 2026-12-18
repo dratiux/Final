@@ -10,9 +10,9 @@
     "source/config.py": "8f7ebaef738d50d0af2d40cf93311ce20993553f5e2e13a2e0dbd546ee2ee593"
   },
   "candidate_roles": {
-    "scanner": "skills/finalsecurity/scripts/final_security.py",
-    "health": "skills/finalcode/scripts/health_score.py",
-    "verdict": "skills/finalcode/scripts/verdict.py"
+    "scanner": "skills/final/scripts/engines/final_security.py",
+    "health": "skills/final/scripts/engines/health_score.py",
+    "verdict": "skills/final/scripts/engines/verdict.py"
   },
   "pipeline_config": {
     "timeout_seconds": 30,

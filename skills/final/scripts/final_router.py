@@ -13,7 +13,7 @@ completed routing), and the child FinalCode sidecar is recorded under
 reinterprets the child verdict: presentation cites it verbatim and the
 router process exit code mirrors the child verdict exit code on routed
 executions. Capability discovery is presence-based (sibling
-``skills/finalcode/SKILL.md``); when FinalCode is absent the router fails
+``skills/final/scripts/engines/verdict.py``); when the engine is absent the router fails
 honestly by design (exit 3, nothing routed fabricated). This script is
 stdlib-only and capability-local; it defines no shared runtime writer.
 
@@ -21,7 +21,7 @@ Usage:
     python3 final_router.py --self-test
     python3 final_router.py --target REPO --mode certify \\
         --findings findings.json --attestation attestation.json \\
-        [--profile API] [--out-dir DIR] [--finalcode-dir DIR]
+        [--profile API] [--out-dir DIR] [--engine-dir DIR]
 """
 import datetime
 import hashlib
@@ -38,7 +38,7 @@ sys.dont_write_bytecode = True
 
 CAPABILITY = "final"
 CONTRACT_VERSION = "final.envelope/1.0"
-PRODUCT_VERSION_FALLBACK = "5.5.0"  # only if child metadata unavailable
+PRODUCT_VERSION_FALLBACK = "7.0.0"  # only if child metadata unavailable
 
 
 class RouterError(Exception):
@@ -84,7 +84,7 @@ def _unique_path(base, stamp, mode, suffix):
 
 
 def route(*, target, mode="certify", findings_path, attestation_path,
-          profile=None, out_dir=None, finalcode_dir=None):
+          profile=None, out_dir=None, engine_dir=None):
     """Run one routed FinalCode execution; return (router_envelope_path, rc).
 
     rc mirrors the child verdict.py process exit code on routed executions.
@@ -92,19 +92,18 @@ def route(*, target, mode="certify", findings_path, attestation_path,
     required inputs are missing.
     """
     here = Path(__file__).resolve().parent
-    fc_dir = Path(finalcode_dir).resolve() if finalcode_dir else \
-        (here.parent.parent / "finalcode")
-    if not (fc_dir / "SKILL.md").is_file():
+    fc_dir = Path(engine_dir).resolve() if engine_dir else (here / "engines")
+    if not (fc_dir / "verdict.py").is_file():
         raise RouterError(
-            f"FinalCode not present at {fc_dir} (presence-based discovery): "
+            f"verification engine not present at {fc_dir} (presence-based discovery): "
             "nothing routed, no envelope fabricated")
     for label, pth in (("findings", findings_path),
                        ("attestation", attestation_path)):
         if not Path(pth).is_file():
             raise RouterError(f"{label} file not found: {pth}")
 
-    policy = _load_module("finalcode_artifact_policy",
-                          fc_dir / "scripts" / "artifact_policy.py")
+    policy = _load_module("final_artifact_policy",
+                          fc_dir / "artifact_policy.py")
     base = Path(out_dir) if out_dir else policy.default_output_dir()
     try:
         base = policy.prepare_output_dir(base, target_repo=target, mode=mode)
@@ -118,7 +117,7 @@ def route(*, target, mode="certify", findings_path, attestation_path,
     # P21 trusted invocation: verdict derives Security evidence itself from
     # --target; the caller attestation file is accepted for interface
     # compatibility but carries no authority (recorded as a limitation).
-    verdict_cmd = [sys.executable, str(fc_dir / "scripts" / "verdict.py"),
+    verdict_cmd = [sys.executable, str(fc_dir / "verdict.py"),
                    str(findings_path), "--target", str(target),
                    "--security-out-dir", str(base)]
     if profile:
@@ -129,7 +128,7 @@ def route(*, target, mode="certify", findings_path, attestation_path,
     verdict_path.write_bytes(proc.stdout)  # verbatim capture, never edited
 
     writer_cmd = [sys.executable,
-                  str(fc_dir / "scripts" / "envelope_writer.py"),
+                  str(fc_dir / "envelope_writer.py"),
                   "--verdict-file", str(verdict_path),
                   "--exit-code", str(verdict_rc),
                   "--mode", mode, "--target", str(target),
@@ -151,7 +150,7 @@ def route(*, target, mode="certify", findings_path, attestation_path,
         child_path = Path(json.loads(wproc.stdout)["envelope"])
         child_env_pre = json.loads(child_path.read_text(encoding="utf-8"))
         child_ref = _reference(
-            child_path, ts, capability="finalcode",
+            child_path, ts, capability="final.verification",
             version="1", run_id=child_env_pre.get("run_id"))
         # B-3 consumption check: child envelope hash must match its bytes.
         child_env = json.loads(child_path.read_text(encoding="utf-8"))
@@ -236,7 +235,7 @@ def self_test():
         assert env["capability"] == "final"
         assert "target" not in env and "policy_ref" not in env
         assert env["inputs"][0]["validation"] == "valid"
-        assert env["inputs"][0]["produced_by"]["capability"] == "finalcode"
+        assert env["inputs"][0]["produced_by"]["capability"] == "final.verification"
         assert env["inputs"][0]["produced_by"]["version"] == "1"
         assert "outcome_ref" not in env
         assert any("attestation ignored" in x for x in env["limitations"]), env["limitations"]
@@ -245,12 +244,12 @@ def self_test():
         assert {p.name for p in repo.iterdir()} == {"README.md"}
 
         # Absent FinalCode: honest failure, nothing routed.
-        empty = tmp / "no-finalcode"
+        empty = tmp / "no-engines"
         empty.mkdir()
         try:
             route(target=repo, mode="certify", findings_path=findings,
                   attestation_path=att, profile="api", out_dir=out,
-                  finalcode_dir=empty)
+                  engine_dir=empty)
             raise AssertionError("absent FinalCode must fail routing")
         except RouterError:
             pass
@@ -266,7 +265,7 @@ def main(argv):
         self_test()
         return 0
     allowed = {"--target", "--mode", "--findings", "--attestation",
-               "--profile", "--out-dir", "--finalcode-dir"}
+               "--profile", "--out-dir", "--engine-dir"}
     opts, i = {}, 0
     while i < len(argv):
         tok = argv[i]
@@ -294,7 +293,7 @@ def main(argv):
             findings_path=opts["--findings"],
             attestation_path=opts["--attestation"],
             profile=opts.get("--profile"), out_dir=opts.get("--out-dir"),
-            finalcode_dir=opts.get("--finalcode-dir"))
+            engine_dir=opts.get("--engine-dir"))
     except (RouterError, OSError, ValueError) as exc:
         # ArtifactPolicyError is an OSError-adjacent domain error surfaced
         # through prepare_output_dir; report limitation, route nothing.

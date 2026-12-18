@@ -32,11 +32,11 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 
 TCB_SOURCES = {
-    "verdict.py": "skills/finalcode/scripts/verdict.py",
-    "security_proof.py": "skills/finalcode/scripts/security_proof.py",
-    "validate_findings.py": "skills/finalcode/scripts/validate_findings.py",
-    "profile_resolution.py": "skills/finalcode/scripts/profile_resolution.py",
-    "final_security.py": "skills/finalsecurity/scripts/final_security.py",
+    "verdict.py": "skills/final/scripts/engines/verdict.py",
+    "security_proof.py": "skills/final/scripts/engines/security_proof.py",
+    "validate_findings.py": "skills/final/scripts/engines/validate_findings.py",
+    "profile_resolution.py": "skills/final/scripts/engines/profile_resolution.py",
+    "final_security.py": "skills/final/scripts/engines/final_security.py",
 }
 DEFAULT_DEST = Path("/usr/local/lib/final-trusted")
 

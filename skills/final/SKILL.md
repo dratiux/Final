@@ -5,6 +5,8 @@ description: Final - the parent product and workflow orchestrator. Runs the eigh
 
 # Final — Parent Product and Workflow Orchestrator
 
+Version: 7.0.0
+
 Final is the product. It coordinates the complete project lifecycle through
 eight official stages and is the only user-facing product identity.
 
@@ -94,8 +96,6 @@ evidence.
 
 - `/final` — the main workflow entry point.
 - `/final-<stage>` — independent stage execution.
-- `/finalcode` exists only as a transitional internal entry and is removed at
-  the v7 retirement; it is never presented as a product.
 
 ## Scripts
 
@@ -107,6 +107,15 @@ evidence.
 | `scripts/governance.py` | The only writer/validator of approvals; fail-closed delivery gate |
 | `scripts/workflow.py` | Request classification (legacy state machine kept for migration only) |
 | `scripts/final_router.py` | Transitional routed certification path (retired with the legacy identity) |
+
+Deterministic engines live under `scripts/engines/` (inventory:
+`references/engines.md`). Envelope sidecars are written by
+`scripts/engines/envelope_writer.py` with `--verdict-file` and `--exit-code`
+after verbatim verdict capture; a writer failure records the limitation
+"envelope sidecar not produced" and never alters the verdict bytes.
+
+Engine reference documents: `references/gates.md`, `references/security-gate.md`,
+`references/report-format.md`, `references/engines.md`.
 
 ## Authority boundaries
 
