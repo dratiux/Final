@@ -4,7 +4,7 @@ All notable changes to Final are documented in this file.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [7.0.1] - Unreleased
+## [7.0.1] - 2026-12-18
 
 Corrective patch for the v7.0.0 line. No feature or architecture changes.
 
@@ -26,7 +26,7 @@ Corrective patch for the v7.0.0 line. No feature or architecture changes.
 - Privileged protected-installation reinstall/rollback remains an administrator action.
 - Host support is unchanged: OpenCode agent discovery is live-verified; other hosts are structural/unit-verified.
 
-## [7.0.0] - Unreleased
+## [7.0.0] - 2026-12-18
 
 Final v7.0.0 introduces the unified Final product and the eight-stage project lifecycle. It is a major release: the skill identities and command surface of earlier releases are replaced.
 

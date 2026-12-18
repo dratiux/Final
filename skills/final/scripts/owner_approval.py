@@ -53,6 +53,8 @@ from governance import (  # noqa: E402
 from project_state import subject_digest  # noqa: E402
 
 POLICY_PATH = HERE.parent / "references" / "owner-policy.json"
+ENV_POLICY = "FINAL_OWNER_POLICY"
+EXTERNAL_POLICY = Path.home() / ".config" / "final" / "owner-policy.json"
 OWNER_ONLY = frozenset({"A1", "A2", "A3", "A4", "A5", "A7"})
 ALLOWED_STAGES = ("final.verification", "final.delivery")
 PROJECT_ID = "prj_final_repository_release"
@@ -62,7 +64,24 @@ class ApprovalRefused(Exception):
     """Authentication prerequisite missing or confirmation refused (exit 3)."""
 
 
-def load_policy(path=POLICY_PATH):
+def resolve_policy_path(explicit=None):
+    """Explicit path > $FINAL_OWNER_POLICY > ~/.config/final/owner-policy.json > shipped default.
+
+    The shipped policy is only a default: an owner can use their own identity
+    without editing a release artifact.
+    """
+    if explicit:
+        return Path(explicit)
+    env = os.environ.get(ENV_POLICY, "").strip()
+    if env:
+        return Path(env)
+    if EXTERNAL_POLICY.is_file():
+        return EXTERNAL_POLICY
+    return POLICY_PATH
+
+
+def load_policy(path=None):
+    path = resolve_policy_path(path)
     try:
         policy = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -74,7 +93,7 @@ def load_policy(path=POLICY_PATH):
     return policy
 
 
-def environment_status(is_tty=None, local_user=None, policy_path=POLICY_PATH):
+def environment_status(is_tty=None, local_user=None, policy_path=None):
     is_tty = (sys.stdin.isatty() and sys.stdout.isatty()) if is_tty is None else is_tty
     local_user = getpass.getuser() if local_user is None else local_user
     status = {"terminal": bool(is_tty), "local_user": local_user,
@@ -206,6 +225,21 @@ def self_test():
         assert not st["ready"] and any("OS user" in m for m in st["missing"])
         assert environment_status(is_tty=True, local_user="owner-x", policy_path=policy)["ready"]
         assert environment_status(is_tty=True, local_user="owner-x", policy_path=tmp / "absent.json")["ready"] is False
+        # Policy resolution precedence: explicit > env > external default > shipped.
+        alt = tmp / "alt-policy.json"
+        alt.write_text(json.dumps({"policy": "final.owner-policy/1",
+                                   "authorized_owner": {"local_user": "alt"}}), encoding="utf-8")
+        assert resolve_policy_path(str(alt)) == alt
+        old_env = os.environ.get(ENV_POLICY)
+        os.environ[ENV_POLICY] = str(alt)
+        try:
+            assert resolve_policy_path() == alt
+        finally:
+            if old_env is None:
+                os.environ.pop(ENV_POLICY, None)
+            else:
+                os.environ[ENV_POLICY] = old_env
+        assert resolve_policy_path() == (EXTERNAL_POLICY if EXTERNAL_POLICY.is_file() else POLICY_PATH)
 
         args = argparse.Namespace(
             action_class="A1", stage="final.verification", version="7.0.1",
@@ -279,8 +313,9 @@ def main(argv=None):
     ap.add_argument("--policy-version", default=POLICY_VERSION)
     ap.add_argument("--approval-id")
     ap.add_argument("--out-dir", default="docs/v7-implementation/release/approvals-v7.0.1")
+    ap.add_argument("--policy", help="owner policy JSON (default: env, external, then shipped)")
     args = ap.parse_args(argv)
-    status = environment_status()
+    status = environment_status(policy_path=args.policy)
     if args.check_environment:
         print(json.dumps(status, indent=2))
         return 0 if status["ready"] else 3
