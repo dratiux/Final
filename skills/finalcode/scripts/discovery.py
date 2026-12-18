@@ -16,7 +16,9 @@ Deterministic and stdlib-only. The engine:
   - detects contradictions between recorded decisions;
   - applies the discovery completion gate (material pending decisions or
     contradictions block approval; optional preferences never block);
-  - records the approval decision (approve / reject / changes requested).
+  - records the approval decision (approve / reject / changes requested)
+    and binds an immutable baseline digest to an approved spec, so
+    post-approval edits fail closed (scope changes re-approve).
 
 This module produces a specification artifact only. It implements no
 application code, makes no verification claims, and has no verdict
@@ -34,6 +36,7 @@ Exit codes: 0 ok (gate: complete) · 1 gate incomplete · 2 usage/invalid input.
 """
 import argparse
 import copy
+import hashlib
 import json
 import sys
 
@@ -170,6 +173,18 @@ def new_spec(project_type="custom", name="", summary=""):
     }
 
 
+def _baseline_digest(spec):
+    """Stable digest of the decisions the approval is bound to."""
+    decisions = spec.get("decisions") or {}
+    project = spec.get("project") or {}
+    payload = {"decisions": decisions,
+               "type": project.get("type"),
+               "name": project.get("name"),
+               "summary": project.get("summary")}
+    canon = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canon.encode("utf-8")).hexdigest()
+
+
 def _answered(spec, qid):
     d = spec.get("decisions", {}).get(qid)
     return bool(d) and d.get("status") != "pending_user_decision" \
@@ -217,6 +232,18 @@ def record_answer(spec, qid, value, status="confirmed", delegated=False):
                          "use recommended_default")
     if status in ("confirmed", "recommended_default") and value in (None, ""):
         raise ValueError(f"status {status!r} requires a value")
+    # Post-approval scope-change guard (1.discovery.md section 2): the
+    # approved baseline is immutable. A requirement change after approval
+    # is a recorded scope change (changes_requested / reject, then edit,
+    # then re-approve) — never a silent in-place edit of an approved
+    # decision. Fail closed: refuse it.
+    if (spec.get("approval") or {}).get("status") == "approved":
+        prev = (spec.get("decisions") or {}).get(qid)
+        if prev is not None:
+            raise ValueError(f"post-approval change to approved decision {qid!r} "
+                             "is a scope change: record 'changes_requested' (or "
+                             "reject), make the change, and re-approve — the "
+                             "approved baseline is never silently edited")
     spec = copy.deepcopy(spec)
     spec.setdefault("decisions", {})[qid] = {
         "value": value, "status": status, "delegated": bool(delegated)}
@@ -302,6 +329,12 @@ def validate_spec(spec):
     if approval.get("status") not in (None, "not_requested", "awaiting_approval",
                                       "approved", "rejected", "changes_requested"):
         errs.append(f"invalid approval status {approval.get('status')!r}")
+    # An approved baseline is content-bound: decisions may not drift from
+    # the digest recorded at approval time (silent post-approval edits).
+    if approval.get("status") == "approved" and approval.get("baseline"):
+        if _baseline_digest(spec) != approval["baseline"]:
+            errs.append("approved spec baseline changed after approval "
+                        "(post-approval scope change — re-approval required)")
     return errs
 
 
@@ -321,6 +354,10 @@ def set_approval(spec, decision, by=None, note=""):
     spec["approval"] = {"status": decision,
                         "by": by or spec.get("approval", {}).get("by"),
                         "note": note}
+    if decision == "approved":
+        # Bind the approval to the current decisions: any later drift
+        # (silent edit) fails validation until the scope is re-approved.
+        spec["approval"]["baseline"] = _baseline_digest(spec)
     return spec
 
 
@@ -400,7 +437,25 @@ def self_test():
         pass
     approved = set_approval(spec3, "approved", by="owner", note="go")
     assert approved["approval"]["status"] == "approved"
+    assert approved["approval"]["baseline"], "approval must record its bound baseline"
     assert set_approval(spec3, "changes_requested")["approval"]["status"] == "changes_requested"
+
+    # Post-approval scope changes never edit an approved baseline silently.
+    try:
+        record_answer(approved, "purpose", "changed after approval")
+        raise AssertionError("silent post-approval edit must raise")
+    except ValueError:
+        pass
+    scope_changed = set_approval(approved, "changes_requested", note="purpose changed")
+    scope_changed = record_answer(scope_changed, "purpose", "New agreed scope")
+    reapproved = set_approval(scope_changed, "approved", by="owner", note="re-approved")
+    assert reapproved["approval"]["status"] == "approved"
+    assert reapproved["approval"]["baseline"] != approved["approval"]["baseline"]
+    # A baseline that drifted below an approval fails validation (tamper/silent edit).
+    drifted = copy.deepcopy(approved)
+    drifted["decisions"]["purpose"] = {"value": "drifted", "status": "confirmed",
+                                       "delegated": False}
+    assert any("baseline changed" in e for e in validate_spec(drifted))
 
     # Structural validation catches tampering.
     tampered = copy.deepcopy(spec3)

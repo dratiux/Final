@@ -83,7 +83,12 @@ decisions). Before implementation, present the concise summary, proposed
 architecture, key assumptions/risks, and material unresolved decisions;
 obtain approval (`discovery.py approve` — the tool refuses approval while
 the gate is incomplete). The approved spec is the implementation baseline;
-material changes afterwards are explicit scope-change decisions.
+material changes afterwards are explicit scope-change decisions. The engine
+enforces this: while the spec's approval status is `approved`, `record_answer`
+on any existing decision refuses the silent edit (fail-closed), and the
+`approval` object records a `baseline` digest over the approved decisions;
+any drift from it fails `validate_spec`. The re-approval path
+(`changes_requested` → edit → `approve`) re-binds a fresh baseline.
 
 ## Full-stack honesty
 
