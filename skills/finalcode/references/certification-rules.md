@@ -143,7 +143,7 @@ Claim verification only for checks actually performed — a report that cries "v
 
 ## Certification Integrity
 
-Every report must clearly state: FinalCode provides engineering certification based on repository inspection. It does not guarantee the absence of bugs, security vulnerabilities, runtime failures, or production incidents.
+Every report must clearly state: FinalCode produces engineering evidence and verdict artifacts based on repository inspection. It does not guarantee the absence of bugs, security vulnerabilities, runtime failures, or production incidents.
 
 ## Change Budget
 

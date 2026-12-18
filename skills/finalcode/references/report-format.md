@@ -679,7 +679,7 @@ Estimated Work Remaining:
 -------------------------------------------------
 CERTIFICATION
 -------------------------------------------------
-FinalCode provides engineering certification based on repository inspection.
+FinalCode produces engineering evidence and verdict artifacts based on repository inspection.
 It does not guarantee the absence of bugs, security vulnerabilities,
 runtime failures, or production incidents.
 

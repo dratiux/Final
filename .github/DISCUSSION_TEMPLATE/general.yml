@@ -1,18 +1,18 @@
-# FinalCode
+# Final
 
-The official OpenCode production certification and repository auditing system.
+The official OpenCode coding and artifact-development ecosystem, with FinalCode as its coding and artifact-development capability.
 
 ## About
 
-FinalCode is an AI-driven skill for OpenCode that certifies whether a project is genuinely ready for production. It performs a senior-engineering audit across 12 quality gates and produces a standardized certification report with a clear verdict: **READY TO SHIP**, **READY WITH WARNINGS**, or **NOT READY**.
+Final is a seven-capability ecosystem for OpenCode. Its FinalCode capability inspects repositories and develops or remediates code and artifacts across 13 quality gates, producing findings, reports, and the verdict artifact of record: **READY TO SHIP**, **READY WITH WARNINGS**, or **NOT READY**.
 
 ## Categories
 
-- **General** - General discussion about FinalCode
+- **General** - General discussion about Final
 - **Ideas** - Share ideas for improvements and new features
 - **Q&A** - Ask questions and get help from the community
-- **Show and Tell** - Share how you're using FinalCode
-- **Roadmap** - Discuss the future direction of FinalCode
+- **Show and Tell** - Share how you're using Final
+- **Roadmap** - Discuss the future direction of Final
 
 ## Guidelines
 

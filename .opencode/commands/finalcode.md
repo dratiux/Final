@@ -1,5 +1,5 @@
 ---
-description: Run FinalCode production certification on the current repository
+description: Run FinalCode coding and artifact-development audit on the current repository
 ---
 
 Use the FinalCode skill to audit the current repository.
