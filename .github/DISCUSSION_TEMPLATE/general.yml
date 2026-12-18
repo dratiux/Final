@@ -1,10 +1,10 @@
 # Final
 
-The official OpenCode coding and artifact-development ecosystem, with FinalCode as its coding and artifact-development capability.
+Final is the parent product and workflow orchestrator for an eight-stage project lifecycle: Discovery, Requirements, Architecture, Design, Planning, Development, Verification and Delivery.
 
 ## About
 
-Final is a seven-capability ecosystem for OpenCode. Its FinalCode capability inspects repositories and develops or remediates code and artifacts across 13 quality gates, producing findings, reports, and the verdict artifact of record: **READY TO SHIP**, **READY WITH WARNINGS**, or **NOT READY**.
+Final coordinates the lifecycle with one shared Project State and evidence-bound approvals. Each stage has its own Skill and Command and can be invoked independently; `/final` orchestrates the whole workflow. Deterministic verification engines stay internal and their results are preserved, never upgraded.
 
 ## Categories
 

@@ -3,7 +3,7 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "Final parent plugin for OpenCode (optional sugar; not published). Registers the final agent and /final command surface.",
+  "description": "Final plugin for OpenCode (optional sugar; not published). Registers the final agent and the /final + eight stage command surface.",
   "main": "final.js",
   "engines": {
     "node": ">=18"

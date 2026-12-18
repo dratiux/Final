@@ -1,50 +1,72 @@
-# Final — Architecture Overview
+# Architecture
 
-Final is a multi-capability engineering-audit ecosystem built on single-authority
-shared contracts. This document describes the implemented system as of the D8.37
-release candidate. Normative contract text lives in `specs/final/`; this page is
-orientation only.
+This page describes the repository as implemented. Normative contracts live in
+`specs/final/`; this is orientation.
 
 ## Layers
 
-- **Contracts (`specs/final/`)** — `registry.json` is the single machine-readable
-  authority: contract identities/versions, pinned enums and parameters,
-  per-capability B-4 declarations, capability tag states. Canonical specs:
-  `output-root/` (D-β Rev10), `envelope/` (B-1…B-5 shapes), `harness/`,
-  `verify/`, `review/`, `security/`, `deploy/` (designs).
-- **Capabilities (`skills/<capability>/`)** — each is a standalone Skill
-  (SKILL.md + stdlib-only scripts + `--self-test`). Capabilities communicate
-  only through hash-pinned artifacts (B-6 references), never shared code imports
-  across skills except the Final router's documented presence-based invocation
-  of FinalCode's scripts.
-- **Router (`skills/final/`)** — presence-based discovery; routes executions,
-  preserves each capability's verdict byte-for-byte, emits a routing envelope,
-  and presents results without reinterpretation.
+- **Surface** — `/final` and the eight stage commands, registered as host
+  command files (generated from the registry) and as Skills.
+- **Lifecycle** — the Final orchestrator (`skills/final/`): stage resolution,
+  entry selection, one-stage execution, approvals, resume and reporting.
+- **Stages** — eight independent skills (`skills/final-<stage>/`), each with a
+  contract, a deterministic helper and a self-test.
+- **Engines** — deterministic shared infrastructure under
+  `skills/final/scripts/engines/` (verdict, health, security proof, scanner,
+  replay, review, gate evaluation, harness, release preparation, rules).
+- **Governance** — `skills/final/scripts/governance.py`, separate from stage
+  execution: the only writer and validator of approvals.
+- **State** — `skills/final/scripts/project_state.py`, the only writer of
+  `final.project-state/1`.
+- **Contracts** — `specs/final/registry.json` is the single machine-readable
+  authority, including the canonical stage registry.
 
-## Capabilities
+## Repository layout
 
-| Capability | Role | Envelope class |
-|---|---|---|
-| FinalCode | Coding and artifact development; produces the verdict artifact of record | Certifying (+ B-7 sidecar) |
-| Final (router) | Parent router and ecosystem entry point (orchestration + presentation) | Router |
-| FinalHarness | Control evaluation + approval records | Governance |
-| FinalVerify | Replay verification of producer evidence | Verifying |
-| FinalReview | Change-set review dispositions | Assessing |
-| FinalSecurity | Redacted credential-pattern evidence | Assessing |
-| FinalDeploy | Release preparation gate (execution excluded) | Assessing |
+```
+skills/
+├── final/                       orchestrator, state, governance, shared engines
+├── final-discovery/             stage 1
+├── final-requirements/          stage 2
+├── final-architecture/          stage 3
+├── final-design/                stage 4
+├── final-planning/              stage 5
+├── final-development/           stage 6
+├── final-verification/          stage 7 (+ internal audit references and evals)
+└── final-delivery/              stage 8
+specs/final/                     contracts and registry
+hosts/                           thin host adapters
+plugin/                          optional OpenCode registration plugin
+scripts/                         installers and host-surface generator
+benchmarks/                      benchmark fixtures and regression tooling
+archive/                         historical documentation (not part of the product)
+docs/                            product documentation
+```
 
 ## Invariants
 
-1. One registry authority; no parallel declaration files.
-2. Verdict authority never moves: producers own their outcomes; consumers verify
-   evidence integrity and may only downgrade confidence, never upgrade results.
-3. Fail-closed everywhere: missing/stale/malformed/incompatible evidence is a
-   recorded limitation or refusal, never a silent pass.
-4. Standalone first: every capability runs with zero siblings; the optional
-   OpenCode plugin (scaffold in `plugin/`) is not a dependency.
-5. Deferred decisions stay deferred visibly: D-γ (per-run layout), R6 (fixture).
+1. One registry authority; no parallel stage or contract table.
+2. One product identity; stages are not products.
+3. Verdict authority never moves: producers own outcomes, consumers verify
+   integrity and never upgrade results.
+4. Fail closed: missing, stale, malformed or incompatible evidence is a
+   limitation or refusal, never a silent pass.
+5. Artifact-only communication across stages: no stage imports another stage's
+   code; cross-stage data is hash-pinned.
+6. Governance is separate from execution and cannot be bypassed.
+7. Approval requires evidence binding; no self-approval.
+8. Determinism where claimed: engine outputs are reproducible; agent-authored
+   content is versioned as artifacts, not claimed deterministic.
+9. No unsupported claims of certification, trust or successful execution.
 
-## Running
+## Runtime namespace
 
-See `RELEASE.md` for installation paths, quick-start, compatibility, and the
-release-candidate integrity manifest.
+The canonical namespace is `final` (`FINAL_OUTPUT_DIR`, `~/.final`, platform
+roots under `final`). The earlier namespace remains only as a documented
+read-only compatibility fallback and is never auto-migrated.
+
+## History
+
+`archive/` and `docs/p20-architecture-security-proof/` preserve historical
+records. They are intentionally excluded from the current product narrative
+and from the public documentation index.

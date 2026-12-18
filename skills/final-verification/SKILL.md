@@ -29,7 +29,7 @@ analysis and readiness assessment. Specialized engines stay internal.
 1. Load Project State, the change manifest/record, and the approved
    requirements/design/plan for the acceptance matrix.
 2. Execute the verification engines in a deterministic order: project tests,
-   FinalCode audit gates, gate-criteria shadow evaluation, Security Proof and
+   the engineering audit gates, gate-criteria shadow evaluation, Security Proof and
    scanner, envelope replay, change-set review.
 3. Capture every result with its evidence reference. A process exit code alone
    never proves completion; missing evidence is `not-evaluated`, never pass.

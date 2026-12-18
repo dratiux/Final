@@ -1,6 +1,6 @@
 ---
 name: Bug Report
-about: Report a bug or unexpected behavior in FinalCode
+about: Report a bug or unexpected behavior in Final
 title: '[Bug] '
 labels: bug
 assignees: ''
@@ -8,13 +8,14 @@ assignees: ''
 
 ## Description
 
-A clear and concise description of what the bug is.
+A clear and concise description of the bug.
 
 ## Steps to Reproduce
 
-1. Run FinalCode with the following command/prompt: '...'
-2. Observe: '...'
-3. Error: '...'
+1. Command or prompt used: '...'
+2. Stage: '...'
+3. Observed: '...'
+4. Error: '...'
 
 ## Expected Behavior
 
@@ -22,14 +23,21 @@ What you expected to happen.
 
 ## Actual Behavior
 
-What actually happened.
+What actually happened. Include the exact error text and, if relevant, the
+stage record or Project State revision.
 
 ## Environment
 
-- AI agent and version:
+- Host and version (e.g. OpenCode v2.5.1):
 - Operating system:
-- Repository being audited (if applicable):
+- Python version:
+- Node version (if plugin/CLI involved):
+- Final version:
+
+## Evidence
+
+Logs, command output, or artifact hashes. Do not attach secrets or private data.
 
 ## Additional Context
 
-Add any other context about the problem here (screenshots, logs, etc.).
+Anything else that helps.

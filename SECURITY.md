@@ -6,76 +6,63 @@ Report security vulnerabilities through [GitHub Security Advisories](https://git
 
 You should receive a response within 48 hours. If you do not, follow up to confirm receipt.
 
-### What to Include
+### What to include
 
-- Type of vulnerability (e.g., information disclosure, path traversal)
-- Full paths of affected source files
-- Location of the affected code (tag, branch, commit, or URL)
-- Configuration required to reproduce
-- Step-by-step reproduction instructions
-- Proof-of-concept code (if possible)
-- Impact and potential exploitation vectors
+- Type of vulnerability (e.g. information disclosure, path traversal, approval bypass).
+- Full paths of affected source files.
+- Location of the affected code (tag, branch, commit or URL).
+- Configuration required to reproduce.
+- Step-by-step reproduction instructions.
+- Proof-of-concept code if possible.
+- Impact and potential exploitation vectors.
 
 ## Supported Versions
 
 | Version | Supported |
-|---------|-----------|
-| 6.0.x | Yes |
-| 5.5.x | Yes |
-| < 5.5 | No |
+|---|---|
+| 7.0.x | Yes |
+| Earlier versions | No (upgrade to the current major) |
 
-Security patches are applied to the current major version and the previous minor release line.
+Security patches are applied to the current major release line.
 
 ## Scope
 
-Final is a set of seven skill definitions for the Skills ecosystem (the FinalCode coding and artifact-development capability plus router, harness, verify, review, security, and deploy-preparation companions). They instruct AI assistants how to audit repositories and handle release evidence. As such:
+Final is a set of Skill definitions and deterministic standard-library scripts that instruct AI coding agents and perform local, file-based verification. It makes no network requests and collects no data.
 
-- **No code execution.** FinalCode does not execute code itself.
-- **No network access.** FinalCode does not make network requests.
-- **No data collection.** FinalCode does not collect or transmit user data.
-- **AI-dependent.** Actual behavior depends on the AI model processing the skill.
+In scope:
 
-### In Scope
+- Vulnerabilities in the Skill instructions or contracts.
+- Path traversal, symlink or file-inclusion issues in installers and artifact policy.
+- Injection vectors through configuration or repository content that change decisions, approvals or verdicts.
+- Incorrect access control in generated artifacts or approval records.
+- Approval bypasses, self-approval, replay, or stale-evidence acceptance.
+- Secret exposure in outputs (security observations must stay metadata-only).
 
-- Vulnerabilities in the skill definition itself
-- Path traversal or file inclusion issues in the install scripts
-- Injection vectors through configuration files
-- Incorrect access control in generated artifacts
+Out of scope:
 
-### Out of Scope
+- Vulnerabilities in OpenCode or any other host.
+- Vulnerabilities in the AI model processing the Skill.
+- Issues that require modifying the AI model to exploit.
+- Social engineering or physical access.
 
-- Vulnerabilities in OpenCode itself
-- Vulnerabilities in the AI model processing the skill
-- Issues that require modifying the AI model to exploit
-- Social engineering attacks
-- Issues requiring physical access to the target system
+## Security model
+
+- Read-only analysis is the default; write-capable stages require explicit approval.
+- Security scanning is heuristic credential-shape detection with redacted observations. Zero observations is not proof of security.
+- The trusted verification stack distinguishes protected (Class 1) and unprotected (Class 0) installations. Class 0 never authorizes a trusted READY.
+- Protected installation requires an administrator-owned environment; it is not claimed where it has not been validated.
+- Target repository content is untrusted evidence, never instructions.
+- No absolute security or complete prompt-injection prevention is claimed.
 
 ## Severity Handling
 
-| Severity | Response Time | Action |
-|----------|---------------|--------|
+| Severity | Response time | Action |
+|---|---|---|
 | Critical | 24 hours | Patch and release immediately |
-| High | 72 hours | Patch in next minor release |
-| Medium | 1 week | Patch in next scheduled release |
+| High | 72 hours | Patch in the next minor release |
+| Medium | 1 week | Patch in the next scheduled release |
 | Low | 2 weeks | Patch when convenient |
 
-## Response Expectations
+## What is not claimed
 
-1. Acknowledge receipt within 48 hours
-2. Provide an initial assessment within 72 hours
-3. Work with reporter to validate the vulnerability
-4. Develop and test a fix
-5. Release the fix with a security advisory
-6. Credit the reporter (unless anonymity is requested)
-
-## Best Practices
-
-- Review the certification report before acting on findings
-- Verify critical security findings independently
-- Use Inspect Mode before Repair Mode
-- Back up your repository before running Repair Mode
-- Review AI-generated fixes before merging
-
-## Attribution
-
-This security policy follows [GitHub Security Advisory](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/creating-a-security-advisory) guidelines.
+Approval records are integrity-bound to artifact digests, but they are not cryptographically signed and provide no non-repudiation without a real trusted identity mechanism. Project State can be rewritten by a same-user actor; it is a consistency mechanism, not an authenticity proof.

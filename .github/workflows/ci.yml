@@ -38,10 +38,13 @@ jobs:
       - name: Validate host command surfaces
         run: python3 scripts/generate-host-surfaces.py --check
 
+      - name: Public identity scan
+        run: python3 scripts/check-public-identity.py
+
       - name: Validate benchmark regression
         # Benchmark tooling is CI-scoped, not a runtime skill artifact: write
         # results to the controlled runner workspace, never over the tracked file.
-        run: python3 benchmarks/scripts/validate-regression.py --output "$RUNNER_TEMP/finalcode-validation-results.json"
+        run: python3 benchmarks/scripts/validate-regression.py --output "$RUNNER_TEMP/final-validation-results.json"
 
       - name: Execute tiny-app benchmark pipeline (P23)
         # Actual candidate execution over benchmarks/tiny-app/source/ --
