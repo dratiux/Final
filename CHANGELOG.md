@@ -6,6 +6,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). This pr
 
 ## [Unreleased]
 
+## [6.2.1] - 2026-12-18
+
+Locally prepared patch (commits `3685363`, `653ef60`; local tag `v6.2.1` prepared; GitHub publication pending owner push). Backward-compatible: the discovery contract `final.discovery-spec/1` v1 is additive (the `approval` object gains an optional `baseline` digest binding; existing approved specs without the field remain valid; post-approval edits of existing decisions now fail closed per the documented contract). No capability version changes (FinalCode remains 5.5.0; plugin 0.2.0); no verdict/security/TCB changes.
+
 ### Fixed
 
 - **Discovery approval-baseline immutability** (P28 defect E): the discovery spec contract `final.discovery-spec/1` is now enforced fail-closed: after the approval status is `approved`, `record_answer` on any existing decision refuses the silent edit; the approval record binds a sha256 `baseline` digest over the canonical decisions + project identity, and any drift from it fails `validate_spec`. Scope changes must go through the recorded path (`changes_requested`/`rejected` → edit → re-approve), and re-approval re-binds a fresh baseline. Contract `specs/final/discovery/1.discovery.md` section 2/3 and the `skills/finalcode/references/discovery.md` approval section updated accordingly.

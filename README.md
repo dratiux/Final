@@ -64,7 +64,7 @@ npx skills add dratiux/Final
 Then restart your AI coding agent and run:
 
 ```
-Run FinalCode
+/final
 ```
 
 ## Installation
@@ -264,7 +264,7 @@ npx skills add dratiux/Final --skill finalcode   # or final, finalharness, final
 
 **Repo-local OpenCode integration:** clone this repository and open it in OpenCode — `.opencode/agent/final.md` registers the `final` agent and `.opencode/commands/final.md` the `/final` command; verify with `opencode debug agents` (lists `final`; verified on OpenCode v2.5.1, including clean-copy standalone discovery). No plugin is required: the optional plugin in `plugin/` is a private, unpublished thin registration plugin (collision-safe `/final` + `/finalcode` + agent registration only when missing; see `plugin/README.md` for the v2.5.1 evidence and limits). Script requirements: Python ≥3.9 (standard library only); Node ≥18 is needed only for the optional plugin.
 
-**Final v6.0.0** was the first major release of this ecosystem (FinalCode capability version 5.5.0); the current prepared release is **Final v6.2.0** (locally tagged, push pending; last published v6.0.2), a backward-compatible feature release on v6.0.2. Integrity manifest, upgrade/rollback procedures, and known limitations: see [RELEASE.md](RELEASE.md) and [docs/architecture.md](docs/architecture.md). Upgrade is replacing the skills tree (or `npx skills update`); rollback is restoring the previous tree — artifacts already written remain valid hash-pinned records, and no capability migrates existing outputs.
+**Final v6.0.0** was the first major release of this ecosystem (FinalCode capability version 5.5.0); the current prepared release is **Final v6.2.1** (locally tagged, push pending; last published v6.0.2), a backward-compatible patch release on v6.2.0. Integrity manifest, upgrade/rollback procedures, and known limitations: see [RELEASE.md](RELEASE.md) and [docs/architecture.md](docs/architecture.md). Upgrade is replacing the skills tree (or `npx skills update`); rollback is restoring the previous tree — artifacts already written remain valid hash-pinned records, and no capability migrates existing outputs.
 
 ### Architecture and security boundaries
 

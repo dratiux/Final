@@ -73,6 +73,7 @@ Each policy defines blocking rules, enabled gates, required evidence, minimum qu
 | Version | Date | Stability | Summary |
 |---------|------|-----------|---------|
 | 6.2.0 | 2026-12-18 | Stable (locally prepared; publication pending owner push) | Unified Final product (`/final` orchestrated workflow, FinalCode rebuilt as internal discovery stage) on top of the 6.1.0 preparation below |
+| 6.2.1 | 2026-12-18 | Stable (locally prepared; publication pending owner push) | Discovery approval-baseline enforcement: post-approval edits of existing decisions fail closed; approval record binds a sha256 `baseline`; re-approval re-binds a fresh baseline |
 | 6.1.0 | 2026-12-18 | Superseded locally before publication by 6.2.0 | Security Proof + protected installer, Gate Criteria shadow, executable benchmark pipeline, Health hardening, OpenCode plugin, multi-host adapters |
 | 6.0.2 | 2026-12-17 | Stable | Branding and identity patch: Final branding system, README individual identities |
 | 6.0.1 | 2026-12-17 | Stable | Security hardening patch: Unicode hygiene, pre-read credential gate, trust boundaries |
