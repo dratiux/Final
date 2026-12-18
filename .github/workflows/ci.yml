@@ -44,6 +44,9 @@ jobs:
       - name: Documentation link check
         run: python3 scripts/check-doc-links.py
 
+      - name: Validate version synchronization
+        run: python3 scripts/validate-version-sync.py
+
       - name: Validate benchmark regression
         # Benchmark tooling is CI-scoped, not a runtime skill artifact: write
         # results to the controlled runner workspace, never over the tracked file.

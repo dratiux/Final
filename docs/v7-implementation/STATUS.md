@@ -7,14 +7,23 @@ Statuses: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `IMPLEMENTED` · `VERIF
 | P33 | Baseline, decision closure, P31 integration | VERIFIED | P32 package | `P33-REPORT.md` |
 | P34 | Canonical product foundation | VERIFIED | P33 | `P34-REPORT.md` |
 | P35 | Unified Project State | VERIFIED | P34 | `P35-REPORT.md` |
-| P36 | Governance and approval engine | IN_PROGRESS | P35 | `P36-REPORT.md` |
+| P36 | Governance and approval engine | VERIFIED | P35 | `P36-REPORT.md` (shipped in commit `896ab69`) |
 | P37 | Eight official stages | VERIFIED | P34, P35, P36 | `P37-REPORT.md` |
 | P38 | Final workflow orchestrator | VERIFIED | P37 | `P38-REPORT.md` |
 | P39 | Plugin and host adapters | VERIFIED (host limits recorded) | P38 | `P39-REPORT.md` |
 | P40 | Capability migration and retirement | VERIFIED (TCB live validation owner-only) | P39 | `P40-REPORT.md` |
 | P41 | Public identity and GitHub documentation reset | VERIFIED (repo docs; GitHub metadata owner-applied) | P40 | `P41-REPORT.md` |
 | P42 | Complete validation and regression | VERIFIED (local; owner env pending) | P41 | `P42-REPORT.md` |
-| P43 | Final v7.0.0 release preparation | IN_PROGRESS | P42 | `P43-REPORT.md` |
+| P43 | Final v7.0.0 release preparation | IMPLEMENTED (release blocked: owner-only items) | P42 | `P43-REPORT.md` |
+
+## Release blockers
+
+- Protected TCB live install/verify/rollback validation (administrator environment).
+- A7 final delivery approval (owner).
+- Nine-command TUI listing and non-OpenCode host live checks (owner environment).
+- GitHub repository description/topics (owner-applied).
+
+Classification of the implementation report: `IMPLEMENTATION_COMPLETE_WITH_BLOCKERS`. No tag, push, or release was performed.
 
 ## Git baseline for this implementation
 
