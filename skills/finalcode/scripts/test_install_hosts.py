@@ -45,9 +45,16 @@ def tree_snapshot(root):
 
 
 def self_test():
-    assert ih.capabilities(REPO) == [
-        "final", "finalcode", "finaldeploy", "finalharness", "finalreview",
-        "finalsecurity", "finalverify"], ih.capabilities(REPO)
+    # v7 migration: the eight stage skills coexist with the legacy capability
+    # skills until the retirement package removes the legacy identities. The
+    # final v7 surface is exactly ["final"] + the eight "final-<stage>" skills.
+    caps = ih.capabilities(REPO)
+    assert caps == sorted(caps), caps
+    for required in ("final", "final-discovery", "final-requirements", "final-architecture",
+                     "final-design", "final-planning", "final-development",
+                     "final-verification", "final-delivery"):
+        assert required in caps, (required, caps)
+    assert all((REPO / "skills" / cap / "SKILL.md").is_file() for cap in caps), caps
 
     # Host mirror parity: hosts/opencode files byte-equal repo-local sources.
     for rel in ("agent/final.md", "commands/final.md", "commands/finalcode.md"):

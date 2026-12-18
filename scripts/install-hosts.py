@@ -48,6 +48,17 @@ BLOCK_END = "<!-- final:end -->"
 SCRIPT_REPO = Path(__file__).resolve().parent.parent
 
 
+def _command_files(source_dir, suffix):
+    """Every command file shipped in a surface directory, sorted.
+
+    Directory-driven on purpose: the canonical command set lives in the
+    generated host surfaces (from specs/final/registry.json), not in a
+    second hard-coded list inside the installer.
+    """
+    base = SCRIPT_REPO / source_dir
+    return sorted(p.name for p in base.glob(f"*{suffix}") if p.is_file())
+
+
 def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -149,18 +160,16 @@ def build_plan(repo_root, hosts, scope, root=None):
             if scope == "project":
                 plan.append(Artifact("copy", ".opencode/agent/final.md",
                                      source=".opencode/agent/final.md"))
-                plan.append(Artifact("copy", ".opencode/commands/final.md",
-                                     source=".opencode/commands/final.md"))
-                plan.append(Artifact("copy", ".opencode/commands/finalcode.md",
-                                     source=".opencode/commands/finalcode.md"))
+                for name in _command_files(".opencode/commands", ".md"):
+                    plan.append(Artifact("copy", f".opencode/commands/{name}",
+                                         source=f".opencode/commands/{name}"))
                 skills_links(".opencode/skills")
             else:
                 plan.append(Artifact("copy", ".config/opencode/agents/final.md",
                                      source=".opencode/agent/final.md"))
-                plan.append(Artifact("copy", ".config/opencode/commands/final.md",
-                                     source=".opencode/commands/final.md"))
-                plan.append(Artifact("copy", ".config/opencode/commands/finalcode.md",
-                                     source=".opencode/commands/finalcode.md"))
+                for name in _command_files(".opencode/commands", ".md"):
+                    plan.append(Artifact("copy", f".config/opencode/commands/{name}",
+                                         source=f".opencode/commands/{name}"))
                 skills_links(".config/opencode/skills")
         elif host == "claude-code":
             skills_links(".claude/skills" if scope == "project" else ".claude/skills")
@@ -184,17 +193,17 @@ def build_plan(repo_root, hosts, scope, root=None):
                                      block=_block_text("gemini", scope, repo_root),
                                      heading="# GEMINI.md\n"))
                 skills_links(".gemini/skills")
-                for name in ("final", "finalcode"):
-                    plan.append(Artifact("copy", f".gemini/commands/{name}.toml",
-                                         source=f"hosts/gemini/commands/{name}.toml"))
+                for name in _command_files("hosts/gemini/commands", ".toml"):
+                    plan.append(Artifact("copy", f".gemini/commands/{name}",
+                                         source=f"hosts/gemini/commands/{name}"))
             else:
                 plan.append(Artifact("managed-block", ".gemini/GEMINI.md",
                                      block=_block_text("gemini", scope, repo_root),
                                      heading="# GEMINI.md\n"))
                 skills_links(".gemini/skills")
-                for name in ("final", "finalcode"):
-                    plan.append(Artifact("copy", f".gemini/commands/{name}.toml",
-                                         source=f"hosts/gemini/commands/{name}.toml"))
+                for name in _command_files("hosts/gemini/commands", ".toml"):
+                    plan.append(Artifact("copy", f".gemini/commands/{name}",
+                                         source=f"hosts/gemini/commands/{name}"))
     # Merge duplicate managed-block targets (Cursor + Codex both manage the
     # project-root AGENTS.md): one artifact, blocks concatenated in order.
     merged, order = {}, []

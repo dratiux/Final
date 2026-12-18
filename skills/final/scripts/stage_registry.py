@@ -37,8 +37,8 @@ STAGE_ID_RE = re.compile(r"^final\.[a-z][a-z0-9-]*$")
 COMMAND_RE = re.compile(r"^/final-[a-z][a-z0-9-]*$")
 
 REQUIRED_STAGE_FIELDS = (
-    "stage_id", "order", "display_name", "command", "command_name", "skill",
-    "skill_path", "contract", "contract_version", "contract_file",
+    "stage_id", "order", "display_name", "description", "command", "command_name",
+    "skill", "skill_path", "script", "contract", "contract_version", "contract_file",
     "primary_artifact", "stage_record", "dependencies", "applicability",
     "required_evidence", "approval_policy",
 )
@@ -132,6 +132,19 @@ def validate(registry):
 
     if sorted(positions) != list(range(1, len(order) + 1)):
         errors.append(f"stage order values must be unique 1..{len(order)}, got {positions}")
+
+    product = registry.get("product")
+    if product is not None:
+        if not isinstance(product, dict):
+            errors.append("product must be an object")
+        else:
+            pcmd = product.get("command")
+            if pcmd in seen_commands:
+                errors.append(f"product command {pcmd!r} collides with a stage command")
+            if product.get("lifecycle_stages") != len(order):
+                errors.append("product.lifecycle_stages must equal the number of stages")
+            if not product.get("name") or not product.get("command_name"):
+                errors.append("product requires name and command_name")
     return errors
 
 
@@ -152,6 +165,10 @@ class StageRegistry:
     @property
     def stage_ids(self):
         return tuple(self._order)
+
+    @property
+    def product(self):
+        return self._raw.get("product") or {}
 
     def get(self, stage_id):
         try:
@@ -205,8 +222,10 @@ def self_test():
     def stage(i, name, deps, contract):
         return {
             "stage_id": f"final.{name}", "order": i, "display_name": name.title(),
-            "command": f"/final-{name}", "command_name": f"final-{name}",
-            "skill": f"final-{name}", "skill_path": f"skills/final-{name}/SKILL.md",
+            "description": f"{name} work.", "command": f"/final-{name}",
+            "command_name": f"final-{name}", "skill": f"final-{name}",
+            "skill_path": f"skills/final-{name}/SKILL.md",
+            "script": f"{name}_stage.py",
             "contract": f"final.{contract}", "contract_version": "1",
             "contract_file": f"{contract}/1.{contract}.md",
             "primary_artifact": f"final.{name}-record/1",

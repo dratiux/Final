@@ -8,8 +8,8 @@ Statuses: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `IMPLEMENTED` · `VERIF
 | P34 | Canonical product foundation | VERIFIED | P33 | `P34-REPORT.md` |
 | P35 | Unified Project State | VERIFIED | P34 | `P35-REPORT.md` |
 | P36 | Governance and approval engine | IN_PROGRESS | P35 | `P36-REPORT.md` |
-| P37 | Eight official stages | NOT_STARTED | P34, P35, P36 | — |
-| P38 | Final workflow orchestrator | NOT_STARTED | P37 | — |
+| P37 | Eight official stages | VERIFIED | P34, P35, P36 | `P37-REPORT.md` |
+| P38 | Final workflow orchestrator | IN_PROGRESS | P37 | `P38-REPORT.md` |
 | P39 | Plugin and host adapters | NOT_STARTED | P38 | — |
 | P40 | Capability migration and retirement | NOT_STARTED | P39 | — |
 | P41 | Public identity and GitHub documentation reset | NOT_STARTED | P40 | — |

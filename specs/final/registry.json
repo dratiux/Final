@@ -2,6 +2,14 @@
   "registry_type": "final.spec-registry",
   "registry_version": "1.1.0",
   "schema_version": 1,
+  "product": {
+    "name": "Final",
+    "command": "/final",
+    "command_name": "final",
+    "skill": "final",
+    "skill_path": "skills/final/SKILL.md",
+    "lifecycle_stages": 8
+  },
   "description": "Machine-readable registry of shared Final capability contract specifications in specs/final/ (D-α, APPROVED). Pins contract identifiers, versions, and the normative enum/parameter sets that the CI drift check validates against the spec documents. Extensible: new contracts are added as new keys under \"contracts\"; new capability-local specs are added as one file under \"capabilities/\" and referenced from the governing contract's \"capability_local_specs\". No capability activation, deployment, or approval states are recorded here beyond the D8-approved decision states listed in \"decision_states\". Scope distinction (F-12): this registry is FinalCode-scoped in that it records FinalCode's capability-local binding (capabilities/finalcode.md); registration of the D-β contract here does NOT mean D-β has been adopted by FinalCode's existing runtime behavior or by any other capability — contract applicability and adoption are defined in the contract spec (output-root/1.output-root.md §1.19: the shared contract governs new capabilities; FinalCode behavior is unchanged) and remain per-capability decisions. Per-capability B-4 contract declarations are recorded under capability_declarations when (and only when) a capability adopts a shared contract (adoptions: finalcode -> final.envelope P3a; final -> final.envelope P3b, which consumes child envelopes across majors via supported).",
   "non_identity_with": {
     "path": "skills/finalcode/rules/rule-registry.json",
@@ -351,6 +359,8 @@
     "stages": {
       "final.discovery": {
         "stage_id": "final.discovery",
+        "description": "Frame the problem, stakeholders, constraints and unknowns; produce the approved discovery baseline.",
+        "script": "discovery_stage.py",
         "order": 1,
         "display_name": "Discovery",
         "command": "/final-discovery",
@@ -369,6 +379,8 @@
       },
       "final.requirements": {
         "stage_id": "final.requirements",
+        "description": "Turn the discovery baseline into prioritized, testable, traceable requirements.",
+        "script": "requirements_stage.py",
         "order": 2,
         "display_name": "Requirements",
         "command": "/final-requirements",
@@ -387,6 +399,8 @@
       },
       "final.architecture": {
         "stage_id": "final.architecture",
+        "description": "Define components, interfaces, technology decisions (ADRs), data and security architecture.",
+        "script": "architecture_stage.py",
         "order": 3,
         "display_name": "Architecture",
         "command": "/final-architecture",
@@ -405,6 +419,8 @@
       },
       "final.design": {
         "stage_id": "final.design",
+        "description": "Specify UX/UI flows, screens and states, data model, API contracts and accessibility.",
+        "script": "design_stage.py",
         "order": 4,
         "display_name": "Design",
         "command": "/final-design",
@@ -423,6 +439,8 @@
       },
       "final.planning": {
         "stage_id": "final.planning",
+        "description": "Produce the executable plan: milestones, tasks, dependencies, test mapping, rollout and rollback.",
+        "script": "planning_stage.py",
         "order": 5,
         "display_name": "Planning",
         "command": "/final-planning",
@@ -441,6 +459,8 @@
       },
       "final.development": {
         "stage_id": "final.development",
+        "description": "Implement the approved plan behind a pre-read credential gate and record a hash-pinned change manifest.",
+        "script": "development_stage.py",
         "order": 6,
         "display_name": "Development",
         "command": "/final-development",
@@ -459,6 +479,8 @@
       },
       "final.verification": {
         "stage_id": "final.verification",
+        "description": "Run deterministic verification engines and produce the verdict artifact plus the acceptance matrix.",
+        "script": "verification_stage.py",
         "order": 7,
         "display_name": "Verification",
         "command": "/final-verification",
@@ -477,6 +499,8 @@
       },
       "final.delivery": {
         "stage_id": "final.delivery",
+        "description": "Prepare and validate the release manifest, rollback plan, release notes and final delivery approval.",
+        "script": "delivery_stage.py",
         "order": 8,
         "display_name": "Delivery",
         "command": "/final-delivery",
