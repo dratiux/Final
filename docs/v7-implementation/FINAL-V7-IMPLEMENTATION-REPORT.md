@@ -178,3 +178,19 @@ Ready: code and docs revert commit by commit; the published `v6.2.1` tag remains
 Reason: the v7 implementation is complete and locally verified, but criteria 13, 15, 24 and 25 depend on actions that cannot be performed by the agent in this environment (administrator-level TCB validation, host runtimes, owner approval and GitHub settings). There is no remaining implementation work that is not either done or explicitly owner-blocked.
 
 No tag, push, or release was performed. Publication requires the owner's explicit A7 approval.
+
+---
+
+# P44 Addendum (2026-12-18) — supersedes the §19–20 assessment
+
+The P44 release-governance closure addressed the open items from this report:
+
+- Repository-release governance context implemented (`final.release/1`); Verification completion is now distinct from Verification approval.
+- Deterministic Delivery evaluation: **`READY_FOR_OWNER_APPROVAL`**, candidate commit `f61e403`, 266 artifacts, release subject digest `sha256:ef14682ae0c81d8c9f8cbc23e62f6d1c02f75ad4e042c0e0ed617501a5464976`. The Delivery gate still refuses on the four owner approvals; none was fabricated.
+- Protected TCB: an existing Class 1 installation verified live (digests, interpreter, ownership, permissions); a privileged reinstall/rollback at the migrated paths remains an administrator action. Status: `IMPLEMENTATION_VALIDATED_LIVE_PENDING`.
+- Hosts: OpenCode agent discovery live; nine command files resolve to canonical stages; TUI listing and other hosts structural only.
+- Twelve core knowledge documents individually triaged (`P44-KNOWLEDGE-TRIAGE.md`).
+- Release manifest audited and corrected to include shipped `.opencode/` files (`P44-REPORT.md` § 4).
+- Rollback documentation made phase-aware and mechanically validated (`P44-ROLLBACK-CORRECTION.md`).
+
+**Updated classification: `IMPLEMENTATION_COMPLETE_RELEASE_READY_FOR_OWNER_APPROVAL`.** Owner approvals and administrative validations remain external and are reported separately. No tag, push or publication occurred.

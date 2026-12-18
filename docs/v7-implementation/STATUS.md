@@ -15,15 +15,16 @@ Statuses: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `IMPLEMENTED` · `VERIF
 | P41 | Public identity and GitHub documentation reset | VERIFIED (repo docs; GitHub metadata owner-applied) | P40 | `P41-REPORT.md` |
 | P42 | Complete validation and regression | VERIFIED (local; owner env pending) | P41 | `P42-REPORT.md` |
 | P43 | Final v7.0.0 release preparation | IMPLEMENTED (release blocked: owner-only items) | P42 | `P43-REPORT.md` |
+| P44 | Release governance closure | VERIFIED (owner approval pending) | P43 | `P44-REPORT.md` |
 
 ## Release blockers
 
-- Protected TCB live install/verify/rollback validation (administrator environment).
-- A7 final delivery approval (owner).
+- Owner approvals: A1 `final.verification`; A1/A2/A7 `final.delivery` (bound to release subject `sha256:ef14682a…`).
+- Protected TCB privileged reinstall/rollback validation (administrator environment).
 - Nine-command TUI listing and non-OpenCode host live checks (owner environment).
 - GitHub repository description/topics (owner-applied).
 
-Classification of the implementation report: `IMPLEMENTATION_COMPLETE_WITH_BLOCKERS`. No tag, push, or release was performed.
+Classification of the P44 report: `IMPLEMENTATION_COMPLETE_RELEASE_READY_FOR_OWNER_APPROVAL`. No tag, push, or release was performed.
 
 ## Git baseline for this implementation
 
