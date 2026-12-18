@@ -56,13 +56,14 @@ REVISION_LOG = "revisions.log"
 
 STAGE_STATUSES = (
     "not_started", "in_progress", "awaiting_approval", "approved",
-    "rejected", "blocked", "failed", "interrupted", "superseded", "invalidated",
+    "rejected", "blocked", "failed", "interrupted", "skipped",
+    "superseded", "invalidated",
 )
 
 # Legal stage transitions (P32-E §3.2). Guard conditions are enforced by
 # governance.py for approvals; this table enforces structural legality.
 TRANSITIONS = {
-    "not_started": {"in_progress"},
+    "not_started": {"in_progress", "skipped"},
     "in_progress": {"awaiting_approval", "blocked", "failed", "interrupted"},
     "awaiting_approval": {"approved", "rejected", "blocked", "failed", "interrupted"},
     "approved": {"invalidated", "superseded"},
@@ -70,6 +71,7 @@ TRANSITIONS = {
     "blocked": {"in_progress", "failed"},
     "failed": {"in_progress"},
     "interrupted": {"in_progress", "failed"},
+    "skipped": {"in_progress"},
     "invalidated": {"in_progress", "superseded"},
     "superseded": {"in_progress"},
 }
