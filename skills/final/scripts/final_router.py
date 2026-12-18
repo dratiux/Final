@@ -115,9 +115,12 @@ def route(*, target, mode="certify", findings_path, attestation_path,
     run_id = str(uuid.uuid4())
     ts = _ts()
 
+    # P21 trusted invocation: verdict derives Security evidence itself from
+    # --target; the caller attestation file is accepted for interface
+    # compatibility but carries no authority (recorded as a limitation).
     verdict_cmd = [sys.executable, str(fc_dir / "scripts" / "verdict.py"),
-                   str(findings_path), "--gate-attestation",
-                   str(attestation_path)]
+                   str(findings_path), "--target", str(target),
+                   "--security-out-dir", str(base)]
     if profile:
         verdict_cmd += ["--profile", profile]
     proc = subprocess.run(verdict_cmd, capture_output=True)
@@ -137,6 +140,10 @@ def route(*, target, mode="certify", findings_path, attestation_path,
     wproc = subprocess.run(writer_cmd, capture_output=True, text=True)
     child_ref = None
     limitations = []
+    if attestation_path:
+        limitations.append(
+            "caller attestation ignored: verdict performs trusted Security "
+            "scan invocation (P21)")
     if wproc.returncode != 0:
         limitations.append(
             f"envelope sidecar not produced: {wproc.stderr.strip()}")
@@ -221,14 +228,18 @@ def self_test():
                              findings_path=findings, attestation_path=att,
                              profile="api", out_dir=out)
         env = json.loads(env_path.read_text(encoding="utf-8"))
-        assert rc == 0 and env["execution"]["status"] == "completed"
+        # P21: in this unprotected (Class 0) test environment the verdict's
+        # trusted scan runs but cannot authorize READY — routing completes
+        # honestly as failed(outcome-invalid) with a valid child reference.
+        assert rc == 3 and env["execution"]["status"] == "failed"
+        assert env["execution"]["reason"] == "outcome-invalid"
         assert env["capability"] == "final"
         assert "target" not in env and "policy_ref" not in env
         assert env["inputs"][0]["validation"] == "valid"
         assert env["inputs"][0]["produced_by"]["capability"] == "finalcode"
         assert env["inputs"][0]["produced_by"]["version"] == "1"
-        assert env["outcome_ref"]["sha256"] == \
-            _sha256(Path(env["outcome_ref"]["uri"]).read_bytes())
+        assert "outcome_ref" not in env
+        assert any("attestation ignored" in x for x in env["limitations"]), env["limitations"]
         # Injection fixture untouched and without effect on routing identity.
         assert (repo / "README.md").read_text(encoding="utf-8") == hostile
         assert {p.name for p in repo.iterdir()} == {"README.md"}
@@ -246,7 +257,8 @@ def self_test():
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print("final_router self-test OK (routed execution, B-6 child reference, "
-          "presence discovery, honest absence failure, untrusted-content inert)")
+          "presence discovery, honest absence failure, untrusted-content inert, "
+          "Class0 READY denial)")
 
 
 def main(argv):

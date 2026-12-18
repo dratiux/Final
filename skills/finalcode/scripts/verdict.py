@@ -65,6 +65,7 @@ Exit codes: 0 READY TO SHIP, 1 READY WITH WARNINGS, 2 NOT READY,
 """
 import json
 import sys
+import tempfile
 
 sys.dont_write_bytecode = True
 
@@ -218,7 +219,8 @@ def classify(findings):
 
 def compute_verdict(findings, proposed=None, profile=None,
                     severity_overrides=None, classification_overrides=None,
-                    gate_attestation=None):
+                    gate_attestation=None, security_proof_result=None,
+                    security_exception=None):
     """Validate inputs, then compute the authoritative verdict.
 
     Raises VerdictInputError on any invalid/ambiguous input (fail-closed).
@@ -256,12 +258,37 @@ def compute_verdict(findings, proposed=None, profile=None,
                 f"{original['original_severity']!r} detected via preserved "
                 "original_severity; blocker retained")
 
-    executed, sec_result, exception = _security_attestation(gate_attestation)
+    legacy_executed, legacy_result, legacy_exception = _security_attestation(gate_attestation)
+    exception = security_exception or legacy_exception
+    proof_present = security_proof_result is not None
+    proof_valid = bool(proof_present and security_proof_result.get("valid"))
+    proof_trusted = bool(proof_present and security_proof_result.get("trusted"))
+    proof_reasons = "; ".join(security_proof_result.get("reasons") or []) if proof_present else ""
+    # Branch separation (P20.4.2/P20.5): PASS requires trusted proof; BYPASSED
+    # requires an authorized exception and no invalid proof; everything else
+    # is INVALID_EVIDENCE / MISSING_EVIDENCE and can never authorize READY.
+    if blockers:
+        security_state = "FAIL"
+    elif proof_present and not proof_valid:
+        security_state = "INVALID_EVIDENCE"
+    elif proof_present and proof_valid and proof_trusted:
+        security_state = "PASS"
+    elif exception and profile in OPTIONAL_SECURITY_PROFILES:
+        security_state = "BYPASSED"
+    elif proof_present and proof_valid and not proof_trusted:
+        security_state = "INVALID_EVIDENCE"
+    elif legacy_executed:
+        security_state = "INVALID_EVIDENCE"
+    else:
+        security_state = "MISSING_EVIDENCE"
+    executed = security_state == "PASS"
     limitations = []
-    if profile in OPTIONAL_SECURITY_PROFILES and not executed and exception:
+    if security_state == "BYPASSED":
         limitations.append(
             f"profile {profile!r} marks Security optional; READY certified "
             f"under documented exception: {exception}")
+    if proof_present and not proof_valid:
+        limitations.append(f"invalid security proof supplied: {proof_reasons}")
 
     reasons = []
     if blockers:
@@ -277,18 +304,28 @@ def compute_verdict(findings, proposed=None, profile=None,
                            for f in findings)
             verdict = "READY WITH WARNINGS" if has_high else "READY TO SHIP"
         if verdict in ("READY TO SHIP", "READY WITH WARNINGS"):
-            if not executed and not exception:
-                raise VerdictInputError(
-                    "missing Security Gate attestation: a READY verdict "
-                    "requires evidence the Security Gate executed")
-            if not executed and exception and profile not in OPTIONAL_SECURITY_PROFILES:
+            if security_state == "PASS":
+                pass  # trusted proof verified by security_proof component
+            elif security_state == "BYPASSED":
+                pass  # authorized exception (profile already gated above)
+            elif exception and profile not in OPTIONAL_SECURITY_PROFILES:
                 raise VerdictInputError(
                     "security_exception is only honored for profiles that mark "
                     f"Security optional; {profile!r} does not")
-            if executed and sec_result == "fail" and verdict != "NOT READY":
+            elif security_state == "INVALID_EVIDENCE":
+                if proof_present and proof_valid:
+                    detail = ("untrusted security proof: Class 0 diagnostic "
+                              "evidence cannot authorize READY")
+                elif proof_present:
+                    detail = proof_reasons or "invalid security proof"
+                else:
+                    detail = "caller attestation is not trusted security proof"
+                raise VerdictInputError(f"INVALID_EVIDENCE: {detail}")
+            else:
                 raise VerdictInputError(
-                    "contradictory attestation: Security Gate result is 'fail' "
-                    "but the proposed verdict is READY")
+                    "missing trusted security proof: a READY verdict requires "
+                    "verified Security execution (protected proof) or an "
+                    "authorized security_exception for an optional-Security profile")
         reasons.append("no confirmed Critical security blocker present")
     if candidates:
         reasons.append(
@@ -307,6 +344,10 @@ def compute_verdict(findings, proposed=None, profile=None,
         "profile": profile,
         "profile_in_catalog": profile in PROFILES if profile else None,
         "security_gate_attested": executed,
+        "security_state": security_state,
+        "trust_class": (security_proof_result or {}).get("trust_class"),
+        "security_proof_manifest_digest": (security_proof_result or {}).get("manifest_digest"),
+        "security_proof_run_id": (security_proof_result or {}).get("run_id"),
         "security_exception": exception if not executed else None,
         "critical_security_blockers": blockers,
         "unconfirmed_critical_candidates": candidates,
@@ -330,6 +371,12 @@ def _finding(fid, severity, status="Confirmed", category="Security",
 
 
 ATTEST = {"gates": [{"name": "security", "result": "pass", "evidence": "run-1"}]}
+# Trusted-proof stub for decision-logic tests (proof generation/verification
+# itself is covered by test_security_proof.py; this stub only stands in for a
+# security_proof.verify_bundle/run_scan result at the verdict boundary).
+PROOF_PASS = {"valid": True, "trusted": True, "trust_class": "protected",
+              "reasons": [], "run_id": "test-run",
+              "manifest_digest": "0" * 64}
 
 
 def _must_raise(fn, label):
@@ -345,16 +392,16 @@ def self_test():
 
     for profile in list(PROFILES) + [None]:
         r = compute_verdict([sec], proposed="READY TO SHIP", profile=profile,
-                            gate_attestation=ATTEST)
+                            security_proof_result=PROOF_PASS)
         assert r["verdict"] == "NOT READY" and r["exit_code"] == 2, (profile, r)
     # Unknown profiles fail closed (never silently replaced with Default);
     # case-insensitive spellings canonicalize to the catalog form.
     for bad_profile in ("custom-mvp", "does-not-exist", "mvp", 42):
         _must_raise(lambda p=bad_profile: compute_verdict(
-            [sec], proposed="READY TO SHIP", profile=p, gate_attestation=ATTEST),
+            [sec], proposed="READY TO SHIP", profile=p, security_proof_result=PROOF_PASS),
             f"unknown profile {bad_profile!r}")
     r = compute_verdict([], proposed="READY TO SHIP", profile="api",
-                        gate_attestation=ATTEST)
+                        security_proof_result=PROOF_PASS)
     assert r["profile"] == "API" and r["profile_in_catalog"] is True, r
 
     r = compute_verdict([sec], severity_overrides={"FC-SEC-001": "Low"})
@@ -364,7 +411,7 @@ def self_test():
 
     # Preserved originals expose an upstream downgrade.
     downgraded = _finding("FC-SEC-001", "Low", original_severity="Critical")
-    r = compute_verdict([downgraded], proposed="READY TO SHIP", gate_attestation=ATTEST)
+    r = compute_verdict([downgraded], proposed="READY TO SHIP", security_proof_result=PROOF_PASS)
     assert r["verdict"] == "NOT READY" and any("original_severity" in b
                                                for b in r["bypass_attempts_ignored"]), r
 
@@ -375,29 +422,29 @@ def self_test():
             (_finding("FC-PERF-001", "Critical", category="Performance"), "SEC classification + Performance category"),
             (_finding("FC-PERF-001", "Critical", category="Performance",
                       classification="Confirmed Defect", gate="Security"), "Security gate + contradictory labels")):
-        _must_raise(lambda b=bad: compute_verdict([b], gate_attestation=ATTEST), label)
+        _must_raise(lambda b=bad: compute_verdict([b], security_proof_result=PROOF_PASS), label)
     bare = _finding("FC-SEC-001", "Critical")
     del bare["category"], bare["classification"]
-    _must_raise(lambda: compute_verdict([bare], gate_attestation=ATTEST), "missing metadata")
+    _must_raise(lambda: compute_verdict([bare], security_proof_result=PROOF_PASS), "missing metadata")
 
     # Unconfirmed candidates neither block nor become confirmed.
     for status in ("Needs Verification", "Not Verified"):
         r = compute_verdict([_finding("FC-SEC-009", "Critical", status=status)],
-                            proposed="READY WITH WARNINGS", gate_attestation=ATTEST)
+                            proposed="READY WITH WARNINGS", security_proof_result=PROOF_PASS)
         assert (r["verdict"], r["exit_code"]) == ("READY WITH WARNINGS", 1), r
 
     # Non-security Critical is not this rule's blocker.
     perf = _finding("FC-PERF-001", "Critical", category="Performance",
                     classification="Confirmed Defect")
-    r = compute_verdict([perf], proposed="READY WITH WARNINGS", gate_attestation=ATTEST)
+    r = compute_verdict([perf], proposed="READY WITH WARNINGS", security_proof_result=PROOF_PASS)
     assert r["verdict"] == "READY WITH WARNINGS" and r["non_security_critical"], r
 
     # Schema validation: duplicates, bad values, empty/malformed records.
-    _must_raise(lambda: compute_verdict([sec, dict(sec)], gate_attestation=ATTEST), "duplicate ids")
+    _must_raise(lambda: compute_verdict([sec, dict(sec)], security_proof_result=PROOF_PASS), "duplicate ids")
     _must_raise(lambda: compute_verdict([_finding("FC-SEC-001", "critical")],
-                                        gate_attestation=ATTEST), "lowercase severity")
-    _must_raise(lambda: compute_verdict([{}], gate_attestation=ATTEST), "empty finding")
-    _must_raise(lambda: compute_verdict("nope", gate_attestation=ATTEST), "non-list input")
+                                        security_proof_result=PROOF_PASS), "lowercase severity")
+    _must_raise(lambda: compute_verdict([{}], security_proof_result=PROOF_PASS), "empty finding")
+    _must_raise(lambda: compute_verdict("nope", security_proof_result=PROOF_PASS), "non-list input")
 
     # Attestation: missing/skipped/contradictory prevent READY; optional-profile exception.
     _must_raise(lambda: compute_verdict([], proposed="READY TO SHIP"), "no attestation")
@@ -419,8 +466,8 @@ def self_test():
                 "exception on mandatory-security profile")
 
     # Sane defaults with valid attestation.
-    assert compute_verdict([], proposed="READY TO SHIP", gate_attestation=ATTEST)["exit_code"] == 0
-    assert compute_verdict([], proposed="NOT READY", gate_attestation=ATTEST)["exit_code"] == 2
+    assert compute_verdict([], proposed="READY TO SHIP", security_proof_result=PROOF_PASS)["exit_code"] == 0
+    assert compute_verdict([], proposed="NOT READY", security_proof_result=PROOF_PASS)["exit_code"] == 2
     print("verdict self-test OK (validation, integrity, attestation, overrides, exit codes)")
 
 
@@ -432,7 +479,9 @@ def main(argv):
     if not args:
         print("usage: verdict.py findings.json [--proposed VERDICT] [--profile NAME] "
               "[--gate-attestation FILE] [--severity-overrides FILE] "
-              "[--classification-overrides FILE] [--self-test]", file=sys.stderr)
+              "[--classification-overrides FILE] [--target REPO] "
+              "[--security-proof FILE] [--security-exception TEXT] "
+              "[--security-out-dir DIR] [--protected-root DIR] [--self-test]", file=sys.stderr)
         return 3
     try:
         with open(args[0], encoding="utf-8") as fh:
@@ -447,13 +496,33 @@ def main(argv):
             with open(argv[argv.index(flag) + 1], encoding="utf-8") as fh:
                 return json.load(fh)
 
+        def opt(flag):
+            return argv[argv.index(flag) + 1] if flag in argv else None
+
+        # Trusted Security invocation (P21): a supplied proof is verified;
+        # otherwise --target invokes the scanner through security_proof.
+        # Caller attestations alone never authorize READY (see compute_verdict).
+        proof_result = None
+        if "--security-proof" in argv:
+            import security_proof as _sp
+            proof_result = _sp.verify_bundle(
+                opt("--security-proof"), target=opt("--target"),
+                require_trusted=False)
+        elif "--target" in argv and "--security-exception" not in argv:
+            import security_proof as _sp
+            proof_result = _sp.run_scan(
+                opt("--target"),
+                opt("--security-out-dir") or tempfile.mkdtemp(prefix="finalcode_security_"),
+                protected_root=opt("--protected-root"))
         result = compute_verdict(
             findings,
-            proposed=argv[argv.index("--proposed") + 1] if "--proposed" in argv else None,
-            profile=argv[argv.index("--profile") + 1] if "--profile" in argv else None,
+            proposed=opt("--proposed"),
+            profile=opt("--profile"),
             severity_overrides=load_json("--severity-overrides"),
             classification_overrides=load_json("--classification-overrides"),
             gate_attestation=load_json("--gate-attestation"),
+            security_proof_result=proof_result,
+            security_exception=opt("--security-exception"),
         )
     except VerdictInputError as exc:
         print(json.dumps({"ok": False, "verdict": None, "exit_code": 3,

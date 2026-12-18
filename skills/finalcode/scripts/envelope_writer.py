@@ -338,8 +338,9 @@ def self_test():
         out = tmp / "out"
         att = tmp / "attestation.json"
         att.write_text(json.dumps(
-            {"gates": [{"name": "security", "result": "pass",
-                        "evidence": "run-1"}]}), encoding="utf-8")
+            {"gates_executed": ["architecture"],
+             "security_exception": "self-test fixture: bypass path (P21)"}),
+            encoding="utf-8")
         findings = tmp / "findings.json"
         findings.write_text("[]", encoding="utf-8")
         verdict_py = Path(__file__).resolve().parent / "verdict.py"
@@ -350,15 +351,16 @@ def self_test():
                 capture_output=True)
             return proc.returncode, proc.stdout
 
-        # completed (domain READY): lifecycle completed, verdict untouched.
+        # completed (domain READY via authorized BYPASSED branch, P21):
+        # lifecycle completed, verdict untouched.
         rc, raw = run_verdict(findings, "--proposed", "READY TO SHIP",
-                              "--profile", "api",
+                              "--profile", "library",
                               "--gate-attestation", str(att))
         vfile = tmp / "verdict-ready.json"
         vfile.write_bytes(raw)
         before = vfile.read_bytes()
         side = write_sidecar(verdict_path=vfile, exit_code=rc, mode="certify",
-                             target=repo_dir, profile="api",
+                             target=repo_dir, profile="library",
                              findings_path=findings, out_dir=out)
         env = json.loads(side.read_text(encoding="utf-8"))
         assert vfile.read_bytes() == before, "verdict bytes must be untouched"
@@ -366,7 +368,7 @@ def self_test():
         assert env["execution"]["exit_code"] == {"value": 0, "kind": "process"}
         assert env["outcome_ref"]["sha256"] == _sha256(before)
         assert env["outcome_ref"]["uri"] == str(vfile.resolve())
-        assert env["policy_ref"] == "API", env["policy_ref"]
+        assert env["policy_ref"] == "Library", env["policy_ref"]
         assert env["inputs"][0]["validation"] == "valid"
         assert env["capability"] == "finalcode"
         assert env["target"]["state"]["commit"] is None  # tmp is not a repo

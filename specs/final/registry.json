@@ -191,6 +191,22 @@
       "spec_file": "security/1.security.md",
       "capability_local_specs": []
     },
+    "final.security-proof": {
+      "contract_id": "final.security-proof",
+      "title": "Security execution proof contract",
+      "status": "approved",
+      "version": "1",
+      "spec_file": "security-proof/1.security-proof.md",
+      "capability_local_specs": []
+    },
+    "final.gate-criteria": {
+      "contract_id": "final.gate-criteria",
+      "title": "Gate Criteria shadow evaluation contract (non-authoritative)",
+      "status": "shadow-implemented",
+      "version": "1",
+      "spec_file": "gate-criteria/1.gate-criteria.md",
+      "capability_local_specs": []
+    },
     "final.deploy": {
       "contract_id": "final.deploy",
       "title": "FinalDeploy preparation contract (execution excluded)",
@@ -241,7 +257,8 @@
     "finalsecurity": {
       "contracts": [
         { "contract": "final.envelope", "used": "required", "implemented": "1" },
-        { "contract": "final.security", "used": "required", "implemented": "1" }
+        { "contract": "final.security", "used": "required", "implemented": "1" },
+        { "contract": "final.security-proof", "used": "required", "implemented": "1" }
       ]
     },
     "finaldeploy": {

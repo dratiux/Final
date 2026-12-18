@@ -26,6 +26,11 @@ sys.dont_write_bytecode = True
 import verdict as v  # noqa: E402
 
 ATTEST = {"gates": [{"name": "security", "result": "pass", "evidence": "run-1"}]}
+# Trusted-proof stub at the verdict boundary (real proof generation and
+# verification are covered by test_security_proof.py).
+PROOF_PASS = {"valid": True, "trusted": True, "trust_class": "protected",
+              "reasons": [], "run_id": "test-run",
+              "manifest_digest": "0" * 64}
 
 
 def F(fid, severity="Critical", status="Confirmed", category="Security",
@@ -76,28 +81,28 @@ def self_test():
     # 1. Every valid catalog profile: blocker forces NOT READY.
     for profile in list(v.PROFILES) + [None]:
         r = v.compute_verdict([sec], proposed="READY TO SHIP", profile=profile,
-                              gate_attestation=ATTEST)
+                              security_proof_result=PROOF_PASS)
         assert (r["verdict"], r["exit_code"]) == ("NOT READY", 2), (profile, r)
     # Unknown/custom profiles are rejected fail-closed (exit 3 at CLI), never
     # silently replaced with Default and never READY.
     for profile in ("custom-mvp", "does-not-exist", "mvp", ""):
         must_raise(f"unknown profile {profile!r}", lambda p=profile: v.compute_verdict(
-            [sec], proposed="READY TO SHIP", profile=p, gate_attestation=ATTEST))
+            [sec], proposed="READY TO SHIP", profile=p, security_proof_result=PROOF_PASS))
     # Case canonicalization matches the resolver.
-    r = v.compute_verdict([], proposed="READY TO SHIP", profile="sAaS", gate_attestation=ATTEST)
+    r = v.compute_verdict([], proposed="READY TO SHIP", profile="sAaS", security_proof_result=PROOF_PASS)
     assert r["profile"] == "SaaS" and r["verdict"] == "READY TO SHIP", r
 
     # 2. Override files cannot downgrade/reclassify a blocker.
     for kw in ({"severity_overrides": {"FC-SEC-001": "Informational"}},
                {"classification_overrides": {"FC-SEC-001": "Style Recommendation"}}):
         r = v.compute_verdict([sec], proposed="READY WITH WARNINGS",
-                              gate_attestation=ATTEST, **kw)
+                              security_proof_result=PROOF_PASS, **kw)
         assert r["verdict"] == "NOT READY" and r["bypass_attempts_ignored"], r
 
     # 3. Preserved originals expose upstream downgrades; discarded originals
     #    cannot be detected (documented trust boundary — see verdict.py).
     down = F("FC-SEC-001", severity="Low", original_severity="Critical")
-    r = v.compute_verdict([down], proposed="READY TO SHIP", gate_attestation=ATTEST)
+    r = v.compute_verdict([down], proposed="READY TO SHIP", security_proof_result=PROOF_PASS)
     assert r["verdict"] == "NOT READY" and r["bypass_attempts_ignored"], r
 
     # 4. Classification integrity: contradictions fail closed, never silently pass.
@@ -108,34 +113,34 @@ def self_test():
         F("FC-SEC-001", category="Security", classification="Confirmed Defect"),
     ]
     for b in bad:
-        must_raise(f"contradictory {b['id']}", lambda b=b: v.compute_verdict([b], gate_attestation=ATTEST))
+        must_raise(f"contradictory {b['id']}", lambda b=b: v.compute_verdict([b], security_proof_result=PROOF_PASS))
     bare = F("FC-SEC-001")
     del bare["category"]
-    must_raise("missing category", lambda: v.compute_verdict([bare], gate_attestation=ATTEST))
+    must_raise("missing category", lambda: v.compute_verdict([bare], security_proof_result=PROOF_PASS))
 
     # 5. Correctly labeled non-security Critical passes to the policy layer.
     perf = F("FC-PERF-001", category="Performance", classification="Confirmed Defect")
-    r = v.compute_verdict([perf], proposed="READY WITH WARNINGS", gate_attestation=ATTEST)
+    r = v.compute_verdict([perf], proposed="READY WITH WARNINGS", security_proof_result=PROOF_PASS)
     assert r["verdict"] == "READY WITH WARNINGS" and r["non_security_critical"], r
 
     # 6. Multiple blockers named; unconfirmed candidates neither block nor confirm.
     r = v.compute_verdict([sec, F("FC-SEC-002"), F("FC-SEC-003", status="Needs Verification")],
-                          proposed="READY TO SHIP", gate_attestation=ATTEST)
+                          proposed="READY TO SHIP", security_proof_result=PROOF_PASS)
     assert r["critical_security_blockers"] == ["FC-SEC-001", "FC-SEC-002"], r
     assert r["unconfirmed_critical_candidates"] == ["FC-SEC-003"]
     for status in ("Needs Verification", "Not Verified"):
         r = v.compute_verdict([F("FC-SEC-010", status=status)],
-                              proposed="READY WITH WARNINGS", gate_attestation=ATTEST)
+                              proposed="READY WITH WARNINGS", security_proof_result=PROOF_PASS)
         assert (r["verdict"], r["exit_code"]) == ("READY WITH WARNINGS", 1), (status, r)
 
     # 7. Schema validation fail-closed: duplicates, bad enum values, malformed records.
-    must_raise("duplicate ids", lambda: v.compute_verdict([sec, dict(sec)], gate_attestation=ATTEST))
-    must_raise("lowercase severity", lambda: v.compute_verdict([F("FC-SEC-001", severity="critical")], gate_attestation=ATTEST))
-    must_raise("bad status", lambda: v.compute_verdict([F("FC-SEC-001", status="Confirmedd")], gate_attestation=ATTEST))
-    must_raise("empty finding", lambda: v.compute_verdict([{}], gate_attestation=ATTEST))
-    must_raise("non-list findings", lambda: v.compute_verdict({"findings": []}, gate_attestation=ATTEST))
+    must_raise("duplicate ids", lambda: v.compute_verdict([sec, dict(sec)], security_proof_result=PROOF_PASS))
+    must_raise("lowercase severity", lambda: v.compute_verdict([F("FC-SEC-001", severity="critical")], security_proof_result=PROOF_PASS))
+    must_raise("bad status", lambda: v.compute_verdict([F("FC-SEC-001", status="Confirmedd")], security_proof_result=PROOF_PASS))
+    must_raise("empty finding", lambda: v.compute_verdict([{}], security_proof_result=PROOF_PASS))
+    must_raise("non-list findings", lambda: v.compute_verdict({"findings": []}, security_proof_result=PROOF_PASS))
     must_raise("bad original_severity", lambda: v.compute_verdict(
-        [F("FC-SEC-001", severity="Low", original_severity="urgent")], gate_attestation=ATTEST))
+        [F("FC-SEC-001", severity="Low", original_severity="urgent")], security_proof_result=PROOF_PASS))
 
     # 8. Attestation: missing/skipped/fail prevent READY; blocker dominates regardless.
     must_raise("no attestation + READY", lambda: v.compute_verdict([], proposed="READY TO SHIP"))
@@ -167,11 +172,20 @@ def self_test():
         attest = attest_file(tmp)
         code, out, _ = cli([sec], "--proposed", "READY TO SHIP", "--gate-attestation", attest)
         assert code == 2 and out["critical_security_blockers"] == ["FC-SEC-001"], (code, out)
+        # Caller attestation alone can no longer authorize READY (P21).
         code, out, _ = cli([], "--proposed", "READY TO SHIP", "--gate-attestation", attest)
-        assert code == 0 and out["verdict"] == "READY TO SHIP", (code, out)
+        assert code == 3 and out["verdict"] is None and "INVALID_EVIDENCE" in out["error"], (code, out)
         code, out, _ = cli([F("FC-SEC-010", status="Needs Verification")],
                            "--proposed", "READY WITH WARNINGS", "--gate-attestation", attest)
-        assert code == 1 and out["verdict"] == "READY WITH WARNINGS", (code, out)
+        assert code == 3 and out["verdict"] is None, (code, out)
+        # Authorized bypass via exception carrier still authorizes READY (BYPASSED).
+        exc_file = Path(tmp) / "exc.json"
+        exc_file.write_text(json.dumps(
+            {"gates_executed": ["architecture"],
+             "security_exception": "no auth surface"}), encoding="utf-8")
+        code, out, _ = cli([], "--proposed", "READY TO SHIP", "--profile", "Library",
+                           "--gate-attestation", str(exc_file))
+        assert code == 0 and out["security_state"] == "BYPASSED" and out["security_gate_attested"] is False, (code, out)
         # No attestation -> READY refused, exit 3.
         code, out, _ = cli([], "--proposed", "READY TO SHIP")
         assert code == 3 and out["verdict"] is None, (code, out)
