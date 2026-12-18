@@ -6,6 +6,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). This pr
 
 ## [Unreleased]
 
+### Fixed
+
+- **OpenCode plugin setup entrypoint** (P31 defect): on v2.5.1 the TUI invokes `setup(app)`, not the exported `server` factory. The plugin now registers the `final` agent and the `/final` + `/finalcode` commands through the host's additive `agent.transform`/`command.transform` registries, preserving existing definitions and remaining idempotent and fail-safe. Proposed for a follow-up patch release; the published `v6.2.1` tag is unchanged.
+
 ## [6.2.1] - 2026-12-18
 
 Locally prepared patch (commits `3685363`, `653ef60`; local tag `v6.2.1` prepared; GitHub publication pending owner push). Backward-compatible: the discovery contract `final.discovery-spec/1` v1 is additive (the `approval` object gains an optional `baseline` digest binding; existing approved specs without the field remain valid; post-approval edits of existing decisions now fail closed per the documented contract). No capability version changes (FinalCode remains 5.5.0; plugin 0.2.0); no verdict/security/TCB changes.

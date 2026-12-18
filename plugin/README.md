@@ -30,10 +30,11 @@ evidence is never elevated by this plugin.
 |---|---|---|
 | Binary | `opencode v2.5.1` at `/usr/bin/opencode` → `/usr/lib/opencode/opencode` | Older notes cited v2.4.5; that version is superseded locally |
 | V2 `Plugin.define` / transforms | **Absent**: zero `Plugin.define` and zero `chat.message` occurrences in the installed binary | Not used. Older-runtime claims must not be assumed |
-| Server plugin shape | Live: installed global `herdr.opencode` uses `export default { id, server, setup }`; scratch-config logs show `loading plugin … entrypoint=file://…` for project `.opencode/plugins/final.js` | This plugin uses exactly that shape with a single `config` hook |
-| Factory/config-hook invocation | **Not live-triggerable in the P25 sandbox**: `run` dies on the free-usage limit before session execution; `serve`/`debug` import the module but do not instantiate the factory; `mini` under a pseudo-TTY also did not invoke it. Semantics are unit-tested (`node --test final.test.mjs`, 7/7) | Treat live factory invocation in interactive TUI sessions as unverified on 2.5.1 until re-probed there |
-| Agent discovery | **Live-verified**: `final` listed by `opencode debug agents` in-repo (background service) and in a clean-copy standalone scratch project. Project convention is `.opencode/agent/` (singular) on 2.5.1; no migration to `.opencode/agents/` is warranted (global config separately uses `~/.config/opencode/agents/`) | Agent content/identity preserved; plugin adds the agent only when missing |
-| Commands | Repo-local `.opencode/commands/final.md` + `finalcode.md` are the verified path. Plugin registers `/final` + `/finalcode` through the config hook only when absent (unit-tested) | No duplicate registration when repo-local files exist |
+| Plugin entrypoint | **Live-verified (P31)**: the v2.5.1 TUI imports the module (`loading plugin … entrypoint=file://…`) and invokes `setup(app)`. The `server` factory is **not** invoked in TUI or `debug` paths. `setup(app)` exposes `agent.transform` (registry with `get`/`update`) and `command.transform` (registry with `add`) | `server` remains exported for hosts that instantiate it and for unit tests |
+| Agent registration | **Live-verified (P31)**: with no repo-local `final` definition, the plugin registers `final` through `agent.update`; it appears in the TUI agent picker as `Final`. An existing `final` agent is never replaced (repo-local definition wins in the collision project) | Additive only; prompt/description/mode come from the plugin definition when missing |
+| Command registration | **Live-verified (P31)**: `/final` and `/finalcode` appear exactly once in the TUI slash filter when repo-local command files are absent. With repo-local files present, their definitions remain effective (collision project) | `/finalcode` keeps its internal-stage description; user/repo-local definitions take precedence |
+| Server `config` hook | Not invoked by the v2.5.1 TUI (the factory never runs). Semantics remain unit-tested with mock configs (`node --test final.test.mjs`) | Retained for hosts that do instantiate the server factory |
+| Agent discovery | **Live-verified**: `final` listed by `opencode debug agents` in-repo and in scratch projects. Project convention is `.opencode/agent/` (singular) on 2.5.1; no migration to `.opencode/agents/` is warranted (global config separately uses `~/.config/opencode/agents/`) | Agent content/identity preserved |
 | Skills API | Presence-based discovery (`skills/<name>/SKILL.md`), unchanged | No plugin dependency |
 | Node | >= 18 (ESM); verified on Node v26.13.1 | `node --check` + `node --test` pass |
 
@@ -52,27 +53,39 @@ scratch validation.
   `plugin/final.js`; upgrade = reinstall same-or-newer semver; plugin absence
   is safe at any time (uninstall never affects Skills or repo-local
   registration).
-- Permissions: the only hook is `config` registration; it fails safe (no-op
-  on malformed config) and can never grant execution authority.
+- Permissions: registration only (setup transforms on v2.5.1; `config` hook
+  on hosts that instantiate the server factory); it fails safe (no-op on a
+  malformed or foreign host API) and can never grant execution authority.
 
-## Verification performed (P25)
+## Verification performed (P25, P31)
 
 1. `node --check plugin/final.js` — pass.
-2. `node --test plugin/final.test.mjs` — 7/7 pass (mock configs: registration,
-   collision preservation, idempotence, malformed-config no-op, thin surface).
-3. Live import: scratch standalone `run` logs `loading plugin` for
+2. `node --test plugin/final.test.mjs` — pass (mock configs and mock host
+   registries: registration, collision preservation, idempotence,
+   malformed-config/host no-op, thin surface).
+3. Live import: scratch standalone TUI logs `loading plugin` for
    `.opencode/plugins/final.js` on v2.5.1.
-4. Live discovery: clean-copy standalone `debug agents` lists `final` from
+4. Live setup invocation (P31): the TUI calls `setup(app)`; a scratch copy
+   recorded the call while the `server` factory stayed uncalled.
+5. Live registration (P31): in an isolated scratch project with no repo-local
+   Final files, `/final` and `/finalcode` appear exactly once in the TUI slash
+   filter and `Final` appears in the agent picker.
+6. Live collision (P31): in a scratch project with repo-local Final files,
+   their agent prompt and command descriptions remain effective.
+7. Live discovery: clean-copy standalone `debug agents` lists `final` from
    `.opencode/agent/final.md`; in-repo `debug agents` lists `final`.
-5. Plugin-absent path unchanged: repo-local agent/commands and all Skills
+8. Plugin-absent path unchanged: repo-local agent/commands and all Skills
    work without the plugin (full regression green with plugin uninstalled
    globally — it was never installed).
 
 ## Known limitations
 
-- Server factory / config-hook invocation not live-verified on v2.5.1 in
-  this environment (see table); re-probe in an interactive TUI session with
-  an available model/provider before claiming live registration.
+- The v2.5.1 host never invokes the `server` factory, so that path cannot be
+  live-verified here; `setup(app)` is the verified entrypoint. The `config`
+  hook remains covered by unit tests only.
+- A completed model turn could not be exercised in the isolated scratch
+  environment (free-usage limit); registration evidence comes from TUI
+  boot/render hooks, not from a model response.
 - Verified only on OpenCode v2.5.1 / Linux / Node 26 locally. No universal
   compatibility is claimed for other versions or platforms.
 - npm publication remains an owner operation; `opencode plugin add` accepts
