@@ -103,6 +103,22 @@ The Health Score is a composite score from 0 to 100 measuring overall repository
 
 **Note:** Weights may be overridden by project profile. The actual weights used this run are shown in the report.
 
+### Input shapes and category normalization (P24)
+
+`scripts/health_score.py` accepts a bare findings list or a wrapped
+`{"findings": [...]}` object (equivalent results); any other top-level
+shape is rejected with exit 2, never reinterpreted as empty findings.
+Malformed finding entries never crash the calculator: non-objects and
+unknown severities are skipped with warnings. Category matching is
+case-insensitive for canonical names (`security`/`SECURITY` == `Security`;
+canonical names always win over aliases), then documented aliases only
+(`sec`, `a11y`, `docs`, `tests`, `perf`, `arch`, `typesafety`/`type-safety`,
+`github`, `deadcode`, `code quality`/`error handling`/`dependencies`/`deps`
+→ Maintainability). Unmapped, missing, or non-string categories count
+under Maintainability with a warning preserving the original source value
+(also recorded per deduction as `source_category`); weights, deductions,
+and grade thresholds are unchanged by normalization.
+
 ## Calculation
 
 ### Step 1: Calculate Category Scores
