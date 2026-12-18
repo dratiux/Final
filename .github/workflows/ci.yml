@@ -51,6 +51,9 @@ jobs:
       - name: Public identity scan
         run: python3 scripts/check-public-identity.py
 
+      - name: Single-brand identity check
+        run: python3 scripts/check-branding.py
+
       - name: Documentation link check
         run: python3 scripts/check-doc-links.py
 
