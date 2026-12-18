@@ -17,6 +17,13 @@ Statuses: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `IMPLEMENTED` · `VERIF
 | P43 | Final v7.0.0 release preparation | IMPLEMENTED (release blocked: owner-only items) | P42 | `P43-REPORT.md` |
 | P44 | Release governance closure | VERIFIED (owner approval pending) | P43 | `P44-REPORT.md` |
 | P45 | Final release integrity and approval readiness audit | VERIFIED (`READY_FOR_OWNER_APPROVAL`) | P44 | `P45-REPORT.md` |
+| P46 | Approval binding and subject consistency | VERIFIED | P45 | `P46-REPORT.md` |
+| P47 | Owner approval execution | COMPLETE (4 approvals recorded) | P46 | `P47-REPORT.md` |
+| P48 | Full Delivery gate closure | APPROVED | P47 | `P48-REPORT.md` |
+| P49 | TCB and host validation | COMPLETE TO ENVIRONMENT LIMIT | P48 | `P49-REPORT.md` |
+| P50 | Public product and repository audit | PASS (metadata owner action) | P49 | `P50-REPORT.md` |
+| P51 | Full regression and candidate validation | PASS | P50 | `P51-REPORT.md` |
+| P52 | Release readiness and publication preparation | COMPLETE (publication authorization pending) | P51 | `P52-REPORT.md` |
 
 ## Release blockers
 
@@ -25,7 +32,7 @@ Statuses: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `IMPLEMENTED` · `VERIF
 - Nine-command TUI listing and non-OpenCode host live checks (owner environment).
 - GitHub repository description/topics (owner-applied).
 
-Classification of the P44 report: `IMPLEMENTATION_COMPLETE_RELEASE_READY_FOR_OWNER_APPROVAL`. No tag, push, or release was performed.
+Classification: `IMPLEMENTATION_COMPLETE_RELEASE_READY_FOR_PUBLICATION`. Delivery decision `APPROVED` for release subject `sha256:e69464e7…`; publication authorization pending. No tag, push, or release was performed.
 
 ## Git baseline for this implementation
 

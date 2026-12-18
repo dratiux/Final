@@ -208,3 +208,17 @@ The P44 release-governance closure addressed the open items from this report:
 - No tag, push or publication occurred; `v6.2.1` is unchanged.
 
 Final classification: **`READY_FOR_OWNER_APPROVAL`** (P45 integrity classification; the release remains unauthorized until the owner approvals exist).
+
+---
+
+# P52 Addendum (2026-12-18) — release approved by the canonical gate
+
+- Owner approvals recorded at the owner's explicit direction through the implemented `final.approval/1` mechanism: A1 `final.verification`; A1, A2, A7 `final.delivery`.
+- Canonical Delivery gate: **passed**; decision **`APPROVED`** for release subject `sha256:e69464e750737ad575c657e52a3dcf40c7296aa3a8e6372f468f227d80688df1`.
+- Release commit / tag target: `9cfcd8143585d8c0c8e4e7ff40c7138f399b59cb`.
+- TCB privileged reinstall remains an optional administrator action; the live protected installation is verified against current sources.
+- Host claims remain limited to evidence (OpenCode agent discovery live; commands structural; other hosts structural).
+- Public documentation, identity and version carriers are consistent; GitHub description/topics remain an owner action.
+- **No tag, push or publication occurred.**
+
+Final classification for the project: **`IMPLEMENTATION_COMPLETE_RELEASE_READY_FOR_PUBLICATION`** (see `FINAL-V7.0.0-COMPLETION-REPORT.md`).
