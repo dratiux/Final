@@ -1,0 +1,29 @@
+# Final v7.0.0 Implementation Progress
+
+Statuses: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `IMPLEMENTED` · `VERIFIED` · `ACCEPTED` · `DEFERRED`
+
+| Package | Title | Status | Depends on | Report |
+|---|---|---|---|---|
+| P33 | Baseline, decision closure, P31 integration | VERIFIED | P32 package | `P33-REPORT.md` |
+| P34 | Canonical product foundation | VERIFIED | P33 | `P34-REPORT.md` |
+| P35 | Unified Project State | IN_PROGRESS | P34 | `P35-REPORT.md` |
+| P36 | Governance and approval engine | NOT_STARTED | P35 | — |
+| P37 | Eight official stages | NOT_STARTED | P34, P35, P36 | — |
+| P38 | Final workflow orchestrator | NOT_STARTED | P37 | — |
+| P39 | Plugin and host adapters | NOT_STARTED | P38 | — |
+| P40 | Capability migration and retirement | NOT_STARTED | P39 | — |
+| P41 | Public identity and GitHub documentation reset | NOT_STARTED | P40 | — |
+| P42 | Complete validation and regression | NOT_STARTED | P41 | — |
+| P43 | Final v7.0.0 release preparation | NOT_STARTED | P42 | — |
+
+## Git baseline for this implementation
+
+- Branch `main`, starting commit `2d234ac…` (tag `v6.2.1`) + P32 docs commit `d918dac` + P31 merge `5b06ec1`.
+- Published tag `v6.2.1` remains at `2d234ac…` and must never move.
+- `origin/main` is at `2d234ac…`; local `main` is ahead by implementation commits. Nothing is pushed during this work.
+
+## Rules in force
+
+- No force-push, no history rewrite, no tag moves, no release publication without owner approval.
+- No sudo; no secret exposure.
+- A package is `VERIFIED` only with actual test evidence; `ACCEPTED` only with required approval.

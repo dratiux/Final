@@ -196,7 +196,7 @@ In addition to the Markdown Certification Report, FinalCode generates:
 - `report.json` — every finding with `id`, `severity`, `category`, `confidence`, `gate`, `status`, `files`, `recommendation`, plus metadata, policy, health score, and certification.
 - `report.sarif` — SARIF 2.1.0 compatible with GitHub Code Scanning. Each finding maps to a `result` with `ruleId` = FinalCode ID, `level` derived from severity (critical/high → `error`, medium → `warning`, low/informational → `note`), and `locations` from `files`.
 
-All three machine-readable artifacts are written to the canonical **external output root** alongside the Markdown report (same timestamp prefix), resolved from `outputDir` / `FINALCODE_OUTPUT_DIR` / platform default as defined in `references/artifact-policy.md`. A config file inside the audited repository does not authorize writing into it: in Inspect/Certify a contained `outputDir` is rejected before any write. If JSON/SARIF generation fails, the Markdown report remains authoritative and the failure is recorded in the Reliability Statement.
+All three machine-readable artifacts are written to the canonical **external output root** alongside the Markdown report (same timestamp prefix), resolved from `outputDir` / `FINAL_OUTPUT_DIR` (legacy `FINALCODE_OUTPUT_DIR` fallback) / platform default as defined in `references/artifact-policy.md`. A config file inside the audited repository does not authorize writing into it: in Inspect/Certify a contained `outputDir` is rejected before any write. If JSON/SARIF generation fails, the Markdown report remains authoritative and the failure is recorded in the Reliability Statement.
 
 ---
 

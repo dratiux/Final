@@ -37,7 +37,11 @@ from pathlib import Path
 
 READ_ONLY_MODES = frozenset({"inspect", "certify"})
 WRITE_MODES = frozenset({"repair", "refactor"})
-ENV_OUTPUT_DIR = "FINALCODE_OUTPUT_DIR"
+# v7 canonical runtime namespace. The legacy variable is read only as a
+# one-major compatibility fallback so existing environments do not silently
+# write to a different root; the canonical variable always wins.
+ENV_OUTPUT_DIR = "FINAL_OUTPUT_DIR"
+LEGACY_ENV_OUTPUT_DIR = "FINALCODE_OUTPUT_DIR"
 
 # Canonical relative path for each documented artifact. Keys are also accepted
 # as --artifact values. Placeholders are filled from mode/substitutions.
@@ -62,11 +66,17 @@ class ArtifactPolicyError(Exception):
 
 
 def default_output_dir():
-    """External default: $FINALCODE_OUTPUT_DIR, else ~/.finalcode/reports."""
+    """External default: $FINAL_OUTPUT_DIR, else ~/.final/reports.
+
+    The legacy $FINALCODE_OUTPUT_DIR is honored only when the canonical
+    variable is unset, and never changes the default root.
+    """
     configured = os.environ.get(ENV_OUTPUT_DIR, "").strip()
+    if not configured:
+        configured = os.environ.get(LEGACY_ENV_OUTPUT_DIR, "").strip()
     if configured:
         return Path(configured).expanduser()
-    return Path.home() / ".finalcode" / "reports"
+    return Path.home() / ".final" / "reports"
 
 
 def is_within(path, directory):
@@ -315,14 +325,26 @@ def self_test():
             pass
 
         original = os.environ.get(ENV_OUTPUT_DIR)
+        legacy = os.environ.get(LEGACY_ENV_OUTPUT_DIR)
         os.environ[ENV_OUTPUT_DIR] = str(external)
         try:
             assert default_output_dir() == external
+            # Canonical wins over the legacy alias; legacy still works alone.
+            os.environ[LEGACY_ENV_OUTPUT_DIR] = str(Path(tmp) / "legacy")
+            assert default_output_dir() == external
+            os.environ.pop(ENV_OUTPUT_DIR)
+            assert default_output_dir() == Path(tmp) / "legacy"
+            os.environ.pop(LEGACY_ENV_OUTPUT_DIR)
+            assert default_output_dir() == Path.home() / ".final" / "reports"
         finally:
             if original is None:
                 os.environ.pop(ENV_OUTPUT_DIR, None)
             else:
                 os.environ[ENV_OUTPUT_DIR] = original
+            if legacy is None:
+                os.environ.pop(LEGACY_ENV_OUTPUT_DIR, None)
+            else:
+                os.environ[LEGACY_ENV_OUTPUT_DIR] = legacy
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print("artifact_policy self-test OK (canonical paths, repo boundaries, containment, authorization, unavailable-output)")

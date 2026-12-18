@@ -1,7 +1,7 @@
 # FinalCode — capability-local spec (D-α)
 
 **Capability:** `finalcode` (the `skills/finalcode/` Skill; repository identity remains **FinalCode**).
-**Governing shared contract:** `specs/final/output-root/1.output-root.md` — **D-β Revision 10 (APPROVED)**. Registry entry: `specs/final/registry.json` → `contracts["final.output-root"]`.
+**Governing shared contract:** `specs/final/output-root/1.output-root.md` — **D-β Revision 11 (APPROVED)**. Registry entry: `specs/final/registry.json` → `contracts["final.output-root"]`.
 
 ## 1. What this file records
 
@@ -20,8 +20,8 @@ Shared vs. specific (per D-α boundary):
 
 ## 2. FinalCode binding points (specific)
 
-- **Operator override (shared-contract resolution step 1):** FinalCode's existing explicit output argument is the environment variable **`$FINALCODE_OUTPUT_DIR`** [FACT `skills/finalcode/scripts/artifact_policy.py:40`]. Relationship to D-β (clarified D8.16.2, F-13): (a) *existing implementation behavior today* — `default_output_dir()` uses the env value when set, else `~/.finalcode/reports`, and `resolve_output_dir()` raises on rejection with no fallback location [FACT `artifact_policy.py:63-68,99-161`]; (b) *shared contract* — D-β resolution step 1 defines an explicit operator override as sole candidate with fail-closed semantics (§1.3); (c) *future adoption* — **P1 does not change FinalCode runtime behavior and does not adopt D-β for FinalCode's existing tool** (contract §1.19 governs only new capabilities). Whether a future FinalCode binding adopts D-β override semantics unchanged, or keeps the existing behavior above under the scoped-consent exceptions, is not decided by P1 and is not claimed here.
-- **Existing default root:** **`~/.finalcode/reports`** (i.e. `Path.home() / ".finalcode" / "reports"`) [FACT `artifact_policy.py:64-68`]. This is FinalCode's **historical** default, pre-dating the shared contract.
+- **Operator override (shared-contract resolution step 1):** FinalCode's existing explicit output argument is the environment variable **`$FINAL_OUTPUT_DIR`** (the legacy `$FINALCODE_OUTPUT_DIR` is a one-major fallback only) [FACT `skills/finalcode/scripts/artifact_policy.py:40`]. Relationship to D-β (clarified D8.16.2, F-13): (a) *existing implementation behavior today* — `default_output_dir()` uses the env value when set, else `~/.final/reports`, and `resolve_output_dir()` raises on rejection with no fallback location [FACT `artifact_policy.py:63-68,99-161`]; (b) *shared contract* — D-β resolution step 1 defines an explicit operator override as sole candidate with fail-closed semantics (§1.3); (c) *future adoption* — **P1 does not change FinalCode runtime behavior and does not adopt D-β for FinalCode's existing tool** (contract §1.19 governs only new capabilities). Whether a future FinalCode binding adopts D-β override semantics unchanged, or keeps the existing behavior above under the scoped-consent exceptions, is not decided by P1 and is not claimed here.
+- **Existing default root:** **`~/.final/reports`** (i.e. `Path.home() / ".final" / "reports"`) [FACT `artifact_policy.py:64-68`]. The pre-v7 default `~/.finalcode/reports` is legacy and never auto-migrated.
 - **In-repo runtime root:** the **`.finalcode/`** directory inside a repository (incl. the target-repo alias behavior) [FACT `artifact_policy.py:225-301` self-test surfaces; alias construction at `:225`, target-repo `.finalcode` resolution at `:267-268`, cleanup asserts at `:301`].
 - **Consent model:** in-repository output requires explicit, per-repository, per-mode scoped authorization — `--allow-in-target` (declared target only) and `--allow-in-repo` (a different repository only); neither implies the other; an unknown target is never presumed safe [FACT `artifact_policy.py:9-19` docstring contract]. This is FinalCode's concrete realization of the shared "scoped consent" clause.
 - **Canonicalization pattern:** containment decisions use resolved paths via `Path.expanduser().resolve()` and `.relative_to` [FACT `artifact_policy.py:71-86` (`is_within`, `containing_repo`)], the stdlib pattern the shared contract's Tier 2 names.
@@ -30,11 +30,11 @@ Shared vs. specific (per D-α boundary):
 
 Mirrors shared-contract §1.19 (the [FACT]-anchored list), restated here because the guarantee is FinalCode's own commitment:
 
-- `$FINALCODE_OUTPUT_DIR` override behavior unchanged [FACT `artifact_policy.py:40`].
-- `~/.finalcode/reports` default unchanged [FACT `artifact_policy.py:64-68`].
+- `$FINAL_OUTPUT_DIR` override; `$FINALCODE_OUTPUT_DIR` remains a read-only one-major fallback [FACT `artifact_policy.py:40`].
+- `~/.final/reports` default; the legacy `~/.finalcode/reports` root is never auto-migrated [FACT `artifact_policy.py:64-68`].
 - `.finalcode/` runtime-root mechanism (incl. target-repo alias behavior) unchanged [FACT `artifact_policy.py:225-301`].
 - Artifact naming and verdict-of-record behavior unchanged (B-7 [APPROVED]).
-- **No silent migration:** no tool, script, or contract step reads, moves, copies, or re-keys existing `~/.finalcode/**` content into new roots. The D-β shared contract governs **only new capabilities**; FinalCode's own existing write paths are untouched by D-β.
+- **No silent migration:** no tool, script, or contract step reads, moves, copies, or re-keys existing `~/.finalcode/**` content into the `final` roots. The D-β shared contract governs **only new capabilities**; FinalCode's own existing write paths are untouched by D-β.
 
 ## 4. Deferred-decision markers (non-normative; P1 does not resolve them)
 

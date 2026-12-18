@@ -45,8 +45,8 @@ def _sha256(data: bytes) -> str:
 def _default_out():
     xdg = os.environ.get("XDG_DATA_HOME", "")
     if xdg and Path(xdg).is_absolute():
-        return Path(xdg) / "finalcode" / "finaldeploy"
-    return Path.home() / ".local" / "share" / "finalcode" / "finaldeploy"
+        return Path(xdg) / "final" / "delivery"
+    return Path.home() / ".local" / "share" / "final" / "delivery"
 
 
 def _check_approval(approval_path, run_record_path):

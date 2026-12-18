@@ -34,8 +34,8 @@ One mechanism, implemented in `scripts/artifact_policy.py`:
 2. `outputDir` in the active configuration (`finalcode.config.json` or
    `.finalcode/config.json`) — a **configuration value only**; a config file
    inside a repository does not authorize writing into it.
-3. Environment variable `FINALCODE_OUTPUT_DIR`.
-4. Platform default: `~/.finalcode/reports` (outside any repository).
+3. Environment variable `FINAL_OUTPUT_DIR` (the legacy `FINALCODE_OUTPUT_DIR` is a one-major read fallback).
+4. Platform default: `~/.final/reports` (outside any repository). Legacy `~/.finalcode/reports` artifacts are never auto-migrated.
 
 The resolved path is validated before any directory creation or file write.
 

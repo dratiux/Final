@@ -8,7 +8,8 @@ This directory is **normative documentation only**. No capability implements the
 
 | Path | Contract | Status |
 |---|---|---|
-| [registry.json](registry.json) | Machine-readable registry of registered contracts, identifiers, and enum sets (drift source) | FinalCode-scoped; extensible |
+| [registry.json](registry.json) | Machine-readable registry of registered contracts, identifiers, and enum sets (drift source). Also carries the canonical eight-stage registry under `"stages"` (read only via `skills/final/scripts/stage_registry.py`) | Final-scoped; extensible |
+| [stages/](.) stage contracts | Eight lifecycle stage contracts: [discovery](discovery/1.discovery.md), [requirements](requirements/1.requirements.md), [architecture](architecture/1.architecture.md), [design](design/1.design.md), [planning](planning/1.planning.md), [development](development/1.development.md), [verification](verification/1.verification.md), [delivery](delivery/1.delivery.md) | DESIGNED (P34) |
 | [output-root/1.output-root.md](output-root/1.output-root.md) | **D-β — Cross-platform output-root contract, Revision 10** (canonical transcription) | **APPROVED** (D8.11) |
 | [envelope/1.envelope.md](envelope/1.envelope.md) | **final.envelope/1.0 — Shared capability envelope contract** (B-1/B-2/B-3/B-4/B-5 assembly) | **APPROVED** (D7.4) |
 | [capabilities/finalcode.md](capabilities/finalcode.md) | FinalCode capability-local spec: its binding points to the shared D-β boundary | FinalCode-scoped |

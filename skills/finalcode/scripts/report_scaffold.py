@@ -17,8 +17,9 @@ Usage:
 
 Compatibility: --out-dir still selects the output directory, but its default
 changed from the CWD-relative `.finalcode/reports` to the external canonical
-default ($FINALCODE_OUTPUT_DIR or ~/.finalcode/reports). Callers that relied on
-the old default must pass --out-dir explicitly.
+default ($FINAL_OUTPUT_DIR or ~/.final/reports; the legacy
+$FINALCODE_OUTPUT_DIR is honored only as a one-major fallback). Callers that
+relied on the old default must pass --out-dir explicitly.
 """
 import argparse
 import datetime
@@ -120,7 +121,7 @@ def main(argv=None):
     ap.add_argument("--mode", default="inspect")
     ap.add_argument("--verdict", default="")
     ap.add_argument("--out-dir", default=None,
-                    help="external artifact directory (default: $FINALCODE_OUTPUT_DIR or ~/.finalcode/reports)")
+                    help="external artifact directory (default: $FINAL_OUTPUT_DIR or ~/.final/reports)")
     ap.add_argument("--target-repo", default=None,
                     help="audited repository root, used for read-only containment enforcement (default: CWD)")
     ap.add_argument("--allow-in-target", action="store_true",

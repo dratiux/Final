@@ -49,7 +49,7 @@ README = "README.md"
 VALIDATOR_REL = "scripts/validate-specs.py"
 
 CONTRACT_ID = "final.output-root"
-CONTRACT_VERSION = "revision-10"
+CONTRACT_VERSION = "revision-11"
 ENVELOPE_ID = "final.envelope"
 ENVELOPE_VERSION = "1.0"
 # B-5 closed lifecycle enum and B-1 field-requirement matrix (D7.4 approved).
@@ -83,17 +83,17 @@ RESIDUAL_SENTENCE = (
 
 # Registry-pinned platform paths that must appear verbatim in the spec.
 PLATFORM_SPEC_MARKERS = [
-    "$HOME/.local/share/finalcode",
-    "$HOME/Library/Application Support/finalcode",
-    r"%USERPROFILE%\AppData\Local\finalcode",
-    r"%LOCALAPPDATA%\finalcode",
+    "$HOME/.local/share/final",
+    "$HOME/Library/Application Support/final",
+    r"%USERPROFILE%\AppData\Local\final",
+    r"%LOCALAPPDATA%\final",
 ]
 
 EXPECTED_PLATFORMS = {
-    "linux": ("$XDG_DATA_HOME/finalcode", "$HOME/.local/share/finalcode"),
-    "macos": ("$HOME/Library/Application Support/finalcode", None),
-    "windows": (r"%LOCALAPPDATA%\finalcode",
-                r"%USERPROFILE%\AppData\Local\finalcode"),
+    "linux": ("$XDG_DATA_HOME/final", "$HOME/.local/share/final"),
+    "macos": ("$HOME/Library/Application Support/final", None),
+    "windows": (r"%LOCALAPPDATA%\final",
+                r"%USERPROFILE%\AppData\Local\final"),
 }
 
 EXPECTED_ENUMS = {
@@ -274,7 +274,7 @@ def no_finaldeploy(ctx):
     return errs_or_none(errs)
 
 
-@check("registry: D-β contract identity (approved, revision-10, spec_file)")
+@check("registry: D-β contract identity (approved, revision-11, spec_file)")
 def contract_identity(ctx):
     c = contract(ctx)
     errs = []
@@ -647,7 +647,7 @@ def capability_spec(ctx):
                     "contract file %s" % OUTPUT_ROOT_SPEC)
     if CONTRACT_ID not in cap:
         errs.append("capability spec does not cite the registry contract id")
-    for marker in ("$FINALCODE_OUTPUT_DIR", "~/.finalcode/reports", ".finalcode/"):
+    for marker in ("$FINAL_OUTPUT_DIR", "~/.final/reports", ".finalcode/"):
         if marker not in cap:
             errs.append("FinalCode binding %r missing from capability spec" % marker)
     return errs_or_none(errs)
@@ -723,7 +723,7 @@ def fail_drill():
     # 1. Version mismatch — via a temp-file copy (never the tracked file).
     with tempfile.TemporaryDirectory(prefix="final_spec_drift_") as tmp:
         f = Path(tmp) / "registry.json"
-        f.write_text(rg0_raw.replace("revision-10", "revision-9"),
+        f.write_text(rg0_raw.replace("revision-11", "revision-10"),
                      encoding="utf-8")
         rg_bad, err = load_registry(f)
         if err:
@@ -920,11 +920,11 @@ def main(argv):
                 print("FAIL: %s" % fl, file=sys.stderr)
             return 1
         print("PASS: specs/final/ registry ↔ spec drift check "
-              "(D-β rev-10 pinned; FinalCode-local; FinalDeploy only via authorized final.deploy)")
+              "(D-β rev-11 pinned; FinalCode-local; FinalDeploy only via authorized final.deploy)")
         return 0
 
     print("PASS: specs/final/ registry ↔ spec drift check "
-          "(D-β rev-10 pinned; FinalCode-local; FinalDeploy only via authorized final.deploy)")
+          "(D-β rev-11 pinned; FinalCode-local; FinalDeploy only via authorized final.deploy)")
     return 0
 
 
