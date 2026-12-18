@@ -13,8 +13,8 @@ Statuses: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `IMPLEMENTED` · `VERIF
 | P39 | Plugin and host adapters | VERIFIED (host limits recorded) | P38 | `P39-REPORT.md` |
 | P40 | Capability migration and retirement | VERIFIED (TCB live validation owner-only) | P39 | `P40-REPORT.md` |
 | P41 | Public identity and GitHub documentation reset | VERIFIED (repo docs; GitHub metadata owner-applied) | P40 | `P41-REPORT.md` |
-| P42 | Complete validation and regression | IN_PROGRESS | P41 | `P42-REPORT.md` |
-| P43 | Final v7.0.0 release preparation | NOT_STARTED | P42 | — |
+| P42 | Complete validation and regression | VERIFIED (local; owner env pending) | P41 | `P42-REPORT.md` |
+| P43 | Final v7.0.0 release preparation | IN_PROGRESS | P42 | `P43-REPORT.md` |
 
 ## Git baseline for this implementation
 

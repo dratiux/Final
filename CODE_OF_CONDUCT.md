@@ -60,7 +60,7 @@ representative at an online or offline event.
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
 reported to the community leaders responsible for enforcement at the
-[GitHub Issues](../../issues) page.
+[GitHub Issues](https://github.com/dratiux/Final/issues) page or by e-mail to dratiux@gmail.com.
 
 All complaints will be reviewed and investigated promptly and fairly.
 

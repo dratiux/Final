@@ -208,6 +208,20 @@ class StageRegistry:
         idx = self._order.index(stage_id)
         return self._stages[self._order[idx - 1]] if idx > 0 else None
 
+    def check_files(self, repo_root):
+        """Verify every declared skill, contract and stage script exists."""
+        root = Path(repo_root)
+        errs = []
+        for sid in self.stage_ids:
+            entry = self.get(sid)
+            for rel in (entry["skill_path"], f"specs/final/{entry['contract_file']}"):
+                if not (root / rel).is_file():
+                    errs.append(f"{sid}: missing {rel}")
+            script = Path(entry["skill_path"]).parent / "scripts" / entry["script"]
+            if not (root / script).is_file():
+                errs.append(f"{sid}: missing {script}")
+        return errs
+
 
 def _fixture(order, stages, contracts):
     return {"contracts": contracts,
@@ -298,6 +312,9 @@ def main(argv):
     try:
         registry = StageRegistry.load()
         if "--validate" in argv:
+            errors = registry.check_files(DEFAULT_REGISTRY.parents[2])
+            if errors:
+                raise RegistryError("; ".join(errors))
             print(f"stage registry OK: {len(registry.stage_ids)} stages")
         elif "--list" in argv:
             for entry in registry._stages.values():
