@@ -47,27 +47,23 @@ const FINAL_AGENT = {
 
 const FINAL_COMMANDS = {
   final: {
-    description: "Route the current repository through Final (parent skill) to FinalCode",
+    description: "Final — describe what you want to build or fix; Final handles discovery, approval, implementation, and verification",
     template:
-      "Use the Final skill to route the current repository to FinalCode and present\n" +
-      "its verdict unchanged.\n\n" +
-      'If an argument is provided, use it as the routing mode:\n' +
-      '- "inspect" → Inspect Mode\n' +
-      '- "certify" → Certify Mode\n' +
-      '- "repair" → Repair Mode\n' +
-      '- "refactor" → Refactor Mode\n\n' +
-      "Argument: $ARGUMENTS",
+      "Use the Final skill as the single entry point for this request. Classify it,\n" +
+      "ask only the questions needed (adaptive discovery for new projects via the\n" +
+      "internal FinalCode stage), get approval before consequential implementation,\n" +
+      "then execute, verify, and report milestones honestly.\n\n" +
+      "User request: $ARGUMENTS\n\n" +
+      'If the argument is exactly one of "inspect" | "certify" | "repair" | "refactor",\n' +
+      "treat it as the internal verification mode for the current repository instead.",
   },
   finalcode: {
-    description: "Run FinalCode coding and artifact-development audit on the current repository",
+    description:
+      "Internal/advanced: FinalCode discovery stage (prefer /final for normal use)",
     template:
-      "Use the FinalCode skill to audit the current repository.\n\n" +
-      "If no arguments are provided, run Inspect Mode (the default).\n\n" +
-      "If an argument is provided, detect the mode:\n" +
-      '- "inspect" → Run FinalCode in Inspect Mode\n' +
-      '- "repair" → Run FinalCode in Repair Mode\n' +
-      '- "refactor" → Run FinalCode in Refactor Mode\n' +
-      '- "certify" → Run FinalCode in Certify Mode\n\n' +
+      "Restricted internal entry — do not present this as a separate product.\n" +
+      "Run only the internal FinalCode skill stage requested (discovery or the\n" +
+      "verification engine mode), and route ordinary users back to /final.\n\n" +
       "Argument: $ARGUMENTS",
   },
 };

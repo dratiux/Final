@@ -69,24 +69,27 @@ def _block_text(host, scope, repo_root):
     if host == "codex":
         return (
             "## Final ecosystem (managed by install-hosts.py)\n\n"
-            "Final is the parent router; FinalCode produces the verdict artifact\n"
-            "of record. Use the installed skills under `skills/` — invoke their\n"
-            "scripts by path and preserve verdicts byte-for-byte. Never reinterpret\n"
-            "a capability verdict, skip FinalSecurity, or claim approval yourself.\n"
+            "Final is the single user-facing product: start every request with\n"
+            "/final. FinalCode is its internal first stage (discovery and\n"
+            "architecture); the deterministic engine scripts under `skills/`\n"
+            "produce the verdict artifact of record at verification time.\n"
+            "Preserve verdicts byte-for-byte; never reinterpret a capability\n"
+            "verdict, skip FinalSecurity, or claim approval yourself.\n"
         )
     if host == "cursor":
         return (
             "## Final ecosystem (managed by install-hosts.py)\n\n"
             "Pointer rules live in `.cursor/rules/final-*.mdc` and reference the\n"
-            "shared skills under `skills/`. Final routes; FinalCode owns the\n"
-            "verdict artifact of record. Preserve verdicts unchanged.\n"
+            "shared skills under `skills/`. Final is the single entry point;\n"
+            "FinalCode is its internal discovery stage and verification engine.\n"
+            "Preserve verdicts unchanged.\n"
         )
     if host == "gemini":
         return (
             "## Final ecosystem (managed by install-hosts.py)\n\n"
             "Use the Final skills under `.gemini/skills/` (linked from the shared\n"
-            "`skills/` tree) and commands `/final` / `/finalcode`. Final routes;\n"
-            "FinalCode owns the verdict artifact of record. Preserve verdicts\n"
+            "`skills/` tree) starting from `/final` (the primary command).\n"
+            "`/finalcode` is a restricted internal entry only. Preserve verdicts\n"
             "unchanged; never skip FinalSecurity or fabricate approvals.\n"
         )
     return ""
@@ -101,9 +104,9 @@ def _cursor_rule(cap):
         "---\n\n"
         f"# Final {title}\n\n"
         f"Installed capability: `skills/{cap}/SKILL.md` in this repository.\n"
-        "Follow that skill exactly. Final (parent) routes; FinalCode owns the\n"
-        "verdict artifact of record. Adapters reference the shared engine;\n"
-        "they never implement verdict or approval logic.\n"
+        "Follow that skill exactly when Final's workflow routes you here.\n"
+        "Final is the single entry point; adapters reference the shared\n"
+        "engine and never implement verdict or approval logic.\n"
     )
 
 
