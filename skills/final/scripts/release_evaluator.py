@@ -44,7 +44,9 @@ sys.dont_write_bytecode = True
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from governance import validate_approval, delivery_gate, GovernanceError  # noqa: E402
+from governance import (  # noqa: E402
+    POLICY_VERSION, GovernanceError, delivery_gate, validate_approval,
+)
 from project_state import subject_digest  # noqa: E402
 
 EVIDENCE_ARTIFACT = "final.release-verification/1"
@@ -96,6 +98,58 @@ def release_subject_sha(manifest):
 
 def release_subject_digest(manifest):
     return "sha256:" + release_subject_sha(manifest)
+
+
+def evidence_semantic_digest(evidence):
+    """Stable digest of the verification evidence set (re-runs stay equal)."""
+    payload = {
+        "manifest_digest": evidence.get("manifest_digest"),
+        "status": evidence.get("status"),
+        "checks": sorted(({"id": c.get("id"), "result": c.get("result")}
+                          for c in evidence.get("checks") or []), key=lambda c: str(c["id"])),
+        "controls": sorted(({"control_id": c.get("control_id"),
+                             "applicability": c.get("applicability"),
+                             "result": c.get("result")}
+                            for c in evidence.get("controls") or []),
+                           key=lambda c: str(c["control_id"])),
+    }
+    return "sha256:" + sha256_text(canonical_json(payload))
+
+
+def controls_digest(evidence):
+    payload = sorted(({"control_id": c.get("control_id"),
+                       "applicability": c.get("applicability"),
+                       "result": c.get("result")}
+                      for c in evidence.get("controls") or []),
+                     key=lambda c: str(c["control_id"]))
+    return "sha256:" + sha256_text(canonical_json(payload))
+
+
+def checklist_digest(rows, required_owner=OWNER_APPROVALS):
+    """Digest of the checklist evaluation: non-owner results + required owner set.
+
+    DL-C6's own result depends on whether approvals exist, so the digest binds
+    the *required* owner approval set instead of its current status. Each
+    approval's status is bound separately in its own record.
+    """
+    payload = [{"id": r["id"], "result": r["result"]} for r in rows if r["id"] != "DL-C6"]
+    payload.append({"id": "DL-C6", "requires": [f"{s}:{c}" for s, c in required_owner]})
+    return "sha256:" + sha256_text(canonical_json(payload))
+
+
+def is_commit(value):
+    return (isinstance(value, str) and len(value) == 40
+            and all(c in "0123456789abcdef" for c in value.lower()))
+
+
+def _is_ancestor(root, ancestor, descendant="HEAD"):
+    import subprocess
+    try:
+        proc = subprocess.run(["git", "-C", str(root), "merge-base", "--is-ancestor",
+                               ancestor, descendant], capture_output=True)
+        return proc.returncode == 0
+    except OSError:
+        return False
 
 
 def approval_subject(manifest):
@@ -214,7 +268,7 @@ def _check_result(evidence, check_id):
     return "not-evaluated"
 
 
-def evaluate(manifest, evidence, approvals=(), controls=None, root=None):
+def evaluate(manifest, evidence, approvals=(), controls=None, root=None, expected_commit=None):
     """Return the final.release-decision/1 dict. Never mutates approvals."""
     conditions = []
 
@@ -243,6 +297,38 @@ def evaluate(manifest, evidence, approvals=(), controls=None, root=None):
         "identity, link and secret checks passed" if identity
         else "identity/link/secret evidence missing or failing")
 
+    # --- Exact release context every owner approval must cover. ---
+    commit = evidence.get("commit")
+    commit_ok = is_commit(commit)
+    if not commit_ok:
+        commit_detail = "a valid 40-hex release commit is required in the evidence"
+    elif expected_commit and commit != expected_commit:
+        commit_ok = False
+        commit_detail = f"evidence commit {commit} is not the requested {expected_commit}"
+    elif root is not None and not _is_ancestor(root, commit):
+        commit_ok = False
+        commit_detail = f"release commit {commit} is not an ancestor of HEAD"
+    else:
+        commit_detail = f"release commit {commit}"
+    add("commit-binding", "blocking", "pass" if commit_ok else "fail", commit_detail)
+
+    ev_digest = evidence_semantic_digest(evidence)
+    ctrl_digest = controls_digest(evidence)
+    checklist_base = [
+        {"id": "DL-C1", "item": "verification checks complete", "result": "pass" if not v_errs else "fail", "evidence": None},
+        {"id": "DL-C2", "item": "manifest artifacts hash-verified", "result": "pass" if not m_errs else "fail", "evidence": None},
+        {"id": "DL-C3", "item": "version carriers synchronized", "result": "pass" if sync_ok else "fail", "evidence": None},
+        {"id": "DL-C4", "item": "identity, links and secrets clean", "result": "pass" if identity else "fail", "evidence": None},
+        {"id": "DL-C5", "item": "control evidence complete", "result": "pass" if not c_errs else "fail", "evidence": None},
+    ]
+    cl_digest = checklist_digest(checklist_base)
+    binding = {"release_commit": commit,
+               "release_subject_digest": release_subject_digest(manifest),
+               "evidence_digest": ev_digest,
+               "controls_digest": ctrl_digest,
+               "checklist_digest": cl_digest,
+               "policy_version": POLICY_VERSION}
+
     # Owner approvals (validated only if present; never invented).
     expected_subject = approval_subject(manifest)
     expected_digest = subject_digest(expected_subject)
@@ -264,24 +350,23 @@ def evaluate(manifest, evidence, approvals=(), controls=None, root=None):
                 state, detail = "invalid", "approval is not bound to the current release subject (stale)"
             elif record.get("project_id") not in (None, PROJECT_ID):
                 state, detail = "invalid", "approval belongs to another project"
+            elif record.get("release_commit") != commit:
+                state, detail = "invalid", "approval is not bound to the release commit"
+            elif record.get("evidence_digest") != ev_digest:
+                state, detail = "invalid", "approval is not bound to the current verification evidence"
+            elif record.get("controls_digest") != ctrl_digest:
+                state, detail = "invalid", "approval is not bound to the current control evaluation"
+            elif record.get("checklist_digest") != cl_digest:
+                state, detail = "invalid", "approval is not bound to the current checklist evaluation"
             else:
                 state, detail = "pass", f"active approval {record.get('approval_id') or record.get('id')}"
         approval_states[key] = state
         add(f"approval:{key}", "owner", state, detail)
 
-    # Checklist (explicit, not implied).
-    checklist = {
-        "DL-C1": ("pass" if not v_errs else "fail", "verification checks complete"),
-        "DL-C2": ("pass" if not m_errs else "fail", "manifest artifacts hash-verified"),
-        "DL-C3": ("pass" if sync_ok else "fail", "version carriers synchronized"),
-        "DL-C4": ("pass" if identity else "fail", "identity, links and secrets clean"),
-        "DL-C5": ("pass" if not c_errs else "fail", "control evidence complete"),
-        "DL-C6": ("pass" if all(s == "pass" for s in approval_states.values())
-                  else "fail", "owner approvals active and bound"),
-    }
-    checklist_rows = [{"id": cid, "item": checklist[cid][1], "result": checklist[cid][0],
-                       "evidence": None} for cid in CHECKLIST_IDS]
-    incomplete = [cid for cid, (res, _) in checklist.items() if res != "pass"]
+    checklist_rows = checklist_base + [{
+        "id": "DL-C6", "item": "owner approvals active and bound", "evidence": None,
+        "result": "pass" if all(s == "pass" for s in approval_states.values()) else "fail"}]
+    incomplete = [r["id"] for r in checklist_rows if r["result"] != "pass"]
     non_owner_incomplete = [cid for cid in incomplete if cid != "DL-C6"]
     if not incomplete:
         add("checklist", "blocking", "pass", "checklist complete")
@@ -322,12 +407,16 @@ def evaluate(manifest, evidence, approvals=(), controls=None, root=None):
         gate = {"status": "refused", "reason": "non-owner prerequisites are not satisfied"}
 
     blocking = [c for c in conditions if c["severity"] == "blocking" and c["status"] != "pass"]
+    rejected = [c for c in conditions if c["severity"] == "owner" and c["status"] == "invalid"
+                and any(w in c["detail"] for w in ("denied", "revoked"))]
     invalid_owner = [c for c in conditions if c["severity"] == "owner" and c["status"] == "invalid"]
     pending_owner = [c for c in conditions if c["severity"] == "owner" and c["status"] == "pending"]
     if blocking:
         decision = "BLOCKED"
-    elif invalid_owner:
+    elif rejected:
         decision = "REJECTED"
+    elif invalid_owner:
+        decision = "BLOCKED"
     elif pending_owner:
         decision = "READY_FOR_OWNER_APPROVAL"
     elif gate["status"] == "passed":
@@ -340,6 +429,7 @@ def evaluate(manifest, evidence, approvals=(), controls=None, root=None):
         "project_id": PROJECT_ID,
         "release": manifest.get("release"),
         "manifest_digest": release_subject_digest(manifest),
+        "binding": binding,
         "decision": decision,
         "conditions": conditions,
         "checklist": checklist_rows,
@@ -369,6 +459,7 @@ def _manifest():
 def _evidence(manifest):
     return {"artifact": EVIDENCE_ARTIFACT, "schema_version": 1, "project_id": PROJECT_ID,
             "release": dict(manifest["release"]),
+            "commit": "a" * 40,
             "manifest_digest": release_subject_digest(manifest),
             "status": "complete",
             "environment": {"boundary": "local workstation, no admin, no host runtimes"},
@@ -395,12 +486,18 @@ def _controls():
                          {"id": "CTRL-LEG-001", "state": "retired"}]}
 
 
-def _approval(manifest, stage, cls, approval_id, status="active", decision="granted"):
+def _approval(manifest, evidence, stage, cls, approval_id, status="active", decision="granted"):
+    base_rows = [{"id": cid, "result": "pass"}
+                 for cid in ("DL-C1", "DL-C2", "DL-C3", "DL-C4", "DL-C5")]
     return {"artifact": "final.approval/1", "schema_version": 1,
             "approval_id": approval_id, "action_class": cls, "stage": stage,
             "scope": f"test-only fixture: {stage} {cls}",
             "subject": approval_subject(manifest),
             "subject_digest": subject_digest(approval_subject(manifest)),
+            "release_commit": evidence.get("commit"),
+            "evidence_digest": evidence_semantic_digest(evidence),
+            "controls_digest": controls_digest(evidence),
+            "checklist_digest": checklist_digest(base_rows),
             "decision": decision, "status": status,
             "approver": {"identity": "owner", "role": "project-owner"},
             "requested_by": "run:test-fixture",
@@ -429,9 +526,9 @@ def self_test():
     assert d["decision"] == "BLOCKED"
 
     # 3. Verification completed but not approved -> never APPROVED.
-    approvals = [_approval(manifest, "final.delivery", "A1", "APR-TEST-1"),
-                 _approval(manifest, "final.delivery", "A2", "APR-TEST-2"),
-                 _approval(manifest, "final.delivery", "A7", "APR-TEST-3")]
+    approvals = [_approval(manifest, evidence, "final.delivery", "A1", "APR-TEST-1"),
+                 _approval(manifest, evidence, "final.delivery", "A2", "APR-TEST-2"),
+                 _approval(manifest, evidence, "final.delivery", "A7", "APR-TEST-3")]
     d = evaluate(manifest, evidence, approvals=approvals, controls=controls)
     assert d["decision"] == "READY_FOR_OWNER_APPROVAL", d["decision"]
     assert d["approvals"]["final.verification:A1"] == "pending"
@@ -480,16 +577,35 @@ def self_test():
     assert evaluate(manifest, ev, controls=controls)["decision"] == "BLOCKED"
 
     # Full fixture with all four owner approvals -> APPROVED (test-only, in memory).
-    full = [_approval(manifest, "final.verification", "A1", "APR-TEST-V1"),
-            _approval(manifest, "final.delivery", "A1", "APR-TEST-1"),
-            _approval(manifest, "final.delivery", "A2", "APR-TEST-2"),
-            _approval(manifest, "final.delivery", "A7", "APR-TEST-3")]
+    full = [_approval(manifest, evidence, "final.verification", "A1", "APR-TEST-V1"),
+            _approval(manifest, evidence, "final.delivery", "A1", "APR-TEST-1"),
+            _approval(manifest, evidence, "final.delivery", "A2", "APR-TEST-2"),
+            _approval(manifest, evidence, "final.delivery", "A7", "APR-TEST-3")]
     d = evaluate(manifest, evidence, approvals=full, controls=controls)
     assert d["decision"] == "APPROVED", (d["decision"], d["gate"], [c for c in d["conditions"] if c["status"] != "pass"])
 
     # Revoked approval -> REJECTED.
     revoked = [dict(a, status="revoked") if a["action_class"] == "A7" else a for a in full]
     assert evaluate(manifest, evidence, approvals=revoked, controls=controls)["decision"] == "REJECTED"
+
+    # Exact-context binding: any mismatch makes the approval invalid (BLOCKED).
+    for field, bad_value in (("release_commit", "b" * 40),
+                             ("evidence_digest", "sha256:" + "0" * 64),
+                             ("controls_digest", "sha256:" + "1" * 64),
+                             ("checklist_digest", "sha256:" + "2" * 64)):
+        mismatched = [dict(a) for a in full]
+        mismatched[-1][field] = bad_value
+        d = evaluate(manifest, evidence, approvals=mismatched, controls=controls)
+        assert d["decision"] == "BLOCKED", (field, d["decision"])
+        assert any(c["id"] == "approval:final.delivery:A7" and c["status"] == "invalid"
+                   for c in d["conditions"]), field
+    # A missing binding field is equally invalid.
+    unbound = [dict(a) for a in full]
+    unbound[-1].pop("evidence_digest")
+    assert evaluate(manifest, evidence, approvals=unbound, controls=controls)["decision"] == "BLOCKED"
+    # A commit that is not the evidence commit is refused.
+    assert evaluate(manifest, evidence, approvals=full, controls=controls,
+                    expected_commit="c" * 40)["decision"] == "BLOCKED"
 
     # External blockers are reported, never marked passed.
     d = evaluate(manifest, evidence, approvals=full, controls=controls)
@@ -510,6 +626,7 @@ def main(argv=None):
     ap.add_argument("--approvals")
     ap.add_argument("--controls", default=str(Path(__file__).resolve().parent / "engines" / "controls.json"))
     ap.add_argument("--root")
+    ap.add_argument("--commit", help="exact release commit the evidence must target")
     ap.add_argument("--output")
     args = ap.parse_args(argv)
     try:
@@ -523,7 +640,8 @@ def main(argv=None):
     except (OSError, json.JSONDecodeError) as exc:
         print(f"release-evaluator input error: {exc}", file=sys.stderr)
         return 2
-    decision = evaluate(manifest, evidence, approvals=approvals, controls=controls, root=args.root)
+    decision = evaluate(manifest, evidence, approvals=approvals, controls=controls,
+                        root=args.root, expected_commit=args.commit)
     text = json.dumps(decision, indent=2)
     if args.output:
         Path(args.output).write_text(text + "\n", encoding="utf-8")

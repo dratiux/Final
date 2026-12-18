@@ -157,6 +157,15 @@ def validate_approval(approval, state=None, stage_ids=None, now=None):
         errs.append("A6 requires separation of duties: the producing run cannot approve")
     if approval.get("policy_version") != POLICY_VERSION:
         errs.append(f"policy_version must be {POLICY_VERSION!r}")
+    release_commit = approval.get("release_commit")
+    if release_commit is not None and not (
+            isinstance(release_commit, str) and len(release_commit) == 40
+            and all(c in "0123456789abcdef" for c in release_commit.lower())):
+        errs.append("release_commit must be a 40-hex Git commit")
+    for field in ("evidence_digest", "checklist_digest", "controls_digest"):
+        value = approval.get(field)
+        if value is not None and not _is_sha(value):
+            errs.append(f"{field} must be a sha256 digest")
     if state is not None:
         if approval.get("project_id") not in (None, state["project"]["project_id"]):
             errs.append("approval belongs to a different project")
@@ -397,6 +406,10 @@ def self_test():
     assert any("different project" in e for e in validate_approval(other, state, stage_ids=STAGES))
     bad_policy = approval(approval_id="APR-008", policy_version="final.governance/0")
     assert any("policy_version" in e for e in validate_approval(bad_policy, state, stage_ids=STAGES))
+    bad_commit = approval(approval_id="APR-010", release_commit="not-a-commit")
+    assert any("release_commit" in e for e in validate_approval(bad_commit, state, stage_ids=STAGES))
+    bad_evidence = approval(approval_id="APR-011", evidence_digest="zz")
+    assert any("evidence_digest" in e for e in validate_approval(bad_evidence, state, stage_ids=STAGES))
 
     # Missing evidence reference.
     missing_ev = approval(approval_id="APR-009", evidence_refs=["EV-MISSING"])
