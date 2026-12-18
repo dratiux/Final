@@ -28,7 +28,7 @@ Engineering quality is universal. Certification requirements are contextual. Not
 
 ## Project Status
 
-Final is an independent open-source project created and maintained by Dratiux, distributed through the Skills ecosystem and compatible with Skills-compatible AI coding agents. Current prepared release: **Final v6.1.0** (locally tagged; publication pending owner push — last published release v6.0.2). No npm publication exists; the optional OpenCode plugin in `plugin/` is a private, unpublished thin registration plugin (the repo-local `.opencode/` integration is the supported OpenCode path). Multi-host adapters (Claude Code, Cursor, Codex CLI, Gemini CLI) and their safe installer live in `hosts/` + `scripts/install-hosts.py`.
+Final is an independent open-source project created and maintained by Dratiux, distributed through the Skills ecosystem and compatible with Skills-compatible AI coding agents. Current prepared release: **Final v6.2.0** (locally tagged; publication pending owner push — last published release v6.0.2; the intermediate local v6.1.0 preparation was superseded before any publication). No npm publication exists; the optional OpenCode plugin in `plugin/` is a private, unpublished thin registration plugin (the repo-local `.opencode/` integration is the supported OpenCode path). Multi-host adapters (Claude Code, Cursor, Codex CLI, Gemini CLI) and their safe installer live in `hosts/` + `scripts/install-hosts.py`.
 
 ## Table of Contents
 
@@ -147,9 +147,9 @@ This repository (`dratiux/Final`) contains the FinalCode coding and artifact-dev
 
 <p>&nbsp;</p>
 
-**Parent Router & Ecosystem Entry Point** — *Governed by Evidence.*
+**The Unified Product — One Command, `/final`** — *Governed by Evidence.*
 
-Final coordinates the ecosystem: it discovers installed sibling capabilities by presence, routes executions through their own canonical sequences, preserves each capability's verdict artifact byte-for-byte with its exit code, and emits a routing envelope plus presentation. It never reinterprets, upgrades, or downgrades outcomes, and records absent capabilities honestly instead of fabricating results. Works without any plugin.
+Final is the single user-facing product. Describe what you want to build or fix in ordinary language; Final classifies the request, asks only the questions that matter (adaptive discovery for new projects), gates consequential work on your approval, coordinates its internal capabilities, and reports verified results. It discovers installed sibling capabilities by presence, routes executions through their own canonical sequences, preserves each capability's verdict artifact byte-for-byte with its exit code, and emits a routing envelope plus presentation. It never reinterprets, upgrades, or downgrades outcomes, and records absent capabilities honestly instead of fabricating results. Works without any plugin.
 
 Documentation: [`skills/final/SKILL.md`](skills/final/SKILL.md) · [`specs/final/README.md`](specs/final/README.md) · [docs/architecture.md](docs/architecture.md)
 
@@ -164,9 +164,9 @@ Documentation: [`skills/final/SKILL.md`](skills/final/SKILL.md) · [`specs/final
 
 <p>&nbsp;</p>
 
-**Coding & Artifact Development** — *Build with Evidence.*
+**Internal Discovery, Architecture & Verification Engine** — *Build with Evidence.*
 
-FinalCode inspects repositories and develops or remediates code and artifacts across 13 quality gates plus Security Gate 2.0 (Inspect, Repair, Refactor, and Certify-mode artifact production), distinguishing defects from intentional trade-offs. Its deterministic scripts produce findings, reports, and the **verdict artifact of record** (READY TO SHIP / READY WITH WARNINGS / NOT READY; capability version 5.5.0). It is not the ecosystem's final engineering, certification, or approval authority.
+FinalCode is Final's internal first stage — not a separate product you invoke directly (use `/final`). It transforms an idea into an implementation-ready specification through adaptive, project-type-aware discovery (adaptive interview, structured spec, completion gate, approval handoff), then its deterministic engine inspects repositories and develops or remediates code and artifacts across 13 quality gates plus Security Gate 2.0, producing findings, reports, and the **verdict artifact of record** (READY TO SHIP / READY WITH WARNINGS / NOT READY; capability version 5.5.0) at Final's verification stage. It is not the ecosystem's final engineering, certification, or approval authority.
 
 Documentation: [`skills/finalcode/SKILL.md`](skills/finalcode/SKILL.md) · [docs/philosophy.md](docs/philosophy.md) · [`specs/final/capabilities/finalcode.md`](specs/final/capabilities/finalcode.md)
 
@@ -264,7 +264,7 @@ npx skills add dratiux/Final --skill finalcode   # or final, finalharness, final
 
 **Repo-local OpenCode integration:** clone this repository and open it in OpenCode — `.opencode/agent/final.md` registers the `final` agent and `.opencode/commands/final.md` the `/final` command; verify with `opencode debug agents` (lists `final`; verified on OpenCode v2.5.1, including clean-copy standalone discovery). No plugin is required: the optional plugin in `plugin/` is a private, unpublished thin registration plugin (collision-safe `/final` + `/finalcode` + agent registration only when missing; see `plugin/README.md` for the v2.5.1 evidence and limits). Script requirements: Python ≥3.9 (standard library only); Node ≥18 is needed only for the optional plugin.
 
-**Final v6.0.0** was the first major release of this ecosystem (FinalCode capability version 5.5.0); the current prepared release is **Final v6.1.0** (locally tagged, push pending; last published v6.0.2), a backward-compatible feature release on v6.0.2. Integrity manifest, upgrade/rollback procedures, and known limitations: see [RELEASE.md](RELEASE.md) and [docs/architecture.md](docs/architecture.md). Upgrade is replacing the skills tree (or `npx skills update`); rollback is restoring the previous tree — artifacts already written remain valid hash-pinned records, and no capability migrates existing outputs.
+**Final v6.0.0** was the first major release of this ecosystem (FinalCode capability version 5.5.0); the current prepared release is **Final v6.2.0** (locally tagged, push pending; last published v6.0.2), a backward-compatible feature release on v6.0.2. Integrity manifest, upgrade/rollback procedures, and known limitations: see [RELEASE.md](RELEASE.md) and [docs/architecture.md](docs/architecture.md). Upgrade is replacing the skills tree (or `npx skills update`); rollback is restoring the previous tree — artifacts already written remain valid hash-pinned records, and no capability migrates existing outputs.
 
 ### Architecture and security boundaries
 
@@ -335,7 +335,7 @@ The tree below is the **FinalCode capability's** internal layout. For the seven-
 ```
 skills/finalcode/
 ├── SKILL.md                     # Skill specification
-├── scripts/                     # User-facing: verdict.py (final verdict + Critical-security blocker), health_score.py, validate_findings.py, report_scaffold.py, artifact_policy.py (output-root enforcement), profile_resolution.py, envelope_writer.py (B-7 envelope sidecar), security_proof.py (trusted Security proof invocation/verification), gate_evaluator.py (non-authoritative shadow Gate evaluation)
+├── scripts/                     # User-facing: verdict.py (final verdict + Critical-security blocker), health_score.py, validate_findings.py, report_scaffold.py, artifact_policy.py (output-root enforcement), profile_resolution.py, envelope_writer.py (B-7 envelope sidecar), security_proof.py (trusted Security proof invocation/verification), gate_evaluator.py (non-authoritative shadow Gate evaluation), discovery.py (internal discovery engine)
 │                                # Internal validation: validate_skill_integrity.py, compare_eval_runs.py (eval comparator)
 │                                # Tests: test_artifact_policy.py, test_security_blocker.py, test_profile_resolution.py, test_approval_contract.py, test_security_proof.py, test_gate_evaluator.py, test_benchmark_pipeline.py, test_install_hosts.py
 ├── evals/                       # Measurable evals + fixtures (5 evals)

@@ -6,6 +6,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). This pr
 
 ## [Unreleased]
 
+## [6.2.0] - 2026-12-18
+
+Unified Final product re-architecture (P27, ADR-008), locally prepared on top of the unpublished 6.1.0 preparation: `/final` is the single primary command with proportionate routing (explanation / lightweight fix / existing-repo discovery / full discovery), a deterministic workflow state machine with approval + evidence gates (`skills/final/scripts/workflow.py`), and FinalCode rebuilt as Final's internal first stage (adaptive project-type-aware discovery, structured `final.discovery-spec/1`, completion gate — `skills/finalcode/scripts/discovery.py`). Plugin/host command templates reposition `/finalcode` as restricted internal entry. No contract version changes (new internal `final.discovery/1`), no capability version changes (FinalCode remains 5.5.0; plugin 0.2.0), no verdict/security/TCB changes.
+
 ## [6.1.0] - 2026-12-18
 
 Locally prepared feature release (commits + tag `v6.1.0` created locally; GitHub publication pending owner push — see RELEASE.md). Backward-compatible: envelope 1.0, capability identities/versions, and contract versions unchanged; FinalCode capability version remains 5.5.0; plugin version 0.2.0 (independent). No migration of existing outputs required.
