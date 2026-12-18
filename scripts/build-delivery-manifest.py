@@ -91,7 +91,7 @@ def build(root):
         raise SystemExit("refusing to build a release manifest from a dirty tree "
                          "(commit or revert first): " + ", ".join(dirty[:20]))
     version = json.loads((root / "version.json").read_text(encoding="utf-8"))["version"]
-    artifacts = [{"path": rel, "sha256": sha256_artifact(root, rel), "kind": kind_for(rel)}
+    artifacts = [{"path": rel, "sha256": artifact_sha256(root, rel), "kind": kind_for(rel)}
                  for rel in shipped_paths(root)]
     carriers = [{"path": "version.json", "value": version, "ok": True}]
     changelog = (root / "CHANGELOG.md").read_text(encoding="utf-8")
