@@ -25,6 +25,7 @@ Statuses: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `IMPLEMENTED` · `VERIF
 | P51 | Full regression and candidate validation | PASS | P50 | `P51-REPORT.md` |
 | P52 | Release readiness and publication preparation | COMPLETE (publication authorization pending) | P51 | `P52-REPORT.md` |
 | P53 | Authorized publication execution | COMPLETE — PUBLISHED AND VERIFIED | P52 | `PUBLICATION-EXECUTION-REPORT.md` |
+| P54 | Post-release CI/security remediation | COMPLETE WITH ENVIRONMENT LIMITATIONS | P53 | `P53-POST-RELEASE-CI-SECURITY-REMEDIATION/P53-FINAL-REPORT.md` |
 
 ## Release blockers
 
