@@ -72,6 +72,7 @@ Each policy defines blocking rules, enabled gates, required evidence, minimum qu
 
 | Version | Date | Stability | Summary |
 |---------|------|-----------|---------|
+| 6.1.0 | 2026-12-18 | Stable (locally prepared; publication pending owner push) | Security Proof + protected installer, Gate Criteria shadow, executable benchmark pipeline, Health hardening, OpenCode plugin, multi-host adapters |
 | 6.0.2 | 2026-12-17 | Stable | Branding and identity patch: Final branding system, README individual identities |
 | 6.0.1 | 2026-12-17 | Stable | Security hardening patch: Unicode hygiene, pre-read credential gate, trust boundaries |
 | 6.0.0 | 2026-12-17 | Stable | Unified Final ecosystem: seven capabilities, shared contracts, router |

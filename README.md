@@ -28,7 +28,7 @@ Engineering quality is universal. Certification requirements are contextual. Not
 
 ## Project Status
 
-Final is an independent open-source project created and maintained by Dratiux, distributed through the Skills ecosystem and compatible with Skills-compatible AI coding agents. Current published release: **Final v6.0.2** (seven skills; branding and identity patch on v6.0.1). No npm publication exists; the optional OpenCode plugin in `plugin/` is a private, unpublished scaffold (the repo-local `.opencode/` integration is the supported OpenCode path).
+Final is an independent open-source project created and maintained by Dratiux, distributed through the Skills ecosystem and compatible with Skills-compatible AI coding agents. Current prepared release: **Final v6.1.0** (locally tagged; publication pending owner push — last published release v6.0.2). No npm publication exists; the optional OpenCode plugin in `plugin/` is a private, unpublished thin registration plugin (the repo-local `.opencode/` integration is the supported OpenCode path). Multi-host adapters (Claude Code, Cursor, Codex CLI, Gemini CLI) and their safe installer live in `hosts/` + `scripts/install-hosts.py`.
 
 ## Table of Contents
 
@@ -121,6 +121,8 @@ The `npx skills add` route above requires network access (to fetch the Skills CL
 3. Restart or reload your agent and confirm the skill is discovered (e.g. it appears in the agent's skill list, or the `/finalcode` command responds).
 
 **OpenCode discovery paths** (officially documented at <https://opencode.ai/docs/skills>): global `~/.config/opencode/skills/`, project `.opencode/skills/`, plus compatibility sources `~/.claude/skills/` and `~/.agents/skills/` (global) and `.claude/skills/` / `.agents/skills/` (project). The corresponding FinalCode installations are `~/.config/opencode/skills/finalcode/SKILL.md` (global) or `.opencode/skills/finalcode/SKILL.md` (project-local). Additional configured sources are supported via the `skills` array in `opencode.json(c)`.
+
+**Multi-host installer (ADR-007):** `python3 scripts/install-hosts.py --host <opencode|claude-code|cursor|codex|gemini>` links the shared skills into the host's documented locations (dry-run by default; `--apply` to write; journal-owned rollback/uninstall; see `hosts/README.md`). Adapters are thin exposure only — no verdict logic lives in them.
 
 Notes and limits:
 
@@ -260,9 +262,9 @@ npx skills add dratiux/Final
 npx skills add dratiux/Final --skill finalcode   # or final, finalharness, finalverify, finalreview, finalsecurity, finaldeploy
 ```
 
-**Repo-local OpenCode integration:** clone this repository and open it in OpenCode — `.opencode/agent/final.md` registers the `final` agent and `.opencode/commands/final.md` the `/final` command; verify with `opencode debug agents` (lists `final`; verified on OpenCode v2.4.5). No plugin is required: the optional plugin in `plugin/` is a private, unpublished scaffold whose registration API is unverified (see `RELEASE.md`; P8 status: PARTIALLY CLOSED). Script requirements: Python ≥3.9 (standard library only); Node ≥18 is needed only for the optional plugin scaffold.
+**Repo-local OpenCode integration:** clone this repository and open it in OpenCode — `.opencode/agent/final.md` registers the `final` agent and `.opencode/commands/final.md` the `/final` command; verify with `opencode debug agents` (lists `final`; verified on OpenCode v2.5.1, including clean-copy standalone discovery). No plugin is required: the optional plugin in `plugin/` is a private, unpublished thin registration plugin (collision-safe `/final` + `/finalcode` + agent registration only when missing; see `plugin/README.md` for the v2.5.1 evidence and limits). Script requirements: Python ≥3.9 (standard library only); Node ≥18 is needed only for the optional plugin.
 
-**Final v6.0.0** was the first major release of this ecosystem (FinalCode capability version 5.5.0); the current published release is **Final v6.0.2**, a backward-compatible branding and identity patch on v6.0.1. Integrity manifest, upgrade/rollback procedures, and known limitations: see [RELEASE.md](RELEASE.md) and [docs/architecture.md](docs/architecture.md). Upgrade is replacing the skills tree (or `npx skills update`); rollback is restoring the previous tree — artifacts already written remain valid hash-pinned records, and no capability migrates existing outputs.
+**Final v6.0.0** was the first major release of this ecosystem (FinalCode capability version 5.5.0); the current prepared release is **Final v6.1.0** (locally tagged, push pending; last published v6.0.2), a backward-compatible feature release on v6.0.2. Integrity manifest, upgrade/rollback procedures, and known limitations: see [RELEASE.md](RELEASE.md) and [docs/architecture.md](docs/architecture.md). Upgrade is replacing the skills tree (or `npx skills update`); rollback is restoring the previous tree — artifacts already written remain valid hash-pinned records, and no capability migrates existing outputs.
 
 ### Architecture and security boundaries
 
@@ -333,12 +335,13 @@ The tree below is the **FinalCode capability's** internal layout. For the seven-
 ```
 skills/finalcode/
 ├── SKILL.md                     # Skill specification
-├── scripts/                     # User-facing: verdict.py (final verdict + Critical-security blocker), health_score.py, validate_findings.py, report_scaffold.py, artifact_policy.py (output-root enforcement), profile_resolution.py, envelope_writer.py (B-7 envelope sidecar)
+├── scripts/                     # User-facing: verdict.py (final verdict + Critical-security blocker), health_score.py, validate_findings.py, report_scaffold.py, artifact_policy.py (output-root enforcement), profile_resolution.py, envelope_writer.py (B-7 envelope sidecar), security_proof.py (trusted Security proof invocation/verification), gate_evaluator.py (non-authoritative shadow Gate evaluation)
 │                                # Internal validation: validate_skill_integrity.py, compare_eval_runs.py (eval comparator)
-│                                # Tests: test_artifact_policy.py, test_security_blocker.py, test_profile_resolution.py, test_approval_contract.py
+│                                # Tests: test_artifact_policy.py, test_security_blocker.py, test_profile_resolution.py, test_approval_contract.py, test_security_proof.py, test_gate_evaluator.py, test_benchmark_pipeline.py, test_install_hosts.py
 ├── evals/                       # Measurable evals + fixtures (5 evals)
 ├── rules/
-│   └── rule-registry.json       # Canonical in-package registry: all 20 active rules
+│   ├── rule-registry.json       # Canonical in-package registry: all 20 active rules
+│   └── gate-criteria.json       # Machine-readable Gate criteria (shadow evaluation; 13 gates)
 ├── core/                        # Core engine + organization intelligence layer
 │   ├── organization-registry.md           # Repository inventory
 │   ├── multi-repository-analysis.md       # Cross-repo analysis

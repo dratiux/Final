@@ -12,6 +12,7 @@ This directory is **normative documentation only**. No capability implements the
 | [output-root/1.output-root.md](output-root/1.output-root.md) | **D-β — Cross-platform output-root contract, Revision 10** (canonical transcription) | **APPROVED** (D8.11) |
 | [envelope/1.envelope.md](envelope/1.envelope.md) | **final.envelope/1.0 — Shared capability envelope contract** (B-1/B-2/B-3/B-4/B-5 assembly) | **APPROVED** (D7.4) |
 | [capabilities/finalcode.md](capabilities/finalcode.md) | FinalCode capability-local spec: its binding points to the shared D-β boundary | FinalCode-scoped |
+| [gate-criteria/1.gate-criteria.md](gate-criteria/1.gate-criteria.md) | **final.gate-criteria/1 — Gate Criteria shadow evaluation contract** (deterministic, non-authoritative; no verdict authority) | **SHADOW-IMPLEMENTED** (P22) |
 | [scripts/](scripts/) | Drift-check tooling (stdlib-only) | P1.5 |
 
 ## What a "contract spec" is
