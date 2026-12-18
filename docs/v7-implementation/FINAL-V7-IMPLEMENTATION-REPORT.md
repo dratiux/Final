@@ -194,3 +194,17 @@ The P44 release-governance closure addressed the open items from this report:
 - Rollback documentation made phase-aware and mechanically validated (`P44-ROLLBACK-CORRECTION.md`).
 
 **Updated classification: `IMPLEMENTATION_COMPLETE_RELEASE_READY_FOR_OWNER_APPROVAL`.** Owner approvals and administrative validations remain external and are reported separately. No tag, push or publication occurred.
+
+---
+
+# P45 Addendum (2026-12-18) — final integrity audit
+
+- Ancestry proven: `f61e403` ⊂ `12d3aeb` ⊂ `9cfcd81` on linear `main`.
+- All changes after the P44 candidate were audited: 6 internal reports (no release impact) and 3 release-integrity files (full reevaluation performed).
+- Approval binding corrected and regression-tested: owner approvals now bind to release commit, release subject, verification evidence, control evaluation and checklist evaluation, in addition to the policy version.
+- Authoritative release subject digest at `9cfcd81`: **`sha256:e69464e750737ad575c657e52a3dcf40c7296aa3a8e6372f468f227d80688df1`** (266 artifacts; the P44 `sha256:ef14682a…` is superseded).
+- Decision: **`READY_FOR_OWNER_APPROVAL`**; Delivery gate refused for exactly the four owner approvals (A1 verification; A1/A2/A7 delivery). None was created.
+- TCB: `IMPLEMENTATION_VALIDATED_LIVE_PENDING`; protected installation remains Class 1 with matching digests.
+- No tag, push or publication occurred; `v6.2.1` is unchanged.
+
+Final classification: **`READY_FOR_OWNER_APPROVAL`** (P45 integrity classification; the release remains unauthorized until the owner approvals exist).

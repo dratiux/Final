@@ -16,10 +16,11 @@ Statuses: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `IMPLEMENTED` · `VERIF
 | P42 | Complete validation and regression | VERIFIED (local; owner env pending) | P41 | `P42-REPORT.md` |
 | P43 | Final v7.0.0 release preparation | IMPLEMENTED (release blocked: owner-only items) | P42 | `P43-REPORT.md` |
 | P44 | Release governance closure | VERIFIED (owner approval pending) | P43 | `P44-REPORT.md` |
+| P45 | Final release integrity and approval readiness audit | VERIFIED (`READY_FOR_OWNER_APPROVAL`) | P44 | `P45-REPORT.md` |
 
 ## Release blockers
 
-- Owner approvals: A1 `final.verification`; A1/A2/A7 `final.delivery` (bound to release subject `sha256:ef14682a…`).
+- Owner approvals: A1 `final.verification`; A1/A2/A7 `final.delivery` (bound to release subject `sha256:e69464e7…` at release commit `9cfcd81`).
 - Protected TCB privileged reinstall/rollback validation (administrator environment).
 - Nine-command TUI listing and non-OpenCode host live checks (owner environment).
 - GitHub repository description/topics (owner-applied).

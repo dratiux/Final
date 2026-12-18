@@ -1,8 +1,9 @@
 # Final v7.0.0 Release Candidate
 
 **Status: `READY_FOR_OWNER_APPROVAL`.** Nothing was tagged, pushed or published.
-**Candidate commit:** `f61e403` (subsequent commits are evidence reports only and change no shipped artifact).
-**Release subject digest:** `sha256:ef14682ae0c81d8c9f8cbc23e62f6d1c02f75ad4e042c0e0ed617501a5464976`
+**Final release commit (frozen):** `9cfcd8143585d8c0c8e4e7ff40c7138f399b59cb`
+**Release subject digest:** `sha256:e69464e750737ad575c657e52a3dcf40c7296aa3a8e6372f468f227d80688df1`
+**Superseded digest:** `sha256:ef14682a…` (P44; no longer authoritative)
 **Version authority:** `version.json` (`7.0.0`).
 **Rollback baseline:** published tag `v6.2.1` at `2d234ac…` (never moved).
 
@@ -27,28 +28,38 @@
 | Release notes | `docs/releases/v7.0.0.md` | Drafted |
 | Changelog entry | `CHANGELOG.md` (`[7.0.0] - Unreleased`) | Drafted; date set at publication |
 | Version authority + validator | `version.json`, `scripts/validate-version-sync.py` | Verified |
-| Delivery manifest builder | `scripts/build-delivery-manifest.py` | Verified |
-| Release evidence collector | `scripts/collect-release-evidence.py` | Verified (16/16 checks) |
-| Release evaluator | `skills/final/scripts/release_evaluator.py` | Verified |
-| Candidate manifest | Generated at evaluation time (266 artifacts) | Not committed; refused until owner approval |
+| Manifest builder | `scripts/build-delivery-manifest.py` | Verified |
+| Evidence collector | `scripts/collect-release-evidence.py` | Verified (16/16 checks) |
+| Release evaluator | `skills/final/scripts/release_evaluator.py` | Verified (P45 context binding) |
+| Candidate manifest | Generated at evaluation (266 artifacts) | Not committed; refused until owner approval |
 | Rollback plan | § 6 below and `docs/upgrading.md` | Prepared and validated |
-| Validation reports | `docs/v7-implementation/P44-*.md`, `P44-REGRESSION-REPORT.md` | Complete |
-| Known limitations | § 5 | Recorded |
+| Integrity audit | `docs/v7-implementation/P45-REPORT.md` | Complete |
 
 ## 3. Governance state
 
 - Decision: **`READY_FOR_OWNER_APPROVAL`**.
-- Verification evidence: complete (all 16 checks passed, controls evaluated).
-- Missing and owner-only: A1 `final.verification`; A1, A2, A7 `final.delivery`, bound to the release subject digest.
-- Delivery gate: refused for exactly those reasons. No approval was fabricated.
+- Verification evidence: complete; controls evaluated.
+- Missing and owner-only: A1 `final.verification`; A1, A2, A7 `final.delivery`, each bound to:
+
+```
+release_commit:          9cfcd8143585d8c0c8e4e7ff40c7138f399b59cb
+release_subject_digest:  sha256:e69464e750737ad575c657e52a3dcf40c7296aa3a8e6372f468f227d80688df1
+evidence_digest:         sha256:915e3dffcbf717d71b856bc214346d69a9ffca6cb1307a0c666a90aec06c7d93
+controls_digest:         sha256:0b160ae61f49703afc045e096961a97624f4f9d9538a24e0441de831d2db2df5
+checklist_digest:        sha256:62968a3105a15cc182c282b97ef2ac82a0619a4a6a9fec4b9393cab8ead66f43
+policy_version:          final.governance/1
+subject_digest:          sha256:c3eb25e6df411c15393ed796c62b460608e37300d92b0f6f4d8e38ac6a930fbb
+```
+
+- Delivery gate: refused for exactly those four approvals.
 - External blockers reported separately: privileged TCB reinstall/rollback; host live sessions.
 
 ## 4. Owner actions before publication
 
-1. Review `P44-REPORT.md` and this document.
-2. Grant the four approvals bound to `sha256:ef14682a…` through governance. Publication is not authorized until they exist.
-3. Optional: validate the protected TCB reinstall (`P44-TCB-VALIDATION.md` § 4) and host live sessions.
-4. Apply the GitHub description/topics (`P44-REPORT.md` § 13).
+1. Review `P45-REPORT.md` and this document.
+2. Create the four approvals (§3 bindings) as `final.approval/1` records and validate them with `release_evaluator.py --approvals DIR`. No approval exists yet.
+3. Optional: validate the protected TCB reinstall (`P45-TCB-STATUS.md` § 3) and host live sessions.
+4. Apply the GitHub description/topics (`P45-REPORT.md`).
 5. Only then:
 
    ```bash
@@ -61,8 +72,7 @@
      --notes-file docs/releases/v7.0.0.md --latest
    ```
 
-   Rollback rules for each publication point: `docs/upgrading.md` § Rollback
-   (summarized below).
+   Rollback rules for each publication point: `docs/upgrading.md` § Rollback.
 
 ## 5. Known limitations
 
