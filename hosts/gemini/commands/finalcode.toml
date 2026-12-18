@@ -1,0 +1,2 @@
+description = "Run FinalCode coding and artifact-development audit"
+prompt = "Use the FinalCode skill to audit the current repository (Inspect mode when no argument is given). Mode argument: {{args}}"

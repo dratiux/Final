@@ -1,0 +1,2 @@
+description = "Route through Final (parent) to FinalCode"
+prompt = "Use the Final skill to route the current repository to FinalCode and present its verdict unchanged. Mode argument: {{args}}"
