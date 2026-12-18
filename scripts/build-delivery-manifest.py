@@ -23,7 +23,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SHIPPED_PREFIXES = ("skills/", "specs/", "hosts/", "plugin/", "scripts/",
-                    "assets/", "docs/")
+                    "assets/", "docs/", ".opencode/")
 SHIPPED_ROOT_FILES = ("README.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md",
                       "SUPPORT.md", "SUPPORTED.md", "CODE_OF_CONDUCT.md", "LICENSE",
                       "version.json")
@@ -31,7 +31,8 @@ EXCLUDED = ("archive/", "benchmarks/", "docs/internal/",
             "docs/p20-architecture-security-proof/",
             "docs/p32-v7-architecture-blueprint/", "docs/v7-implementation/")
 KIND_BY_PREFIX = (("skills/", "skill"), ("specs/", "spec"), ("hosts/", "host"),
-                  ("plugin/", "plugin"), ("scripts/", "script"), ("docs/", "doc"))
+                  ("plugin/", "plugin"), ("scripts/", "script"), ("docs/", "doc"),
+                  (".opencode/", "host"))
 
 
 def sha256_file(path):

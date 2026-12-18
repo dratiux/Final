@@ -62,6 +62,12 @@ requirements baseline is supplied.
   governance.
 - No evidence is fabricated or upgraded.
 
+## Internal references
+
+- `references/README.md` — ownership index for preserved verification knowledge.
+- `references/audit-core/`, `references/audit/`, `references/legacy/` — internal
+  reference material; not public product documentation.
+
 ## Outputs
 
 - `final.verification-report/1`, preserved verdict artifact + `final.envelope`

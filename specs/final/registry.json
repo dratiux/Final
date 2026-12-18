@@ -286,6 +286,14 @@
       "version": "1",
       "spec_file": "delivery/1.delivery.md",
       "capability_local_specs": []
+    },
+    "final.release": {
+      "contract_id": "final.release",
+      "title": "Repository-release workflow context and decision contract",
+      "status": "implemented",
+      "version": "1",
+      "spec_file": "release/1.release.md",
+      "capability_local_specs": []
     }
   },
   "capability_tag_states": {

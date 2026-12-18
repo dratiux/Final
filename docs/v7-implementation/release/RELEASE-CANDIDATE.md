@@ -57,12 +57,17 @@ No approval was fabricated. The release cannot be tagged until the owner grants 
 5. Grant explicit A7 approval.
 6. Only then:
    ```bash
+   # Preconditions: A7 approval recorded; clean tree; full validation green.
    git push origin main
    git tag -a v7.0.0 -m "Final v7.0.0"
+   git ls-remote --tags origin v7.0.0        # must print nothing before pushing
    git push origin v7.0.0
    gh release create v7.0.0 --repo dratiux/Final --title "Final v7.0.0" \
      --notes-file docs/releases/v7.0.0.md --latest
    ```
+
+   Rollback rules for each publication point: `docs/upgrading.md` § Rollback
+   (summarized below).
 
 ## 5. Known limitations
 
@@ -76,11 +81,15 @@ No approval was fabricated. The release cannot be tagged until the owner grants 
 
 ## 6. Rollback
 
-| Point | Action |
+| Point | Rule |
 |---|---|
-| Before tagging | Revert the release commit; `main` returns to the last validated state. |
-| After tagging, before publishing | Delete the local tag only; fix and re-tag. |
-| After publishing | **Never move/delete the tag.** Publish a corrective patch release. |
-| Runtime/state | Restore a Project State backup; the engine quarantines corrupt heads and restores the last valid revision. |
-| TCB | Use the installer's recorded rollback metadata. |
-| Installed skills | Restore the previous skills tree; existing artifacts remain valid. |
+| Before a tag exists | Ordinary corrective commits; the `v6.2.1` baseline is untouched. |
+| Local tag only | Remove the local tag only after `git ls-remote --tags origin v7.0.0` prints nothing; fix and re-tag. |
+| Tag pushed | Immutable: never delete, move or recreate. Use a corrective patch release. |
+| GitHub Release published | Preserve tag and release history; publish a corrective release documenting affected versions. |
+| Project State | Back up before migration; corrupt heads are quarantined and restored as a new revision; never fabricate approvals. |
+| Trusted installation | Use installer rollback metadata, then `verify` and preserve the audit output. |
+| Installed skills | Restore the previous tree; existing artifacts remain valid. |
+
+Full procedure: `docs/upgrading.md` § Rollback. Policy record:
+`docs/v7-implementation/P44-ROLLBACK-CORRECTION.md`.
