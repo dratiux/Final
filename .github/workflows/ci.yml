@@ -29,6 +29,9 @@ jobs:
       - name: Validate canonical stage registry
         run: python3 skills/final/scripts/stage_registry.py --validate
 
+      - name: Validate release manifest tooling (identity determinism)
+        run: python3 scripts/build-delivery-manifest.py --self-test
+
       - name: Run deterministic script self-tests
         # Integration tests live under engines/integration/ and are never run
         # here: they require a qualified environment.

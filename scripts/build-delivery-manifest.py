@@ -35,26 +35,9 @@ KIND_BY_PREFIX = (("skills/", "skill"), ("specs/", "spec"), ("hosts/", "host"),
                   (".opencode/", "host"))
 
 
-def canonical_bytes(root, rel):
-    """Bytes of a tracked artifact as published: the Git blob, not the checkout.
-
-    A working tree may carry CRLF variants (``* text=auto`` normalizes them in
-    the index), so hashing the checkout is not reproducible. ``git cat-file
-    blob :<path>`` reads the exact committed content. Falls back to file bytes
-    only when Git is unavailable (non-release tooling).
-    """
-    try:
-        proc = subprocess.run(["git", "-C", str(root), "cat-file", "blob", f":{rel}"],
-                              capture_output=True)
-        if proc.returncode == 0:
-            return proc.stdout
-    except OSError:
-        pass
-    return (Path(root) / rel).read_bytes()
-
-
-def sha256_artifact(root, rel):
-    return hashlib.sha256(canonical_bytes(root, rel)).hexdigest()
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent
+                       / "skills" / "final" / "scripts" / "engines"))
+from artifact_identity import artifact_sha256  # noqa: E402
 
 
 def shipped_paths(root):
@@ -154,14 +137,33 @@ def self_test():
         (tmp / ".gitattributes").write_text("* text=auto\n", encoding="utf-8")
         (tmp / "docs").mkdir()
         (tmp / "docs" / "a.txt").write_bytes(b"line one\nline two\n")
+        (tmp / "bin.py").write_bytes(b"print(1)\n")
         subprocess.run(["git", "-C", str(tmp), "add", "."], check=True)
         subprocess.run(["git", "-C", str(tmp), "commit", "-q", "-m", "base"], check=True)
         committed = hashlib.sha256(b"line one\nline two\n").hexdigest()
-        assert sha256_artifact(tmp, "docs/a.txt") == committed
+        assert artifact_sha256(tmp, "docs/a.txt") == committed
         # A CRLF checkout must not change the published artifact hash.
         (tmp / "docs" / "a.txt").write_bytes(b"line one\r\nline two\r\n")
         assert (tmp / "docs" / "a.txt").read_bytes() != b"line one\nline two\n"
-        assert sha256_artifact(tmp, "docs/a.txt") == committed
+        assert artifact_sha256(tmp, "docs/a.txt") == committed
+        # Fresh clone (different working directory) gives the same identity.
+        clone = tmp.parent / (tmp.name + "-clone")
+        subprocess.run(["git", "clone", "-q", str(tmp), str(clone)], check=True)
+        assert artifact_sha256(clone, "docs/a.txt") == committed
+        (clone / "docs" / "a.txt").write_bytes(b"line one\r\nline two\r\n")
+        assert artifact_sha256(clone, "docs/a.txt") == committed
+        import shutil as _shutil
+        _shutil.rmtree(clone, ignore_errors=True)
+        # Mode-only change: not part of identity v1. Where core.fileMode is
+        # true an uncommitted change is refused as dirty; where Git cannot
+        # observe it (this filesystem), identity is simply unchanged.
+        (tmp / "bin.py").chmod(0o755)
+        mode_observed = "bin.py" in dirty_shipped_paths(tmp)
+        subprocess.run(["git", "-C", str(tmp), "add", "bin.py"], check=True)
+        subprocess.run(["git", "-C", str(tmp), "commit", "-q", "-m", "mode"], check=True)
+        # ...and a committed mode-only change does not alter identity v1
+        # (documented limitation: modes are not part of the subject).
+        assert artifact_sha256(tmp, "bin.py") == hashlib.sha256(b"print(1)\n").hexdigest()
         # A real (non-normalized) change must refuse, not silently hash the index.
         (tmp / "docs" / "a.txt").write_bytes(b"real content change\n")
         assert dirty_shipped_paths(tmp) == ["docs/a.txt"], dirty_shipped_paths(tmp)

@@ -62,55 +62,17 @@ OWNER_APPROVALS = (("final.verification", "A1"),
 CHECKLIST_IDS = ("DL-C1", "DL-C2", "DL-C3", "DL-C4", "DL-C5", "DL-C6")
 
 
-def canonical_json(obj):
-    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-
-
-def sha256_text(text):
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
-
-
-def sha256_file(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as fh:
-        for chunk in iter(lambda: fh.read(65536), b""):
-            h.update(chunk)
-    return h.hexdigest()
+# Release artifact identity is owned by artifact_identity.py (single
+# authoritative implementation); these names are re-exported for consumers.
+sys.path.insert(0, str(Path(__file__).resolve().parent / "engines"))
+from artifact_identity import (  # noqa: E402
+    ARTIFACT_IDENTITY_VERSION, artifact_sha256, canonical_json,
+    release_subject, release_subject_digest, release_subject_sha, sha256_text,
+)
 
 
 def _hash_ok(value):
     return isinstance(value, str) and len(value) == 64 and all(c in "0123456789abcdef" for c in value.lower())
-
-
-def canonical_sha256(root, rel):
-    """Published bytes: the Git blob when available, else the checkout file."""
-    import subprocess
-    try:
-        proc = subprocess.run(["git", "-C", str(root), "cat-file", "blob", f":{rel}"],
-                              capture_output=True)
-        if proc.returncode == 0:
-            return hashlib.sha256(proc.stdout).hexdigest()
-    except OSError:
-        pass
-    return sha256_file(Path(root) / rel)
-
-
-def release_subject(manifest):
-    """The exact release subject an approval binds to (no cycles)."""
-    return {"release": manifest.get("release"),
-            "artifacts": sorted(({"path": a.get("path"), "sha256": a.get("sha256")}
-                                 for a in manifest.get("artifacts") or []),
-                                key=lambda a: str(a["path"])),
-            "version_sync": [{"path": c.get("path"), "value": c.get("value")}
-                             for c in (manifest.get("version_sync") or {}).get("carriers") or []]}
-
-
-def release_subject_sha(manifest):
-    return sha256_text(canonical_json(release_subject(manifest)))
-
-
-def release_subject_digest(manifest):
-    return "sha256:" + release_subject_sha(manifest)
 
 
 def evidence_semantic_digest(evidence):
@@ -197,7 +159,7 @@ def manifest_errors(manifest, root=None):
             real = Path(root) / path
             if not real.is_file():
                 errs.append(f"{path}: artifact missing from the tree")
-            elif canonical_sha256(root, path) != art["sha256"]:
+            elif artifact_sha256(root, path) != art["sha256"]:
                 errs.append(f"{path}: hash mismatch")
     sync = manifest.get("version_sync") or {}
     if sync.get("ok") is not True:

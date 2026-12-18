@@ -31,7 +31,9 @@ PROJECT_ID = "prj_final_repository_release"
 TMP = Path("/tmp/opencode/p44")
 
 sys.path.insert(0, str(REPO_ROOT / "skills" / "final" / "scripts"))
+sys.path.insert(0, str(REPO_ROOT / "skills" / "final" / "scripts" / "engines"))
 from release_evaluator import release_subject_digest  # noqa: E402
+from artifact_identity import artifact_sha256  # noqa: E402
 
 SECRET_PATTERNS = (
     ("aws-access-key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
@@ -93,17 +95,6 @@ def _secret_scan(root, manifest):
     return (0 if not unjustified else 1), report.encode()
 
 
-def _canonical_sha256(root, rel):
-    try:
-        proc = subprocess.run(["git", "-C", str(root), "cat-file", "blob", f":{rel}"],
-                              capture_output=True)
-        if proc.returncode == 0:
-            return hashlib.sha256(proc.stdout).hexdigest()
-    except OSError:
-        pass
-    return hashlib.sha256((Path(root) / rel).read_bytes()).hexdigest()
-
-
 def _manifest_verify(root, manifest):
     problems = []
     for art in manifest.get("artifacts") or []:
@@ -111,7 +102,7 @@ def _manifest_verify(root, manifest):
         if not path.is_file():
             problems.append(f"{art['path']}: missing")
             continue
-        if _canonical_sha256(root, art["path"]) != art["sha256"]:
+        if artifact_sha256(root, art["path"]) != art["sha256"]:
             problems.append(f"{art['path']}: hash mismatch")
     return (0 if not problems else 1), json.dumps({"problems": problems}).encode()
 
