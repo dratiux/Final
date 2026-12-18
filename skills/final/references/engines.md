@@ -23,6 +23,12 @@ user-facing products and are never presented as separate capabilities.
 | `harness.py` | Control evaluation and approval run records |
 | `final_deploy.py` | Release preparation; deployment execution always refused |
 
+## Shared release infrastructure
+
+| Script | Purpose |
+|---|---|
+| `artifact_identity.py` | Canonical release artifact identity: hashing of committed Git blob content and the release subject digest (single authoritative implementation) |
+
 ## Internal validation
 
 | Script | Purpose |

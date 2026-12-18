@@ -157,8 +157,8 @@ def classify_installation(root, euid=None):
 
 
 def _sibling_scanner():
-    return (Path(__file__).resolve().parents[2] / "finalsecurity" / "scripts"
-            / "final_security.py")
+    # The scanner is a sibling engine in this skill's engines/ directory.
+    return Path(__file__).resolve().parent / "final_security.py"
 
 
 def resolve_scanner(protected_root=None):
@@ -458,20 +458,38 @@ def verify_bundle(proof_path, target=None, require_trusted=False):
 
 
 def self_test():
+    """Deterministic unit test. Never requires a privileged host installation.
+
+    The real protected installation is exercised only by the qualified
+    integration test (integration/security_proof_live.py).
+    """
     import shutil
     tmp = Path(tempfile.mkdtemp(prefix="security_proof_"))
+    # Hard proof that this unit test never consults the host's protected root.
+    host_root = DEFAULT_PROTECTED_ROOT
+    original_classify = globals()["classify_installation"]
+
+    def _guarded_classify(root, euid=None):
+        assert Path(root) != host_root, \
+            "deterministic self-test consulted the host protected installation"
+        return original_classify(root, euid)
+
+    globals()["classify_installation"] = _guarded_classify
     try:
+        # Injected, non-existent protected root => deterministic Class 0.
+        fixture_root = tmp / "protected-root"
         repo = tmp / "repo"
         repo.mkdir()
-        (repo / "app.py").write_text('KEY = "AKIA' + "Z" * 16 + '"\n', encoding="utf-8")
+        (repo / "app.py").write_text('KEY = "AKIA' + "Z" * 16 + '\n', encoding="utf-8")
         out = tmp / "out"
-        result = run_scan(repo, out)
+        result = run_scan(repo, out, protected_root=fixture_root)
         assert result["proof_path"] and result["valid"], result
         # Caller (this repo copy) is outside any protected root -> never trusted.
         assert result["trusted"] is False, result
-        assert result["trust_class"] in ("unprotected", "protected"), result
+        assert result["trust_class"] == "unprotected", result
         proof = json.loads(Path(result["proof_path"]).read_text(encoding="utf-8"))
         assert proof["artifact"] == PROOF_ARTIFACT and proof["version"] == "1"
+        assert proof["protected_root"] == str(fixture_root)
         # T4: unchanged target verifies; modified target does not.
         v = verify_bundle(result["proof_path"], target=repo)
         assert v["valid"], v
@@ -489,16 +507,55 @@ def self_test():
         rep.write_text(rep.read_text(encoding="utf-8") + " ", encoding="utf-8")
         v4 = verify_bundle(result["proof_path"])
         assert not v4["valid"], v4
+        # Missing proof metadata -> rejected.
+        incomplete = {k: val for k, val in proof.items() if k != "manifest_digest"}
+        ip = tmp / "incomplete.proof.json"
+        ip.write_text(json.dumps(incomplete), encoding="utf-8")
+        vi = verify_bundle(ip)
+        assert not vi["valid"] and any("missing field" in r for r in vi["reasons"]), vi
         # Empty target: scan runs (diagnostic) but proof is incomplete.
         empty = tmp / "empty"; empty.mkdir()
-        r_empty = run_scan(empty, tmp / "out-empty")
+        r_empty = run_scan(empty, tmp / "out-empty", protected_root=fixture_root)
         assert r_empty["proof_path"] is not None
         ve = verify_bundle(r_empty["proof_path"])
         assert not ve["valid"] and any("incomplete" in r for r in ve["reasons"]), ve
-        print("security_proof self-test OK (class0 diagnostic bundle, T4 binding, "
-              "forgery/tamper rejection, empty-scan incompleteness)")
+
+        # Scanner unavailability / execution failure / malformed output all
+        # fail closed (never a trusted result).
+        def fake_scanner(name, body):
+            path = tmp / name
+            path.write_text(
+                "import re, sys\n"
+                "PATTERNS = [('fake', re.compile('x'))]\n"
+                "PRODUCT_VERSION = 'fake'\n" + body, encoding="utf-8")
+            return path
+
+        f_fail = fake_scanner("fake_fail.py", "sys.exit(1)\n")
+        f_garbage = fake_scanner("fake_garbage.py", "print('not json')\n")
+        f_no_env = fake_scanner("fake_no_env.py", "print('{}')\n")
+        original = globals()["_sibling_scanner"]
+        try:
+            globals()["_sibling_scanner"] = lambda: tmp / "missing-scanner.py"
+            r = run_scan(repo, tmp / "neg-missing", protected_root=fixture_root)
+            assert not r["valid"] and any("scanner unavailable" in x for x in r["reasons"]), r
+            for fake, needle in ((f_fail, "invocation failed"), (f_garbage, "unparseable"),
+                                 (f_no_env, "unparseable")):
+                globals()["_sibling_scanner"] = lambda f=fake: f
+                r = run_scan(repo, tmp / ("neg-" + fake.stem), protected_root=fixture_root)
+                assert not r["valid"] and r["trusted"] is False, (fake, r)
+                assert any(needle in x for x in r["reasons"]), (fake, r)
+        finally:
+            globals()["_sibling_scanner"] = original
+
+        print("security_proof self-test OK (deterministic class0 bundle, T4 binding, "
+              "forgery/tamper/missing-metadata rejection, empty-scan incompleteness, "
+              "scanner unavailable/failure/malformed fail-closed)")
     finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+        globals()["classify_installation"] = original_classify
+        try:
+            shutil.rmtree(tmp)
+        except OSError as exc:  # never hides the original test error
+            print(f"warning: cleanup failed: {exc}", file=sys.stderr)
 
 
 def main(argv):

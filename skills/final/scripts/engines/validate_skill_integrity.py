@@ -170,7 +170,9 @@ def _resolve(ref, file_dir, skill_root):
 def _repo_root(skill_root):
     p = skill_root
     for _ in range(10):
-        if os.path.isdir(os.path.join(p, ".git")):
+        # .git is a directory in a normal checkout and a file in a Git
+        # worktree or submodule; both are valid repository roots.
+        if os.path.exists(os.path.join(p, ".git")):
             return p
         parent = os.path.dirname(p)
         if parent == p:
@@ -602,6 +604,11 @@ def self_test():
         assert {h["codepoint"] for h in r4["unicode_hygiene"]["prohibited_characters"]} == {"U+00AD"}, r4["unicode_hygiene"]
         assert len(r2["outdated_version_warnings"]) == 1, r2  # warning, not error
         shutil.rmtree(tmp2)
+        # A Git worktree marks the repo root with a .git *file*, not a directory.
+        wt = os.path.join(tmp2, "worktree")
+        os.makedirs(os.path.join(wt, "skills", "final"))
+        open(os.path.join(wt, ".git"), "w", encoding="utf-8").write("gitdir: /elsewhere\n")
+        assert _repo_root(os.path.join(wt, "skills", "final")) == wt, "worktree .git file not recognized"
         print("validate_skill_integrity self-test OK")
     finally:
         if os.path.isdir(tmp):

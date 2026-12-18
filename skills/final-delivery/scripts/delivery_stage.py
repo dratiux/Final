@@ -30,12 +30,9 @@ CHECK_RESULTS = ("pass", "fail", "not-evaluated")
 REQUIRED_CHECKS = ("DL-C1", "DL-C2", "DL-C3", "DL-C4", "DL-C5", "DL-C6")
 
 
-def sha256_file(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as fh:
-        for chunk in iter(lambda: fh.read(65536), b""):
-            h.update(chunk)
-    return h.hexdigest()
+_ENGINES = Path(__file__).resolve().parents[2] / "final" / "scripts" / "engines"
+sys.path.insert(0, str(_ENGINES))
+from artifact_identity import artifact_sha256  # noqa: E402
 
 
 def _hash_ok(value):
@@ -79,7 +76,7 @@ def validate(manifest, root=None):
             real = Path(root) / path
             if not real.is_file():
                 errs.append(f"{path}: listed artifact is missing")
-            elif sha256_file(real) != art["sha256"]:
+            elif artifact_sha256(root, path) != art["sha256"]:
                 errs.append(f"{path}: hash mismatch")
     sync = manifest.get("version_sync") or {}
     if sync.get("ok") is not True:

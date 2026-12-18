@@ -1,10 +1,7 @@
 <div align="center">
 
 <a href="https://github.com/dratiux/Final">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/branding/final/master-logo-dark.png" />
-    <img src="assets/branding/final/master-logo-light.png" alt="Final" width="468" />
-  </picture>
+  <img src="assets/final-logo-dark.png" alt="Final" width="468" />
 </a>
 
 <p>&nbsp;</p>

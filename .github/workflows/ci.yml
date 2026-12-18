@@ -6,8 +6,8 @@ on:
   pull_request:
 
 jobs:
-  checks:
-    name: Skill integrity, self-tests, host surfaces, benchmark regression
+  deterministic:
+    name: Deterministic validation (no privileges)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -19,15 +19,25 @@ jobs:
         with:
           python-version: "3.x"
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
       - name: Validate skill integrity (all nine skills)
         run: python3 skills/final/scripts/engines/validate_skill_integrity.py
 
       - name: Validate canonical stage registry
         run: python3 skills/final/scripts/stage_registry.py --validate
 
+      - name: Validate release manifest tooling (identity determinism)
+        run: python3 scripts/build-delivery-manifest.py --self-test
+
       - name: Run deterministic script self-tests
+        # Integration tests live under engines/integration/ and are never run
+        # here: they require a qualified environment.
         run: |
-          for script in skills/*/scripts/*.py \
+          for script in skills/final-*/scripts/*.py \
+                        skills/final/scripts/*.py \
                         skills/final/scripts/engines/*.py \
                         skills/final/scripts/engines/tests/*.py; do
             echo "::group::$script --self-test"
@@ -41,11 +51,21 @@ jobs:
       - name: Public identity scan
         run: python3 scripts/check-public-identity.py
 
+      - name: Single-brand identity check
+        run: python3 scripts/check-branding.py
+
       - name: Documentation link check
         run: python3 scripts/check-doc-links.py
 
       - name: Validate version synchronization
         run: python3 scripts/validate-version-sync.py
+
+      - name: Validate release rollback documentation
+        run: python3 scripts/validate-release-docs.py
+
+      - name: Plugin registration tests
+        working-directory: plugin
+        run: node --test final.test.mjs
 
       - name: Validate benchmark regression
         # Benchmark tooling is CI-scoped, not a runtime skill artifact: write
@@ -68,3 +88,79 @@ jobs:
         # output-root contract: stdlib-only, deterministic, exits non-zero on
         # any pinned-value drift.
         run: python3 specs/final/scripts/validate-specs.py
+
+  security-integration:
+    name: Protected security integration (qualified environment only)
+    # Set the FINAL_SECURITY_RUNNER repository variable to a self-hosted
+    # runner label that has a real protected installation.
+    runs-on: ${{ vars.FINAL_SECURITY_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    outputs:
+      qualified: ${{ steps.qualify.outputs.qualified }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Check environment qualification
+        id: qualify
+        run: |
+          if [ -d /usr/local/lib/final-trusted ]; then
+            echo "qualified=true" >> "$GITHUB_OUTPUT"
+            echo "Protected installation present; integration test will run."
+          else
+            echo "qualified=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=SKIPPED_ENVIRONMENT_NOT_QUALIFIED::No protected installation on this runner; integration test not run (never reported as pass)."
+          fi
+
+      - name: Run protected integration test
+        if: steps.qualify.outputs.qualified == 'true'
+        run: python3 skills/final/scripts/engines/integration/security_proof_live.py
+
+  aggregate:
+    name: Aggregate result
+    needs: [deterministic, security-integration]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Summarize statuses
+        env:
+          DETERMINISTIC: ${{ needs.deterministic.result }}
+          INTEGRATION: ${{ needs.security-integration.result }}
+          INTEGRATION_QUALIFIED: ${{ needs.security-integration.outputs.qualified }}
+          # Set to 'true' only for release contexts where the protected
+          # integration is mandatory; a skip then blocks the workflow.
+          INTEGRATION_REQUIRED: ${{ vars.FINAL_SECURITY_INTEGRATION_REQUIRED || 'false' }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          det = os.environ.get("DETERMINISTIC", "")
+          integ = os.environ.get("INTEGRATION", "")
+          qualified = os.environ.get("INTEGRATION_QUALIFIED") == "true"
+          required = os.environ.get("INTEGRATION_REQUIRED") == "true"
+          det_status = "PASS" if det == "success" else "FAIL"
+          if integ == "success" and qualified:
+              int_status = "PASS"
+          elif integ == "success" and not qualified:
+              int_status = "SKIPPED_ENVIRONMENT_NOT_QUALIFIED"
+          elif integ in ("failure", "cancelled"):
+              int_status = "FAIL"
+          else:
+              int_status = "NOT_APPLICABLE"
+          if det_status == "FAIL" or int_status == "FAIL":
+              overall = "FAIL"
+          elif int_status == "SKIPPED_ENVIRONMENT_NOT_QUALIFIED" and required:
+              overall = "BLOCKED"
+          elif int_status == "SKIPPED_ENVIRONMENT_NOT_QUALIFIED":
+              overall = "PASS_WITH_INTEGRATION_SKIPPED"
+          else:
+              overall = "PASS"
+          summary = {"deterministic": det_status,
+                     "security_integration": int_status,
+                     "integration_required": required,
+                     "overall": overall}
+          print(json.dumps(summary, indent=2))
+          sys.exit(0 if overall.startswith("PASS") else 1)
+          PY

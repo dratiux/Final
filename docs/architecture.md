@@ -70,3 +70,7 @@ read-only compatibility fallback and is never auto-migrated.
 `archive/` and `docs/p20-architecture-security-proof/` preserve historical
 records. They are intentionally excluded from the current product narrative
 and from the public documentation index.
+
+## Release identity
+
+Release artifacts are identified by the SHA-256 of their committed Git blob content, never by checkout bytes, so line-ending settings, operating system and locale cannot change the identity. One authoritative implementation (`skills/final/scripts/engines/artifact_identity.py`) owns the algorithm and every release tool imports it. The release subject binds the release identity, the sorted artifact digests and the version carriers; approvals bind to that subject. The normative specification is `specs/final/release/1.release.md` §13.

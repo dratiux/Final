@@ -5,8 +5,7 @@ description: Final - the parent product and workflow orchestrator. Runs the eigh
 
 # Final — Parent Product and Workflow Orchestrator
 
-Version: 7.0.0
-
+Version: 7.0.1
 Final is the product. It coordinates the complete project lifecycle through
 eight official stages and is the only user-facing product identity.
 

@@ -24,6 +24,9 @@ Statuses: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `IMPLEMENTED` · `VERIF
 | P50 | Public product and repository audit | PASS (metadata owner action) | P49 | `P50-REPORT.md` |
 | P51 | Full regression and candidate validation | PASS | P50 | `P51-REPORT.md` |
 | P52 | Release readiness and publication preparation | COMPLETE (publication authorization pending) | P51 | `P52-REPORT.md` |
+| P53 | Authorized publication execution | COMPLETE — PUBLISHED AND VERIFIED | P52 | `PUBLICATION-EXECUTION-REPORT.md` |
+| P54 | Post-release CI/security remediation | COMPLETE WITH ENVIRONMENT LIMITATIONS | P53 | `P53-POST-RELEASE-CI-SECURITY-REMEDIATION/P53-FINAL-REPORT.md` |
+| P54b | Release traceability reconciliation & v7.0.1 preparation (P54 directive) | COMPLETE WITH CI ENVIRONMENT LIMITATION | P54 | `P54-RELEASE-TRACEABILITY-V701/P54-FINAL-REPORT.md` |
 
 ## Release blockers
 
@@ -32,7 +35,7 @@ Statuses: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `IMPLEMENTED` · `VERIF
 - Nine-command TUI listing and non-OpenCode host live checks (owner environment).
 - GitHub repository description/topics (owner-applied).
 
-Classification: `IMPLEMENTATION_COMPLETE_RELEASE_READY_FOR_PUBLICATION`. Delivery decision `APPROVED` for release subject `sha256:e69464e7…`; publication authorization pending. No tag, push, or release was performed.
+Classification: `PUBLICATION_COMPLETE_AND_VERIFIED`. v7.0.0 was published at release commit `9cfcd81…` (tag `v7.0.0`, GitHub Release latest); `v6.2.1` is unchanged.
 
 ## Git baseline for this implementation
 

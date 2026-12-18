@@ -54,9 +54,15 @@ Final is an evidence-governed lifecycle product. Contributions are welcome when 
 python3 skills/final/scripts/engines/validate_skill_integrity.py
 
 # Every deterministic self-test
-for s in skills/*/scripts/*.py skills/final/scripts/engines/*.py skills/final/scripts/engines/tests/*.py; do
+for s in skills/final-*/scripts/*.py skills/final/scripts/*.py \
+         skills/final/scripts/engines/*.py skills/final/scripts/engines/tests/*.py; do
   python3 "$s" --self-test
 done
+
+# Qualified protected-installation integration (never a deterministic unit test):
+# runs only where /usr/local/lib/final-trusted is a real Class 1 installation,
+# otherwise it reports SKIPPED_ENVIRONMENT_NOT_QUALIFIED.
+python3 skills/final/scripts/engines/integration/security_proof_live.py
 
 # Stage registry
 python3 skills/final/scripts/stage_registry.py --validate

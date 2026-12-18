@@ -52,3 +52,18 @@ Security scanning is heuristic credential-shape detection. Zero observations
 is not proof of security, and false-negative rates are not measured without
 ground truth. No absolute security or complete prompt-injection prevention is
 claimed.
+
+## Test categories
+
+Final distinguishes four kinds of security validation, and never presents one as another:
+
+| Category | Runs where | Requirements | Reported status |
+|---|---|---|---|
+| Deterministic unit/self-tests | Every environment, including CI | No root, no protected installation, controlled fixtures | `PASS` / `FAIL` |
+| Qualified protected integration | Only where a real Class 1 installation exists | Actual ownership, permissions, digests, interpreter, scanner | `PASS` / `FAIL` / `SKIPPED_ENVIRONMENT_NOT_QUALIFIED` |
+| Security negative tests | Every environment | Explicit rejection of missing/forged/stale evidence | `PASS` / `FAIL` |
+| End-to-end trust verification | Qualified environment | Scan → proof → verify with the real installation | `PASS` / `FAIL` / `SKIPPED_ENVIRONMENT_NOT_QUALIFIED` |
+
+Status vocabulary: `PASS`, `FAIL`, `SKIPPED_ENVIRONMENT_NOT_QUALIFIED`, `NOT_APPLICABLE`, `BLOCKED`.
+
+A skipped mandatory integration is never counted as passed. A fixture or mock is never presented as a live protected installation. A deterministic test must not consult the host's protected installation; the qualified integration test is the only place that does.

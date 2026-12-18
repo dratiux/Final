@@ -35,12 +35,9 @@ KIND_BY_PREFIX = (("skills/", "skill"), ("specs/", "spec"), ("hosts/", "host"),
                   (".opencode/", "host"))
 
 
-def sha256_file(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as fh:
-        for chunk in iter(lambda: fh.read(65536), b""):
-            h.update(chunk)
-    return h.hexdigest()
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent
+                       / "skills" / "final" / "scripts" / "engines"))
+from artifact_identity import artifact_sha256  # noqa: E402
 
 
 def shipped_paths(root):
@@ -67,10 +64,34 @@ def kind_for(rel):
     return "doc"
 
 
+def dirty_shipped_paths(root):
+    """Tracked-shipped modifications/deletions and new shippable files."""
+    try:
+        proc = subprocess.run(["git", "-C", str(root), "status", "--porcelain"],
+                              capture_output=True, text=True)
+    except OSError:
+        return []
+    if proc.returncode != 0:
+        return []
+    dirty = []
+    for line in proc.stdout.splitlines():
+        path = line[3:].strip().strip('"')
+        if " -> " in path:
+            path = path.split(" -> ", 1)[1]
+        if path in SHIPPED_ROOT_FILES or (path.startswith(SHIPPED_PREFIXES)
+                                         and not path.startswith(EXCLUDED)):
+            dirty.append(path)
+    return dirty
+
+
 def build(root):
     root = Path(root)
+    dirty = dirty_shipped_paths(root)
+    if dirty:
+        raise SystemExit("refusing to build a release manifest from a dirty tree "
+                         "(commit or revert first): " + ", ".join(dirty[:20]))
     version = json.loads((root / "version.json").read_text(encoding="utf-8"))["version"]
-    artifacts = [{"path": rel, "sha256": sha256_file(root / rel), "kind": kind_for(rel)}
+    artifacts = [{"path": rel, "sha256": artifact_sha256(root, rel), "kind": kind_for(rel)}
                  for rel in shipped_paths(root)]
     carriers = [{"path": "version.json", "value": version, "ok": True}]
     changelog = (root / "CHANGELOG.md").read_text(encoding="utf-8")
@@ -106,7 +127,62 @@ def build(root):
     }
 
 
+def self_test():
+    import tempfile
+    tmp = Path(tempfile.mkdtemp(prefix="final_manifest_"))
+    try:
+        subprocess.run(["git", "init", "-q", str(tmp)], check=True)
+        subprocess.run(["git", "-C", str(tmp), "config", "user.email", "t@example.com"], check=True)
+        subprocess.run(["git", "-C", str(tmp), "config", "user.name", "T"], check=True)
+        (tmp / ".gitattributes").write_text("* text=auto\n", encoding="utf-8")
+        (tmp / "docs").mkdir()
+        (tmp / "docs" / "a.txt").write_bytes(b"line one\nline two\n")
+        (tmp / "bin.py").write_bytes(b"print(1)\n")
+        subprocess.run(["git", "-C", str(tmp), "add", "."], check=True)
+        subprocess.run(["git", "-C", str(tmp), "commit", "-q", "-m", "base"], check=True)
+        committed = hashlib.sha256(b"line one\nline two\n").hexdigest()
+        assert artifact_sha256(tmp, "docs/a.txt") == committed
+        # A CRLF checkout must not change the published artifact hash.
+        (tmp / "docs" / "a.txt").write_bytes(b"line one\r\nline two\r\n")
+        assert (tmp / "docs" / "a.txt").read_bytes() != b"line one\nline two\n"
+        assert artifact_sha256(tmp, "docs/a.txt") == committed
+        # Fresh clone (different working directory) gives the same identity.
+        clone = tmp.parent / (tmp.name + "-clone")
+        subprocess.run(["git", "clone", "-q", str(tmp), str(clone)], check=True)
+        assert artifact_sha256(clone, "docs/a.txt") == committed
+        (clone / "docs" / "a.txt").write_bytes(b"line one\r\nline two\r\n")
+        assert artifact_sha256(clone, "docs/a.txt") == committed
+        import shutil as _shutil
+        _shutil.rmtree(clone, ignore_errors=True)
+        # Mode-only change: not part of identity v1. Where core.fileMode is
+        # true an uncommitted change is refused as dirty; where Git cannot
+        # observe it (this filesystem), identity is simply unchanged.
+        (tmp / "bin.py").chmod(0o755)
+        mode_observed = "bin.py" in dirty_shipped_paths(tmp)
+        subprocess.run(["git", "-C", str(tmp), "add", "bin.py"], check=True)
+        subprocess.run(["git", "-C", str(tmp), "commit", "-q", "-m", "mode"], check=True)
+        # ...and a committed mode-only change does not alter identity v1
+        # (documented limitation: modes are not part of the subject).
+        assert artifact_sha256(tmp, "bin.py") == hashlib.sha256(b"print(1)\n").hexdigest()
+        # A real (non-normalized) change must refuse, not silently hash the index.
+        (tmp / "docs" / "a.txt").write_bytes(b"real content change\n")
+        assert dirty_shipped_paths(tmp) == ["docs/a.txt"], dirty_shipped_paths(tmp)
+        try:
+            build(tmp)
+            raise AssertionError("dirty tree must be refused")
+        except SystemExit:
+            pass
+        print("build-delivery-manifest self-test OK (canonical blob hashing is checkout-independent; dirty tree refused)")
+    finally:
+        import shutil
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if "--self-test" in argv:
+        self_test()
+        return 0
     ap = argparse.ArgumentParser(prog="build-delivery-manifest.py")
     ap.add_argument("--output", required=True)
     ap.add_argument("--root", default=str(REPO_ROOT))
