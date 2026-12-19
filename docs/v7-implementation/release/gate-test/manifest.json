@@ -1,0 +1,40 @@
+{
+  "artifact": "final.delivery-manifest/1",
+  "schema_version": 1,
+  "project_id": "prj_final_repository_release",
+  "release": {
+    "product": "Final",
+    "version": "7.0.1",
+    "tag": "v7.0.1"
+  },
+  "artifacts": [
+    {
+      "path": "README.md",
+      "sha256": "bc3c63a2cc07b1def73940d7837fb015bb5dec8a1227c15fa66666dc8c8f9080",
+      "kind": "doc"
+    }
+  ],
+  "version_sync": {
+    "carriers": [
+      {
+        "path": "version.json",
+        "value": "7.0.1",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  "approvals": [],
+  "governance": {
+    "controls": [],
+    "verdict": "missing"
+  },
+  "rollback": {
+    "previous_manifest": "v6.2.1",
+    "procedure": "restore previous tree"
+  },
+  "checklist": [],
+  "blockers": [
+    "TEST FIXTURE - not a release"
+  ]
+}
