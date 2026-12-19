@@ -40,7 +40,11 @@ No product artifact changed.
 
 ## 5. PR, merge and CI
 
-Recorded in `P65-RESULTS.json` and the final local revision of this report (PR and merge IDs are assigned after the report is written).
+| Item | Value |
+|---|---|
+| PR | **#6** — https://github.com/dratiux/Final/pull/6 |
+| CI | Run **50426692116** on `4784e2a`: success |
+| Merge commit | **`dc0020a0998ea70f1e1abf9c7182c62cc1c2d0a1`** |
 
 ## 6. Remaining external requirements
 
