@@ -217,8 +217,8 @@
     },
     "final.gate-criteria": {
       "contract_id": "final.gate-criteria",
-      "title": "Gate Criteria shadow evaluation contract (non-authoritative)",
-      "status": "shadow-implemented",
+      "title": "Gate Criteria advisory evaluation contract (non-authoritative, wired into the verdict)",
+      "status": "implemented",
       "version": "1",
       "spec_file": "gate-criteria/1.gate-criteria.md",
       "capability_local_specs": []

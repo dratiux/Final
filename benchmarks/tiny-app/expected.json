@@ -1,29 +1,40 @@
 {
   "fixture_version": "1.0.0",
-  "blessed_from": "Actual pipeline execution on 2026-12-18 (P23): scanner/health/verdict candidate scripts at the digests below, executed over source/ in a temp out-dir. manifest_files_digest is the pipeline normalization (SHA-256 over canonical scanner manifest file entries) because the scanner manifest_digest binds the absolute target path and is not portable. Update only by re-running the pipeline, reviewing the normalized diff, and recording the reason in this file's change history (never auto-refresh).",
+  "blessed_from": "Actual pipeline execution (P75 re-cut, 2026-12-19): scanner/health/verdict candidate scripts at the digests below, executed over source/ in a temp out-dir. Previous golden encoded a hardcoded security exception and security_state BYPASSED with a clean health score; SECRET_KEY detection now observes the committed fixture credential and the verdict is NOT READY (exit 2) with a Confirmed Critical blocker. manifest_files_digest is the pipeline normalization (SHA-256 over canonical scanner manifest file entries) because the scanner manifest_digest binds the absolute target path and is not portable. Update only by re-running the pipeline, reviewing the normalized diff, and recording the reason in this file's change history (never auto-refresh). P77 (2026-12-19): verdict candidate digest re-pinned after the trust-boundary remediation; the normalized scanner/health/verdict results are unchanged.",
   "candidate_sha256": {
-    "scanner": "59f724b2cdff2bc8ee6c6b82a82164eea6985d4b5c5ccc85d792ddf77f07af99",
-    "health": "bb3e3d7c5594d603e3f5d8b837a49c520cfb72a1883077ca94145f0fe8437784",
-    "verdict": "282582cc20798da595546183e0a7c4776d98659821bf4ed863b8047e6b856152"
+    "scanner": "193db8fea048d12d04423f2195d13dc49de5cd399bfc1a376c336e9028f10a68",
+    "health": "c7b7ed606333b0a8b3c98770aa4cf10345c3f83b41414c016f378823cd11a0fc",
+    "verdict": "fac97ee4fe112693d9d06b9e686362e065af5f1ee3412d580cf384da972a14fb"
   },
   "expected": {
     "scanner": {
       "files_scanned": 3,
-      "observations": [],
-      "pattern_set_digest": "4d4c95e7726854068b98912c449b3e5bfff9807b97d692ecb962ecd7a94645b7",
+      "observations": [
+        {
+          "pattern": "secret-key-assignment",
+          "path": "config.py",
+          "line": 2,
+          "line_hash": "adf6f04f43d0a28f8bf62122599bb078a7ebb20284dca79c8ee4f2d98601445a"
+        }
+      ],
+      "pattern_set_digest": "a74e83da46b83c30fe425aa8738e843794a6ab1630d149b6a8a8cafdc7ac7e1f",
       "manifest_files_digest": "2ad35437e73b017736750cc1d228ae97f8eece88902f7ec589ff04824801310f"
     },
     "health": {
-      "score": 100.0,
+      "score": 95.0,
       "grade": "A+",
       "classification": "Excellent",
-      "deduction_finding_ids": []
+      "deduction_finding_ids": [
+        "FC-SEC-001"
+      ]
     },
     "verdict": {
-      "exit_code": 0,
-      "verdict": "READY TO SHIP",
-      "security_state": "BYPASSED",
-      "critical_security_blockers": []
+      "exit_code": 2,
+      "verdict": "NOT READY",
+      "security_state": "FAIL",
+      "critical_security_blockers": [
+        "FC-SEC-001"
+      ]
     }
   }
 }

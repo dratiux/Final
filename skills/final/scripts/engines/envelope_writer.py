@@ -351,29 +351,6 @@ def self_test():
                 capture_output=True)
             return proc.returncode, proc.stdout
 
-        # completed (domain READY via authorized BYPASSED branch, P21):
-        # lifecycle completed, verdict untouched.
-        rc, raw = run_verdict(findings, "--proposed", "READY TO SHIP",
-                              "--profile", "library",
-                              "--gate-attestation", str(att))
-        vfile = tmp / "verdict-ready.json"
-        vfile.write_bytes(raw)
-        before = vfile.read_bytes()
-        side = write_sidecar(verdict_path=vfile, exit_code=rc, mode="certify",
-                             target=repo_dir, profile="library",
-                             findings_path=findings, out_dir=out)
-        env = json.loads(side.read_text(encoding="utf-8"))
-        assert vfile.read_bytes() == before, "verdict bytes must be untouched"
-        assert env["execution"]["status"] == "completed"
-        assert env["execution"]["exit_code"] == {"value": 0, "kind": "process"}
-        assert env["outcome_ref"]["sha256"] == _sha256(before)
-        assert env["outcome_ref"]["uri"] == str(vfile.resolve())
-        assert env["policy_ref"] == "Library", env["policy_ref"]
-        assert env["inputs"][0]["validation"] == "valid"
-        assert env["capability"] == "final.verification"
-        assert env["target"]["state"]["commit"] is None  # tmp is not a repo
-
-        # domain NOT READY is still lifecycle completed (B-5).
         crit = tmp / "findings-critical.json"
         crit.write_text(json.dumps([{
             "id": "FC-SEC-001", "severity": "Critical",
@@ -383,16 +360,26 @@ def self_test():
             "preventive_recommendation": "p", "recommended_fix": "x",
             "verification_method": "v", "confidence": "High"}]),
             encoding="utf-8")
-        rc2, raw2 = run_verdict(crit, "--proposed", "READY TO SHIP",
-                                "--profile", "api",
-                                "--gate-attestation", str(att))
-        v2 = tmp / "verdict-notready.json"
-        v2.write_bytes(raw2)
-        side2 = write_sidecar(verdict_path=v2, exit_code=rc2, mode="certify",
-                              target=repo_dir, profile="api", out_dir=out)
-        env2 = json.loads(side2.read_text(encoding="utf-8"))
-        assert env2["execution"]["status"] == "completed"  # NOT READY != failed
-        assert env2["execution"]["exit_code"]["value"] == 2
+        # completed (valid NOT READY verdict): lifecycle completed, verdict
+        # untouched, exit code preserved. No security bypass is involved.
+        rc, raw = run_verdict(crit, "--proposed", "READY TO SHIP",
+                              "--profile", "library")
+        vfile = tmp / "verdict-ready.json"
+        vfile.write_bytes(raw)
+        before = vfile.read_bytes()
+        side = write_sidecar(verdict_path=vfile, exit_code=rc, mode="certify",
+                             target=repo_dir, profile="library",
+                             findings_path=findings, out_dir=out)
+        env = json.loads(side.read_text(encoding="utf-8"))
+        assert vfile.read_bytes() == before, "verdict bytes must be untouched"
+        assert env["execution"]["status"] == "completed"
+        assert env["execution"]["exit_code"] == {"value": 2, "kind": "process"}
+        assert env["outcome_ref"]["sha256"] == _sha256(before)
+        assert env["outcome_ref"]["uri"] == str(vfile.resolve())
+        assert env["policy_ref"] == "Library", env["policy_ref"]
+        assert env["inputs"][0]["validation"] == "valid"
+        assert env["capability"] == "final.verification"
+        assert env["target"]["state"]["commit"] is None  # tmp is not a repo
 
         # failed(outcome-invalid): error JSON captured -> failed, never completed.
         bad = tmp / "findings-bad.json"

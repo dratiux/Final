@@ -52,6 +52,14 @@ TCB_FILES = (
     "final_security.py",
     "validate_findings.py",
     "profile_resolution.py",
+    "approval_auth.py",
+    "gate_evaluator.py",
+)
+# Supporting files the TCB reads at runtime (criteria + judgment references).
+TCB_EXTRAS = (
+    "rules/gate-criteria.json",
+    "references/gates.md",
+    "references/security-gate.md",
 )
 
 
@@ -114,7 +122,7 @@ def classify_installation(root, euid=None):
     except (OSError, ValueError) as exc:
         return "unprotected", reasons + [f"install metadata unreadable: {exc}"], None
     files = metadata.get("files") or {}
-    for rel in TCB_FILES:
+    for rel in TCB_FILES + TCB_EXTRAS:
         if rel not in files:
             reasons.append(f"metadata missing TCB component: {rel}")
             continue
@@ -197,7 +205,7 @@ def run_scan(target, out_dir, protected_root=None):
     bundle verifies (integrity); `trusted` additionally requires Class 1.
     """
     target = Path(target).resolve()
-    out_dir = Path(out_dir)
+    out_dir = Path(out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     scanner, trust_class, reasons, metadata = resolve_scanner(protected_root)
     base = {"valid": False, "trusted": False, "trust_class": trust_class,
@@ -272,6 +280,15 @@ def run_scan(target, out_dir, protected_root=None):
     result["report_path"] = str(report_path)
     result["run_id"] = run_id
     result["manifest_digest"] = proof["manifest_digest"]
+    # In-memory evidence from the execution just performed: consumers of an
+    # authenticated scan must not re-read caller-writable files (TOCTOU).
+    result["scan_evidence"] = ({
+        "observations": report.get("observations") or [],
+        "manifest_digest": report.get("manifest_digest"),
+        "run_id": run_id,
+        "report_path": str(report_path.resolve()),
+        "report_sha256": _sha256(report_path.read_bytes()),
+    } if result["valid"] else None)
     return result
 
 
@@ -546,6 +563,16 @@ def self_test():
                 assert any(needle in x for x in r["reasons"]), (fake, r)
         finally:
             globals()["_sibling_scanner"] = original
+
+        # Relative out-dir resolves before the isolated scanner invocation.
+        cwd = os.getcwd()
+        try:
+            os.chdir(tmp)
+            rel = run_scan(repo, "relative-out", protected_root=fixture_root)
+            assert rel["proof_path"], rel
+            assert Path(rel["proof_path"]).is_absolute(), rel
+        finally:
+            os.chdir(cwd)
 
         print("security_proof self-test OK (deterministic class0 bundle, T4 binding, "
               "forgery/tamper/missing-metadata rejection, empty-scan incompleteness, "

@@ -30,7 +30,10 @@ ATTEST = {"gates": [{"name": "security", "result": "pass", "evidence": "run-1"}]
 # verification are covered by test_security_proof.py).
 PROOF_PASS = {"valid": True, "trusted": True, "trust_class": "protected",
               "reasons": [], "run_id": "test-run",
-              "manifest_digest": "0" * 64}
+              "manifest_digest": "0" * 64,
+              "scan_evidence": {"observations": [], "manifest_digest": "0" * 64,
+                                "run_id": "test-run", "report_path": None,
+                                "report_sha256": None}}
 
 
 def F(fid, severity="Critical", status="Confirmed", category="Security",
@@ -89,7 +92,8 @@ def self_test():
         must_raise(f"unknown profile {profile!r}", lambda p=profile: v.compute_verdict(
             [sec], proposed="READY TO SHIP", profile=p, security_proof_result=PROOF_PASS))
     # Case canonicalization matches the resolver.
-    r = v.compute_verdict([], proposed="READY TO SHIP", profile="sAaS", security_proof_result=PROOF_PASS)
+    r = v.compute_verdict([], proposed="READY TO SHIP", profile="sAaS", security_proof_result=PROOF_PASS,
+                          proof_authenticated=True)
     assert r["profile"] == "SaaS" and r["verdict"] == "READY TO SHIP", r
 
     # 2. Override files cannot downgrade/reclassify a blocker.
@@ -120,7 +124,8 @@ def self_test():
 
     # 5. Correctly labeled non-security Critical passes to the policy layer.
     perf = F("FC-PERF-001", category="Performance", classification="Confirmed Defect")
-    r = v.compute_verdict([perf], proposed="READY WITH WARNINGS", security_proof_result=PROOF_PASS)
+    r = v.compute_verdict([perf], proposed="READY WITH WARNINGS", security_proof_result=PROOF_PASS,
+                          proof_authenticated=True)
     assert r["verdict"] == "READY WITH WARNINGS" and r["non_security_critical"], r
 
     # 6. Multiple blockers named; unconfirmed candidates neither block nor confirm.
@@ -130,7 +135,8 @@ def self_test():
     assert r["unconfirmed_critical_candidates"] == ["FC-SEC-003"]
     for status in ("Needs Verification", "Not Verified"):
         r = v.compute_verdict([F("FC-SEC-010", status=status)],
-                              proposed="READY WITH WARNINGS", security_proof_result=PROOF_PASS)
+                              proposed="READY WITH WARNINGS", security_proof_result=PROOF_PASS,
+                              proof_authenticated=True)
         assert (r["verdict"], r["exit_code"]) == ("READY WITH WARNINGS", 1), (status, r)
 
     # 7. Schema validation fail-closed: duplicates, bad enum values, malformed records.
@@ -159,10 +165,10 @@ def self_test():
     for profile in sorted(v.OPTIONAL_SECURITY_PROFILES):
         must_raise(f"{profile} without attestation", lambda p=profile: v.compute_verdict(
             [], proposed="READY TO SHIP", profile=p))
-        r = v.compute_verdict([], proposed="READY TO SHIP", profile=profile,
-                              gate_attestation={"gates_executed": ["architecture"],
-                                                "security_exception": "no auth surface"})
-        assert r["verdict"] == "READY TO SHIP" and r["limitations"], (p, r)
+        must_raise(f"{profile} free-text exception", lambda p=profile: v.compute_verdict(
+            [], proposed="READY TO SHIP", profile=p,
+            gate_attestation={"gates_executed": ["architecture"],
+                              "security_exception": "no auth surface"}))
     must_raise("exception on API profile", lambda: v.compute_verdict(
         [], proposed="READY TO SHIP", profile="API",
         gate_attestation={"gates_executed": ["architecture"], "security_exception": "x"}))
@@ -178,14 +184,14 @@ def self_test():
         code, out, _ = cli([F("FC-SEC-010", status="Needs Verification")],
                            "--proposed", "READY WITH WARNINGS", "--gate-attestation", attest)
         assert code == 3 and out["verdict"] is None, (code, out)
-        # Authorized bypass via exception carrier still authorizes READY (BYPASSED).
+        # Free-text exception carrier is not authorization: fail closed.
         exc_file = Path(tmp) / "exc.json"
         exc_file.write_text(json.dumps(
             {"gates_executed": ["architecture"],
              "security_exception": "no auth surface"}), encoding="utf-8")
         code, out, _ = cli([], "--proposed", "READY TO SHIP", "--profile", "Library",
                            "--gate-attestation", str(exc_file))
-        assert code == 0 and out["security_state"] == "BYPASSED" and out["security_gate_attested"] is False, (code, out)
+        assert code == 3 and out["verdict"] is None, (code, out)
         # No attestation -> READY refused, exit 3.
         code, out, _ = cli([], "--proposed", "READY TO SHIP")
         assert code == 3 and out["verdict"] is None, (code, out)

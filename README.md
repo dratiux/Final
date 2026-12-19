@@ -112,7 +112,7 @@ Final's deterministic engines are internal, grouped by the stage that consumes t
 | Discovery and specification | Adaptive project-aware discovery, structured discovery specification, completion gate, approval baseline |
 | Architecture, design and planning | Artifact validators for components and ADRs, flows, states, API contracts, accessibility, task graphs and test mapping |
 | Development | Repository inspection conventions, pre-read credential gate, change-manifest verification |
-| Verification | Multi-gate engineering audit with a security gate, verdict artifact, health score, findings validation, Security Proof with snapshot scanning, envelope replay verification, change-set review, shadow gate evaluation |
+| Verification | Multi-gate engineering audit with a security gate, verdict artifact, health score, findings validation, Security Proof with snapshot scanning, envelope replay verification, change-set review, advisory gate evaluation |
 | Delivery | Release preparation and manifest verification, approval-chain revalidation; deployment execution is not implemented and is always refused |
 | Governance | Approval engine, Project State engine, stage registry and stage runner |
 | Release engineering | Canonical Git-blob release identity, delivery manifest, evidence collection, fail-closed release gate |

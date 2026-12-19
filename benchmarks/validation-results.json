@@ -1,15 +1,22 @@
 {
   "benchmarks": {
     "total_benchmarks": 9,
-    "valid": 9,
+    "valid": 0,
+    "structurally_valid": 9,
     "invalid": 0,
+    "verified_executable": 0,
+    "quarantined_unverified": 9,
     "results": [
       {
         "benchmark": "react-small",
         "metadata_loaded": true,
         "expected_findings_loaded": true,
         "golden_report_loaded": true,
-        "status": "valid",
+        "code_present": false,
+        "code_files": [],
+        "execution_status": "quarantined-unverified",
+        "verified": false,
+        "status": "structurally-valid",
         "issues": []
       },
       {
@@ -17,7 +24,11 @@
         "metadata_loaded": true,
         "expected_findings_loaded": true,
         "golden_report_loaded": true,
-        "status": "valid",
+        "code_present": false,
+        "code_files": [],
+        "execution_status": "quarantined-unverified",
+        "verified": false,
+        "status": "structurally-valid",
         "issues": []
       },
       {
@@ -25,7 +36,11 @@
         "metadata_loaded": true,
         "expected_findings_loaded": true,
         "golden_report_loaded": true,
-        "status": "valid",
+        "code_present": false,
+        "code_files": [],
+        "execution_status": "quarantined-unverified",
+        "verified": false,
+        "status": "structurally-valid",
         "issues": []
       },
       {
@@ -33,7 +48,11 @@
         "metadata_loaded": true,
         "expected_findings_loaded": true,
         "golden_report_loaded": true,
-        "status": "valid",
+        "code_present": false,
+        "code_files": [],
+        "execution_status": "quarantined-unverified",
+        "verified": false,
+        "status": "structurally-valid",
         "issues": []
       },
       {
@@ -41,7 +60,11 @@
         "metadata_loaded": true,
         "expected_findings_loaded": true,
         "golden_report_loaded": true,
-        "status": "valid",
+        "code_present": false,
+        "code_files": [],
+        "execution_status": "quarantined-unverified",
+        "verified": false,
+        "status": "structurally-valid",
         "issues": []
       },
       {
@@ -49,7 +72,11 @@
         "metadata_loaded": true,
         "expected_findings_loaded": true,
         "golden_report_loaded": true,
-        "status": "valid",
+        "code_present": false,
+        "code_files": [],
+        "execution_status": "quarantined-unverified",
+        "verified": false,
+        "status": "structurally-valid",
         "issues": []
       },
       {
@@ -57,7 +84,11 @@
         "metadata_loaded": true,
         "expected_findings_loaded": true,
         "golden_report_loaded": true,
-        "status": "valid",
+        "code_present": false,
+        "code_files": [],
+        "execution_status": "quarantined-unverified",
+        "verified": false,
+        "status": "structurally-valid",
         "issues": []
       },
       {
@@ -65,7 +96,11 @@
         "metadata_loaded": true,
         "expected_findings_loaded": true,
         "golden_report_loaded": true,
-        "status": "valid",
+        "code_present": false,
+        "code_files": [],
+        "execution_status": "quarantined-unverified",
+        "verified": false,
+        "status": "structurally-valid",
         "issues": []
       },
       {
@@ -73,7 +108,11 @@
         "metadata_loaded": true,
         "expected_findings_loaded": true,
         "golden_report_loaded": true,
-        "status": "valid",
+        "code_present": false,
+        "code_files": [],
+        "execution_status": "quarantined-unverified",
+        "verified": false,
+        "status": "structurally-valid",
         "issues": []
       }
     ]
@@ -83,16 +122,18 @@
     "issues": [],
     "summary": {
       "totalBenchmarks": 9,
-      "passed": 9,
+      "verifiedExecutable": 0,
+      "quarantinedUnverified": 9,
+      "passed": 0,
       "failed": 0,
       "changed": 0,
       "improved": 0,
       "regressed": 0,
-      "unchanged": 9,
-      "overallStability": "Stable",
+      "unchanged": 0,
+      "overallStability": "Unverified",
       "regressionCount": 0,
       "improvementCount": 0,
-      "compatibilityStatus": "Compatible"
+      "compatibilityStatus": "Not assessed"
     }
   },
   "coverage": {
@@ -130,6 +171,10 @@
     "status": "valid",
     "issues": [],
     "rulesCount": 20
+  },
+  "trackedResults": {
+    "status": "valid",
+    "issues": []
   },
   "overallStatus": "PASS"
 }

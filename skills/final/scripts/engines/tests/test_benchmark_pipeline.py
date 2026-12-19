@@ -61,15 +61,20 @@ def self_test():
     report = vr.run_pipeline(str(BENCH), repeat=2, timeout=30)
     assert report["status"] == "PASS", report["drift"]
     assert report["normalized"]["scanner"]["files_scanned"] == 3
-    assert report["normalized"]["health"]["score"] == 100.0
-    assert report["normalized"]["verdict"]["verdict"] == "READY TO SHIP"
+    assert [o["pattern"] for o in report["normalized"]["scanner"]["observations"]] ==         ["secret-key-assignment"]
+    assert report["normalized"]["health"]["score"] == 95.0
+    assert report["normalized"]["verdict"]["verdict"] == "NOT READY"
+    assert report["normalized"]["verdict"]["security_state"] == "FAIL"
+    assert report["normalized"]["verdict"]["critical_security_blockers"] == ["FC-SEC-001"]
     assert report["candidate"]["roles"]["scanner"]["sha256"]
     # Source revision is recorded when git metadata exists; in a gitless
     # clean copy head is legitimately None (recorded, never fabricated).
     assert "head" in report["candidate"]["source_revision"]
     assert len(report["runs"]) == 2
     for run in report["runs"]:
-        assert [s["exit_code"] for s in run["steps"]] == [0, 0, 0], run["steps"]
+        # The verdict step exits 2 (NOT READY): the security case is exercised,
+        # not skipped, and the pipeline compares that real outcome.
+        assert [s["exit_code"] for s in run["steps"]] == [0, 0, 2], run["steps"]
 
     with tempfile.TemporaryDirectory(prefix="pipeline_tests_") as td:
         tmp = Path(td)

@@ -227,17 +227,17 @@ def self_test():
                              findings_path=findings, attestation_path=att,
                              profile="api", out_dir=out)
         env = json.loads(env_path.read_text(encoding="utf-8"))
-        # P21: in this unprotected (Class 0) test environment the verdict's
-        # trusted scan runs but cannot authorize READY — routing completes
-        # honestly as failed(outcome-invalid) with a valid child reference.
-        assert rc == 3 and env["execution"]["status"] == "failed"
-        assert env["execution"]["reason"] == "outcome-invalid"
+        # In this unprotected (Class 0 / outside protected root) test
+        # environment the scan runs and the verdict is an honest NOT READY:
+        # routing completes with exit 2, never READY.
+        assert rc == 2 and env["execution"]["status"] == "completed"
+        assert env["execution"]["exit_code"]["value"] == 2
         assert env["capability"] == "final"
         assert "target" not in env and "policy_ref" not in env
         assert env["inputs"][0]["validation"] == "valid"
         assert env["inputs"][0]["produced_by"]["capability"] == "final.verification"
         assert env["inputs"][0]["produced_by"]["version"] == "1"
-        assert "outcome_ref" not in env
+        assert "outcome_ref" in env
         assert any("attestation ignored" in x for x in env["limitations"]), env["limitations"]
         # Injection fixture untouched and without effect on routing identity.
         assert (repo / "README.md").read_text(encoding="utf-8") == hostile

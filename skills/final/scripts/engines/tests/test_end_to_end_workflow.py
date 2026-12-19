@@ -47,10 +47,15 @@ def _record(sid, run_id):
 
 
 def _test_approval(sid, cls, subject, evidence_id):
-    return governance.build_approval(
+    approval = governance.build_approval(
         f"APR-E2E-{sid.split('.')[-1]}-{cls}", cls, sid, subject, "owner",
         requested_by="run:e2e-fixture", evidence_refs=[evidence_id],
         scope="TEST-ONLY fixture - not a release approval")
+    approval["authentication"] = {
+        "mechanism": "local-interactive-tty",
+        "os_user": governance.load_owner_policy()["authorized_owner"]["local_user"],
+        "authenticated_at": approval["granted_at"]}
+    return approval
 
 
 def self_test():

@@ -30,6 +30,10 @@ GRADES = [(95, "A+"), (90, "A"), (85, "A-"), (80, "B+"), (75, "B"),
 def validate(findings, score=None, grade=None):
     errors, seen = [], set()
     for i, f in enumerate(findings):
+        if not isinstance(f, dict):
+            errors.append(f"index {i}: finding must be a JSON object, "
+                          f"got {type(f).__name__}")
+            continue
         tag = f.get("id", f"index {i}")
         for field in REQUIRED:
             if f.get(field) in (None, "", []):
@@ -64,6 +68,10 @@ def self_test():
     bad = dict(good, id="bad-id", severity="Urgent")
     errs = validate([good, bad, dict(good)], 64, "A")
     assert len(errs) == 4, errs  # bad id, bad severity, duplicate id, grade mismatch
+    # Malformed entries fail closed with a diagnostic instead of crashing.
+    for malformed in ([1], [good, None], ["FC-SEC-001"]):
+        errs = validate(malformed)
+        assert any("must be a JSON object" in e for e in errs), (malformed, errs)
     print("validate_findings self-test OK (4 errors detected as expected)")
 
 

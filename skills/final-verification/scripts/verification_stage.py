@@ -24,7 +24,8 @@ SCHEMA_VERSION = 1
 CHECK_KINDS = ("test", "security", "review", "replay", "gate", "regression")
 RESULTS = ("pass", "fail", "not-evaluated")
 VERDICTS = {"READY TO SHIP": 0, "READY WITH WARNINGS": 1, "NOT READY": 2, "NO PROJECT FOUND": 3}
-SECURITY_STATES = ("PASS", "BYPASSED", "INVALID_EVIDENCE")
+SECURITY_STATES = ("PASS", "FAIL", "UNTRUSTED_EVIDENCE",
+                   "INVALID_EVIDENCE", "MISSING_EVIDENCE")
 ROUTABLE_STAGES = ("final.development",)
 
 
@@ -88,8 +89,9 @@ def validate(report, requirements=None):
     blockers = report.get("critical_security_blockers") or []
     if blockers and not (name == "NOT READY" and verdict.get("exit_code") == 2):
         errs.append("a confirmed critical security blocker forces NOT READY (exit 2)")
-    if verdict.get("security_state") == "INVALID_EVIDENCE" and name in ("READY TO SHIP", "READY WITH WARNINGS"):
-        errs.append("invalid security evidence cannot yield a READY verdict")
+    if verdict.get("security_state") in ("INVALID_EVIDENCE", "UNTRUSTED_EVIDENCE") \
+            and name in ("READY TO SHIP", "READY WITH WARNINGS"):
+        errs.append("invalid or untrusted security evidence cannot yield a READY verdict")
     for routed in report.get("findings_routed") or []:
         if not routed.get("id"):
             errs.append("routed finding without id")

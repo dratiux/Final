@@ -5,7 +5,7 @@ unknown and missing profile applicability, explicit NOT_APPLICABLE,
 case normalization, duplicate/conflicting criteria definitions, stable
 repeated output, tampered evidence, attempted trust escalation, shadow
 failure isolation from the existing verdict, and preservation of the
-existing Confirmed-Critical blocker plus PASS/BYPASSED semantics.
+existing Confirmed-Critical blocker plus non-zero bypass refusal.
 
 Usage:
     python3 test_gate_evaluator.py --self-test
@@ -28,7 +28,10 @@ from profile_resolution import PROFILES  # noqa: E402
 ENV = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
 TS = "2026-12-18T00:00:00Z"
 TRUSTED = {"valid": True, "trusted": True, "trust_class": "protected",
-           "reasons": [], "run_id": "t1", "manifest_digest": "0" * 64}
+           "reasons": [], "run_id": "t1", "manifest_digest": "0" * 64,
+           "scan_evidence": {"observations": [], "manifest_digest": "0" * 64,
+                             "run_id": "t1", "report_path": None,
+                             "report_sha256": None}}
 CRITERIA = ge.load_criteria()
 
 
@@ -124,7 +127,7 @@ def self_test():
     r = v.compute_verdict(fail["gates"] and [F("FC-PERF-001", severity="Critical",
                                               category="Performance")],
                           proposed="READY WITH WARNINGS", profile="API",
-                          security_proof_result=TRUSTED)
+                          security_proof_result=TRUSTED, proof_authenticated=True)
     assert (r["verdict"], r["exit_code"]) == ("READY WITH WARNINGS", 1), r
 
     na = ev([], profile="Library")
@@ -251,9 +254,9 @@ def self_test():
         d["schema_version"] = 2
     assert any("schema_version must be 1" in e for e in criteria_errors(bad_schema))
 
-    def non_shadow(d):
-        d["shadow_only"] = False
-    assert any("shadow_only must be true" in e for e in criteria_errors(non_shadow))
+    def shadow_regression(d):
+        d["shadow_only"] = True
+    assert any("shadow_only must be false" in e for e in criteria_errors(shadow_regression))
 
     # Invalid criteria: evaluator raises, fabricates no artifact.
     broken = copy.deepcopy(CRITERIA)
@@ -301,7 +304,7 @@ def self_test():
         assert by_gate(art)["security"]["status"] == "INVALID_EVIDENCE", label
     # Exception attempts: unauthorized profile, malformed exception.
     assert by_gate(ev([], security_exception="try anyway"))["security"]["status"] \
-        == "MISSING_EVIDENCE"
+        == "INVALID_EVIDENCE"
     assert by_gate(ev([], profile="Library",
                      security_exception=""))["security"]["status"] \
         == "INVALID_EVIDENCE"
@@ -312,11 +315,11 @@ def self_test():
     art = ev([], profile="Library", security_proof_result=invalid_proof,
              security_exception="no auth surface")
     assert by_gate(art)["security"]["status"] == "INVALID_EVIDENCE"
-    # Approved bypass without proof: WARN, never PASS.
+    # An exception is never an authorized bypass: INVALID_EVIDENCE, never PASS/WARN.
     bypass = ev([], profile="Library", security_exception="no auth surface")
     gb = by_gate(bypass)["security"]
-    assert gb["status"] == "WARN" and gb["applicability"] == "optional", gb
-    assert "security_proof" in gb["evidence_missing"]
+    assert gb["status"] == "INVALID_EVIDENCE", gb
+    assert "security_exception_not_owner_authorized" in gb["reason_codes"]
 
     # --- Existing verdict semantics preserved (shadow isolation) ---------
     blocker = SEC()
@@ -327,19 +330,33 @@ def self_test():
     assert by_gate(ev([blocker], security_proof_result=TRUSTED))["security"]["status"] == "FAIL"
     # Blocker dominates even an invalid proof, in shadow as in verdict.
     assert by_gate(ev([blocker], security_proof_result=invalid_proof))["security"]["status"] == "FAIL"
-    # PASS / BYPASSED branches byte-semantics unchanged.
+    # Trusted PASS and untrusted-proof refusal semantics unchanged.
     r = v.compute_verdict([], proposed="READY TO SHIP", profile="API",
-                          security_proof_result=TRUSTED)
+                          security_proof_result=TRUSTED, proof_authenticated=True)
     assert (r["verdict"], r["security_state"], r["exit_code"]) == \
         ("READY TO SHIP", "PASS", 0), r
-    r = v.compute_verdict([], proposed="READY TO SHIP", profile="Library",
+    try:
+        v.compute_verdict([], proposed="READY TO SHIP", profile="Library",
                           security_exception="no auth surface")
-    assert (r["verdict"], r["security_state"]) == ("READY TO SHIP", "BYPASSED"), r
-    # Shadow artifacts never claim verdict authority.
+        raise AssertionError("free-text bypass must fail closed")
+    except v.VerdictInputError:
+        pass
+    # Advisory artifacts never claim verdict authority.
     for art in (trusted, bypass):
-        assert art["shadow"] is True and art["authoritative"] is False
-        assert art["authority"] == "none_shadow_only"
+        assert art["shadow"] is False and art["authoritative"] is False
+        assert art["authority"] == ge.AUTHORITY
         assert "verdict" not in art
+
+    # The evaluator is in the verdict path: Testing and Documentation warnings
+    # appear in the final verdict without changing the verdict or exit code.
+    with tempfile.TemporaryDirectory(prefix="gate_wired_") as td:
+        wired = v.compute_verdict([], proposed="READY TO SHIP", profile="API",
+                                  target=td, security_proof_result=TRUSTED,
+                                  proof_authenticated=True)
+        assert (wired["verdict"], wired["exit_code"]) == ("READY TO SHIP", 0), wired
+        assert {w["gate_id"] for w in wired["gate_warnings"]} >= {"testing", "documentation"}, wired["gate_warnings"]
+        assert wired["gate_evaluation"]["authority"] == ge.AUTHORITY
+        assert wired["gate_evaluation"]["target"] == str(Path(td).resolve())
 
     # --- CLI: shadow run, failure isolation, proof re-verification -------
     with tempfile.TemporaryDirectory(prefix="gate_eval_") as tmp:
@@ -349,7 +366,7 @@ def self_test():
             F("FC-PERF-001", severity="High", category="Performance")]}))
         code, out = run_cli([str(findings_path), "--profile", "API",
                              "--evaluated-at", TS])
-        assert code == 0 and out["shadow"] is True, (code, out)
+        assert code == 0 and out["shadow"] is False, (code, out)
         assert by_gate(out)["performance"]["status"] == "WARN"
         assert by_gate(out)["security"]["status"] == "MISSING_EVIDENCE"
 

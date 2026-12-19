@@ -37,6 +37,14 @@ TCB_SOURCES = {
     "validate_findings.py": "skills/final/scripts/engines/validate_findings.py",
     "profile_resolution.py": "skills/final/scripts/engines/profile_resolution.py",
     "final_security.py": "skills/final/scripts/engines/final_security.py",
+    "approval_auth.py": "skills/final/scripts/engines/approval_auth.py",
+    "gate_evaluator.py": "skills/final/scripts/engines/gate_evaluator.py",
+}
+# Runtime support files (relative destination -> repository source).
+TCB_EXTRAS = {
+    "rules/gate-criteria.json": "skills/final/scripts/engines/rules/gate-criteria.json",
+    "references/gates.md": "skills/final/references/gates.md",
+    "references/security-gate.md": "skills/final/references/security-gate.md",
 }
 DEFAULT_DEST = Path("/usr/local/lib/final-trusted")
 
@@ -48,7 +56,7 @@ def _sha256(data: bytes) -> str:
 def build_metadata(src_root, interpreter):
     src_root = Path(src_root)
     files = {}
-    for name, rel in TCB_SOURCES.items():
+    for name, rel in list(TCB_SOURCES.items()) + list(TCB_EXTRAS.items()):
         p = src_root / rel
         if not p.is_file():
             raise ValueError(f"TCB source missing: {rel}")
@@ -104,8 +112,9 @@ def execute_install(src_root, dest, interpreter=None, upgrade=False,
         if staging.exists():
             shutil.rmtree(staging)
         staging.mkdir(parents=True)
-        for name, rel in TCB_SOURCES.items():
+        for name, rel in list(TCB_SOURCES.items()) + list(TCB_EXTRAS.items()):
             target = staging / name
+            target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(src_root / rel, target)
             os.chmod(target, 0o644)
         (staging / "install-metadata.json").write_text(
@@ -114,8 +123,10 @@ def execute_install(src_root, dest, interpreter=None, upgrade=False,
         if euid == 0:
             chown = chown_fn or (lambda p: os.chown(p, 0, 0))
             chown(staging)
-            for child in staging.iterdir():
+            for child in sorted(staging.rglob("*")):
                 chown(child)
+                if child.is_dir():
+                    os.chmod(child, 0o755)
             os.chmod(staging, 0o755)
         if dest.exists():
             if prev.exists():

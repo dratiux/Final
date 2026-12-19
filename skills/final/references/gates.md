@@ -24,19 +24,24 @@ The 13 gates are the fixed core, but which ones run and whether they block certi
 
 The gate criteria below are unchanged. Configuration only selects scope and blocking behavior.
 
-## Machine-readable shadow criteria
+## Machine-readable gate criteria
 
 `skills/final/scripts/engines/rules/gate-criteria.json` encodes these 13 gates, their severity thresholds,
 the sole Security blocking rule, and per-profile applicability
 (mandatory/optional/not_applicable/unknown) derived from
 `skills/final-verification/references/audit-core/certification-profiles.md`. `skills/final/scripts/engines/gate_evaluator.py` evaluates a
-findings set against it in shadow mode only (contract
+findings set against it and is called by the verdict runner (contract
 `specs/final/gate-criteria/1.gate-criteria.md`): its
-`final.gate-evaluation/1` artifact is non-authoritative, never changes the
-verdict or exit codes, and never turns missing/invalid evidence or
-unresolved applicability (listed as `unknown` in the criteria) into PASS or
-NOT_APPLICABLE. This file remains the human checklist; the JSON is the
-machine-readable mirror, kept in sync by test.
+`final.gate-evaluation/1` artifact is included in the verdict output as
+advisory, non-authoritative evidence (`authority: advisory_non_blocking`).
+It never changes the verdict or exit codes, and it never turns
+missing/invalid evidence or unresolved applicability (listed as `unknown`
+in the criteria) into PASS or NOT_APPLICABLE. Testing and Documentation
+warnings are recorded in the verdict; Security remains the only blocking
+gate. Repository checks (tests/README/docs) run only when the verdict has a
+target directory, and are otherwise explicitly not evaluated. This file
+remains the human checklist; the JSON is the machine-readable mirror, kept
+in sync by test.
 
 ## 1. Architecture Gate
 - Architecture consistency

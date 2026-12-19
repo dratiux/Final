@@ -17,8 +17,7 @@
   "pipeline_config": {
     "timeout_seconds": 30,
     "repeat": 2,
-    "verdict_profile": "Library",
-    "verdict_exception": "tiny-app pipeline fixture: no security proof in benchmark sandbox",
+    "verdict_profile": "API",
     "environment_notes": "Runs with the invoking interpreter (sys.executable), PYTHONDONTWRITEBYTECODE=1, per-step timeout, neutral temp cwd and temp out-dir. No network, no protected installation, fixture tree read-only. This is process separation, not a claimed sandbox. Python version and platform are recorded per run in the raw report."
   }
 }

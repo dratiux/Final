@@ -1,23 +1,28 @@
 #!/usr/bin/env python3
-"""Gate Criteria shadow evaluator (P22; ADR-002, Workstream B).
+"""Gate Criteria advisory evaluator (P22 criteria; wired into the verdict by P75).
 
 Deterministic, evidence-backed per-Gate evaluation over the existing
 findings set, derived from the machine-readable criteria in
 ``rules/gate-criteria.json`` (itself derived mechanically from
 ``references/gates.md`` and ``core/certification-profiles.md``).
 
-SHADOW-MODE ISOLATION (strict boundary)
----------------------------------------
-This evaluator is non-authoritative. It emits a separate shadow artifact
-(``final.gate-evaluation/1``, ``shadow``/``authority: none_shadow_only``)
-and nothing else: it cannot change READY/NOT READY decisions, exit codes,
-Security PASS/BYPASSED semantics, or any existing blocking condition, and
-it never replaces ``verdict.py`` (the sole verdict authority, which does
-not import this module). A FAIL on a non-blocking Gate is descriptive
-only. The one blocking condition remains the existing rule: a Confirmed
-Critical Security finding forces NOT READY in ``verdict.py``. Future
-policy authority for Gate outcomes is deferred (ADR-002 / decision
-register D-14) and requires a separate owner-approved decision.
+ADVISORY INTEGRATION (non-authoritative)
+----------------------------------------
+``verdict.py`` now calls this evaluator and includes its
+``final.gate-evaluation/1`` artifact in the verdict output
+(``gate_evaluation``) plus a compact ``gate_warnings`` list. The evaluator
+remains non-authoritative (``authority: advisory_non_blocking``): it cannot
+change READY/NOT READY decisions, exit codes, or Security PASS/UNTRUSTED
+semantics, and it never replaces ``verdict.py`` as the verdict authority.
+A FAIL or WARN on a non-blocking Gate is a recorded warning only. The one
+blocking condition remains the existing rule: a Confirmed Critical
+Security finding forces NOT READY in ``verdict.py``. Any further policy
+authority for Gate outcomes is deferred (ADR-002 / decision register D-14)
+and requires a separate owner-approved decision.
+
+Repository checks (tests/README/docs) are deterministic filesystem checks
+run only when the verdict has a target directory; without one they are
+explicitly recorded as not evaluated, never assumed present.
 
 Outcomes per Gate: PASS, WARN, FAIL, NOT_APPLICABLE, MISSING_EVIDENCE,
 INVALID_EVIDENCE. Semantics: PASS = evaluated with no Confirmed finding
@@ -48,11 +53,11 @@ fields are ignored. For the Security Gate, a PASS additionally requires
 a verified trusted security-proof result (the shape produced by
 ``security_proof.verify_bundle``/``run_scan``; via the CLI the proof
 bundle is re-verified against the target instead of trusting a claim).
-An approved ``security_exception`` bypass for an optional-Security
-profile surfaces as WARN (``security_exception_bypassed``) — the shadow
-vocabulary has no BYPASSED status and a bypass is never PASS. Invalid
-proof plus bypass is INVALID_EVIDENCE (owner-approved fail-closed rule
-P20.5/D-05, mirrored here).
+A ``security_exception`` is never a bypass: owner identity cannot be
+verified from a written record in this architecture, so an exception is
+INVALID_EVIDENCE (never PASS and never WARN-as-authorized). Invalid proof
+alongside an exception is likewise INVALID_EVIDENCE (owner-approved
+fail-closed rule P20.5/D-05, mirrored here).
 
 Result shape (per Gate): ``gate_id``, ``name``, ``status``,
 ``applicability`` + ``applicability_reason``, ``profile``,
@@ -67,7 +72,7 @@ Usage:
         [--security-exception TEXT]
         [--criteria PATH] [--out PATH] [--evaluated-at ISO] [--self-test]
 
-Exit codes: 0 = a shadow artifact was produced (Gate statuses are the
+Exit codes: 0 = an advisory artifact was produced (Gate statuses are the
 result; they are not process exit states and never a verdict); 3 =
 evaluator failure (criteria missing/invalid, output unwritable) — the
 existing verdict is unaffected because nothing in the verdict path
@@ -96,12 +101,57 @@ except Exception:  # pragma: no cover - sibling validator is part of the skill
                                "Engineering Recommendation",
                                "Architectural Suggestion", "Style Recommendation"}
 
-EVALUATOR_VERSION = "1.0.0"
+EVALUATOR_VERSION = "1.1.0"
 ARTIFACT = "final.gate-evaluation/1"
 SCHEMA_VERSION = 1
 ENGINE_DIR = Path(__file__).resolve().parent
-SKILL_ROOT = ENGINE_DIR.parents[1]
+# Repo layout: <skill>/scripts/engines. Flat protected install: the engine
+# files and their references live directly under the protected root.
+SKILL_ROOT = (ENGINE_DIR if (ENGINE_DIR / "references").is_dir()
+              else ENGINE_DIR.parents[1])
 DEFAULT_CRITERIA = ENGINE_DIR / "rules" / "gate-criteria.json"
+AUTHORITY = "advisory_non_blocking"
+
+# Deterministic repository evidence checks (no execution of target code).
+# Each returns (present, detail); details are stable strings, never mtimes.
+def _has_tests(root):
+    root = Path(root)
+    markers = ("pytest.ini", "tox.ini", "noxfile.py", "jest.config.js",
+               "jest.config.ts", "vitest.config.ts", "vitest.config.js",
+               "phpunit.xml", "go.mod")
+    if any((root / m).is_file() for m in markers):
+        return True, "test configuration present"
+    for p in root.rglob("*"):
+        if p.is_file() and (p.name.startswith("test_") or p.name.endswith("_test.py")
+                            or p.name.endswith(".test.js") or p.name.endswith(".test.ts")
+                            or p.name.endswith(".spec.js") or p.name.endswith(".spec.ts")
+                            or p.name.endswith("_test.go")):
+            return True, f"test file present: {p.relative_to(root).as_posix()}"
+    return False, "no test files or test configuration found"
+
+
+def _has_readme(root):
+    root = Path(root)
+    for name in ("README.md", "README.rst", "README.txt", "README"):
+        if (root / name).is_file():
+            return True, f"{name} present"
+    return False, "no README file found"
+
+
+def _has_docs(root):
+    root = Path(root)
+    docs = root / "docs"
+    if docs.is_dir() and any(p.is_file() and p.suffix == ".md"
+                             for p in docs.rglob("*.md")):
+        return True, "docs/ contains documentation"
+    return False, "no docs/ documentation directory"
+
+
+REPOSITORY_CHECKS = {"tests_present": _has_tests,
+                     "readme_present": _has_readme,
+                     "docs_present": _has_docs}
+REQUIRED_REPOSITORY_CHECKS = {"testing": ("tests_present",),
+                             "documentation": ("readme_present", "docs_present")}
 
 STATUSES = ("PASS", "WARN", "FAIL", "NOT_APPLICABLE",
             "MISSING_EVIDENCE", "INVALID_EVIDENCE")
@@ -176,12 +226,13 @@ def validate_criteria(data, skill_root=None):
     if not isinstance(data.get("criteria_version"), str) \
             or not data["criteria_version"].strip():
         errs.append("criteria_version must be a non-empty string")
-    if data.get("shadow_only") is not True:
-        errs.append("shadow_only must be true (P22 shadow isolation)")
-    if data.get("authority") != "none_shadow_only":
-        errs.append("authority must be 'none_shadow_only'")
+    if data.get("shadow_only") is not False:
+        errs.append("shadow_only must be false: the evaluator is wired into "
+                    "the verdict path (P75); it remains non-authoritative")
+    if data.get("authority") != AUTHORITY:
+        errs.append(f"authority must be {AUTHORITY!r}")
     if data.get("statuses") != list(STATUSES):
-        errs.append("statuses must pin exactly the six shadow statuses")
+        errs.append("statuses must pin exactly the six advisory statuses")
     if data.get("applicability_values") != list(APPLICABILITY_VALUES):
         errs.append("applicability_values must pin mandatory/optional/"
                     "not_applicable/unknown")
@@ -284,6 +335,16 @@ def validate_criteria(data, skill_root=None):
                 continue
             if not (root / check["ref"]).is_file():
                 errs.append(f"{tag}: check ref does not resolve: {check['ref']}")
+        repo_checks = gate.get("repository_checks", [])
+        if not isinstance(repo_checks, list) or not all(
+                isinstance(c, str) and c in REPOSITORY_CHECKS for c in repo_checks):
+            errs.append(f"{tag}: repository_checks must be known check ids "
+                        f"{sorted(REPOSITORY_CHECKS)}")
+            repo_checks = []
+        for required in REQUIRED_REPOSITORY_CHECKS.get(gid, ()):
+            if required not in repo_checks:
+                errs.append(f"{tag}: repository_checks must include {required!r} "
+                            "so its evidence cannot be silently skipped")
     if seen_ids != set(EXPECTED_GATE_IDS):
         errs.append(f"gate ids must be exactly {list(EXPECTED_GATE_IDS)}; "
                     f"got extra={sorted(seen_ids - set(EXPECTED_GATE_IDS))} "
@@ -422,10 +483,13 @@ def _attribute(finding, lookup):
     return attributed, None
 
 
-def _security_proof_state(proof_result, exception, profile, security_applicability):
+def _security_proof_state(proof_result, exception, profile,
+                          security_applicability):
     """Classify Security proof evidence. Returns (kind, reason_codes).
 
-    kind is one of trusted_valid / invalid / untrusted / bypass / missing.
+    kind is one of trusted_valid / invalid / untrusted / missing.
+    No exception is ever a bypass: owner identity cannot be verified from a
+    written record in this architecture, so an exception is INVALID_EVIDENCE.
     A caller-claimed result must be internally consistent to be trusted:
     valid+trusted requires trust_class 'protected', a 64-hex
     manifest_digest and a non-empty run_id; trusted with valid=false or
@@ -459,26 +523,24 @@ def _security_proof_state(proof_result, exception, profile, security_applicabili
     if exception is not None:
         if not isinstance(exception, str) or not exception.strip():
             return "invalid", ["security_exception_malformed"]
-        if security_applicability.get(profile) == "optional" \
-                and profile is not None:
-            return "bypass", ["security_exception_bypassed",
-                              "security_proof_missing_bypassed_by_exception"]
-        return "missing", ["security_exception_not_authorized_for_profile",
-                           "security_proof_missing"]
+        return "invalid", ["security_exception_not_owner_authorized"]
     return "missing", ["security_proof_missing"]
 
 
 def evaluate(findings=None, profile=None, criteria=None,
              security_proof_result=None, security_exception=None,
-             evaluated_at=None, findings_load_error=None):
-    """Deterministically evaluate every Gate in shadow mode.
+             evaluated_at=None, findings_load_error=None, target=None,
+             candidate_digest=None, findings_digest=None):
+    """Deterministically evaluate every Gate in advisory mode.
 
     ``findings`` is None (evidence missing), a findings list, or any
     other value (evidence invalid). ``security_proof_result`` is a
     verified-result mapping as produced by ``security_proof`` (shape
     strictly validated here; the CLI re-verifies bundles instead of
-    accepting claims). Raises GateCriteriaError when the criteria
-    document is invalid — no artifact is fabricated in that case.
+    accepting claims). ``target`` enables deterministic repository checks
+    (tests/README/docs); absent target records that they were not evaluated.
+    Raises GateCriteriaError when the criteria document is invalid — no
+    artifact is fabricated in that case.
     """
     if criteria is None:
         criteria = load_criteria()
@@ -533,6 +595,12 @@ def evaluate(findings=None, profile=None, criteria=None,
             security_proof_result, security_exception, canonical,
             security_applicability)
 
+    repository_results = {}
+    if target is not None:
+        for gate in gates:
+            for check_id in gate.get("repository_checks", []):
+                if check_id not in repository_results:
+                    repository_results[check_id] = REPOSITORY_CHECKS[check_id](target)
     results = []
     unresolved_for_profile = []
     for gate in gates:
@@ -596,6 +664,21 @@ def evaluate(findings=None, profile=None, criteria=None,
                     gate, gate_findings, fstate, conflicting[gid],
                     gid == "security", proof_kind, proof_reasons,
                     evidence_missing, reasons)
+                check_ids = gate.get("repository_checks", [])
+                if check_ids and target is None:
+                    reasons.append("repository_checks_not_evaluated")
+                elif target is not None:
+                    for check_id in check_ids:
+                        present, _detail = repository_results[check_id]
+                        if not present:
+                            evidence_missing.append(check_id)
+                            reasons.append(f"repository_check_missing:{check_id}")
+                            if status == "PASS":
+                                status = "WARN"
+        repo_evidence = [{"id": cid,
+                          "present": repository_results[cid][0] if cid in repository_results else None,
+                          "detail": repository_results[cid][1] if cid in repository_results else "not evaluated"}
+                         for cid in gate.get("repository_checks", [])]
         result = {
             "gate_id": gid,
             "name": gate["name"],
@@ -605,6 +688,7 @@ def evaluate(findings=None, profile=None, criteria=None,
             "profile": canonical,
             "evidence_refs": evidence_refs,
             "evidence_missing": sorted(set(evidence_missing)),
+            "repository_checks": repo_evidence,
             "reason_codes": sorted(set(reasons)),
             "evaluator_version": EVALUATOR_VERSION,
             "criteria_version": criteria["criteria_version"],
@@ -626,10 +710,13 @@ def evaluate(findings=None, profile=None, criteria=None,
         "artifact": ARTIFACT,
         "version": "1",
         "ok": True,
-        "shadow": True,
+        "shadow": False,
         "authoritative": False,
-        "authority": "none_shadow_only",
-        "mode": "shadow",
+        "authority": AUTHORITY,
+        "mode": "advisory",
+        "target": str(Path(target).resolve()) if target is not None else None,
+        "candidate_digest": candidate_digest,
+        "findings_digest": findings_digest,
         "evaluator_version": EVALUATOR_VERSION,
         "criteria_version": criteria["criteria_version"],
         "schema_version": criteria["schema_version"],
@@ -641,18 +728,21 @@ def evaluate(findings=None, profile=None, criteria=None,
         "unresolved_applicability": unresolved,
         "unmatched_finding_ids": sorted(set(unmatched_ids)),
         "limitations": [
-            "Shadow evaluation is non-authoritative: it does not authorize "
-            "READY, does not change any verdict or exit code, and does not "
-            "replace verdict.py, which remains the sole verdict authority.",
-            "Gate FAIL/WARN outcomes on non-security gates are descriptive "
-            "only and never block by themselves; the sole blocking rule "
-            "remains a Confirmed Critical Security finding in verdict.py.",
+            "Advisory evaluation is non-authoritative: it does not authorize "
+            "READY and does not change the verdict or exit code produced by "
+            "verdict.py, which remains the sole verdict authority.",
+            "Gate FAIL/WARN outcomes on non-security gates are recorded "
+            "warnings only and never block by themselves; the sole blocking "
+            "rule remains a Confirmed Critical Security finding in verdict.py.",
             "Findings with unrecognized gate/category values are listed in "
             "unmatched_finding_ids and attributed to no gate; extend "
             "gate-criteria.json categories before relying on their absence.",
-            "Security PASS in shadow requires a verified trusted "
-            "security-proof result; caller attestations and exception "
-            "bypasses never produce PASS here.",
+            "Security PASS requires a verified trusted security-proof "
+            "result; caller attestations and exception bypasses never "
+            "produce PASS here.",
+            "Repository checks (tests/README/docs) run only when a target "
+            "directory is supplied; without one they are explicitly not "
+            "evaluated, never assumed present.",
         ],
     }
 
@@ -707,11 +797,6 @@ def _evaluate_gate(gate, gate_findings, fstate, conflicting_ids, is_security,
         if proof_kind == "untrusted":
             reasons += proof_reasons
             return "INVALID_EVIDENCE"
-        if proof_kind == "bypass":
-            reasons.append("security_exception_bypassed_shadow_warn_never_pass")
-            reasons.append("security_proof_missing_bypassed_by_exception")
-            evidence_missing.append("security_proof")
-            return "WARN"
         if proof_kind == "missing":
             reasons += proof_reasons
             evidence_missing.append("security_proof")
@@ -797,7 +882,33 @@ def self_test():
     passed = evaluate([], profile="API", criteria=criteria,
                       security_proof_result=trusted, evaluated_at=ts)
     assert by_gate(passed)["security"]["status"] == "PASS"
-    assert passed["shadow"] is True and passed["authoritative"] is False
+    assert passed["shadow"] is False and passed["authoritative"] is False
+    assert passed["authority"] == AUTHORITY
+
+    # Repository checks: absent target is explicit; an empty repository warns
+    # Testing and Documentation instead of turning missing evidence into PASS.
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix="gate_repo_") as td:
+        empty_repo = Path(td)
+        no_target = by_gate(evaluate([], profile="API", criteria=criteria,
+                                     evaluated_at=ts))
+        assert "repository_checks_not_evaluated" in no_target["testing"]["reason_codes"]
+        empty = by_gate(evaluate([], profile="API", criteria=criteria,
+                                 target=empty_repo, evaluated_at=ts))
+        assert empty["testing"]["status"] == "WARN", empty["testing"]
+        assert empty["documentation"]["status"] == "WARN", empty["documentation"]
+        assert "tests_present" in empty["testing"]["evidence_missing"]
+        assert {"readme_present", "docs_present"} <= set(
+            empty["documentation"]["evidence_missing"])
+        (empty_repo / "tests").mkdir()
+        (empty_repo / "tests" / "test_x.py").write_text("assert True\n", encoding="utf-8")
+        (empty_repo / "README.md").write_text("# x\n", encoding="utf-8")
+        (empty_repo / "docs").mkdir()
+        (empty_repo / "docs" / "index.md").write_text("# docs\n", encoding="utf-8")
+        filled = by_gate(evaluate([], profile="API", criteria=criteria,
+                                  target=empty_repo, evaluated_at=ts))
+        assert filled["testing"]["status"] == "PASS", filled["testing"]
+        assert filled["documentation"]["status"] == "PASS", filled["documentation"]
 
     missing = evaluate(None, profile="API", criteria=criteria, evaluated_at=ts)
     assert by_gate(missing)["testing"]["status"] == "MISSING_EVIDENCE"
@@ -810,12 +921,12 @@ def self_test():
     unknown = evaluate([], profile="mvp", criteria=criteria, evaluated_at=ts)
     assert all(g["status"] == "INVALID_EVIDENCE" for g in unknown["gates"])
     print("gate_evaluator self-test OK (criteria valid, PASS/MISSING/INVALID/"
-          "unknown-profile, shadow artifact shape)")
+          "unknown-profile, advisory artifact shape)")
 
 
 def main(argv):
     parser = argparse.ArgumentParser(
-        description="FinalCode Gate Criteria shadow evaluator (non-authoritative)")
+        description="FinalCode Gate Criteria advisory evaluator (non-authoritative)")
     parser.add_argument("findings", nargs="?", default=None,
                         help="findings JSON (list or {'findings': [...]})")
     parser.add_argument("--profile", default=None,
@@ -825,11 +936,11 @@ def main(argv):
     parser.add_argument("--target", default=None,
                         help="target repo for proof T4 reconciliation")
     parser.add_argument("--security-exception", default=None,
-                        help="approved security exception text (bypass)")
+                        help="security exception text (always INVALID_EVIDENCE: not owner authorization)")
     parser.add_argument("--criteria", default=None,
                         help="gate criteria JSON path (default: shipped file)")
     parser.add_argument("--out", default=None,
-                        help="write the shadow artifact to this path")
+                        help="write the advisory artifact to this path")
     parser.add_argument("--evaluated-at", default=None,
                         help="evaluation timestamp (default: current UTC)")
     parser.add_argument("--self-test", action="store_true")
@@ -844,7 +955,8 @@ def main(argv):
             raise GateCriteriaError("invalid gate criteria: " + "; ".join(errors))
     except GateCriteriaError as exc:
         print(json.dumps({"ok": False, "error": str(exc),
-                          "shadow": True, "authoritative": False}, indent=2))
+                          "shadow": False, "authoritative": False,
+                          "authority": AUTHORITY}, indent=2))
         return 3
     findings, load_error = _load_findings(args.findings)
     proof_result = None
@@ -860,7 +972,8 @@ def main(argv):
         )
     except GateCriteriaError as exc:
         print(json.dumps({"ok": False, "error": str(exc),
-                          "shadow": True, "authoritative": False}, indent=2))
+                          "shadow": False, "authoritative": False,
+                          "authority": AUTHORITY}, indent=2))
         return 3
     text = json.dumps(artifact, indent=2, sort_keys=True)
     if args.out:
@@ -868,7 +981,8 @@ def main(argv):
             Path(args.out).write_text(text + "\n", encoding="utf-8")
         except OSError as exc:
             print(json.dumps({"ok": False, "error": f"cannot write output: {exc}",
-                              "shadow": True, "authoritative": False}, indent=2))
+                              "shadow": False, "authoritative": False,
+                          "authority": AUTHORITY}, indent=2))
             return 3
     print(text)
     return 0

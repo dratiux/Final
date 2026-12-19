@@ -1,5 +1,5 @@
 """P21 tests: Security Proof generation/verification, trust classification,
-snapshot reconciliation, and PASS/BYPASSED/INVALID verdict branches.
+snapshot reconciliation, and PASS/UNTRUSTED/INVALID verdict branches.
 
 Real scans run in temp dirs (Class 0 diagnostic in this environment);
 Class 1 positive paths are exercised through classify_installation with an
@@ -94,14 +94,20 @@ def self_test():
             [], proposed="READY TO SHIP", profile="API",
             gate_attestation={"gates": [{"name": "security", "result": "pass"}]}))
         trusted = {"valid": True, "trusted": True, "trust_class": "protected",
-                   "reasons": [], "run_id": "t1", "manifest_digest": "0" * 64}
+                   "reasons": [], "run_id": "t1", "manifest_digest": "0" * 64,
+                   "scan_evidence": {"observations": [], "manifest_digest": "0" * 64,
+                                     "run_id": "t1", "report_path": None,
+                                     "report_sha256": None}}
         r = v.compute_verdict([], proposed="READY TO SHIP", profile="API",
-                              security_proof_result=trusted)
+                              security_proof_result=trusted,
+                              proof_authenticated=True)
         assert (r["verdict"], r["security_state"]) == ("READY TO SHIP", "PASS"), r
-        r = v.compute_verdict([], proposed="READY TO SHIP", profile="Library",
-                              gate_attestation={"gates_executed": ["architecture"],
-                                                "security_exception": "no auth surface"})
-        assert (r["verdict"], r["security_state"]) == ("READY TO SHIP", "BYPASSED"), r
+        # Free text is not authorization; the owner-authenticated bypass
+        # branch is covered by verdict.py + the P75 regression tests.
+        _must_raise("free-text bypass", lambda: v.compute_verdict(
+            [], proposed="READY TO SHIP", profile="Library",
+            gate_attestation={"gates_executed": ["architecture"],
+                              "security_exception": "no auth surface"}))
         invalid = {"valid": False, "trusted": False, "trust_class": "unprotected",
                    "reasons": ["forged proof"], "run_id": "bad", "manifest_digest": None}
         _must_raise("invalid proof + bypass (owner-approved fail-closed)", lambda: v.compute_verdict(
@@ -132,6 +138,12 @@ def self_test():
                 name, HERE.parent / name)
             shutil.copyfile(src, inst / name)
             os.chmod(inst / name, 0o644)
+        for rel in sp.TCB_EXTRAS:
+            src = (REPO_ROOT / "skills/final" / rel) if rel.startswith("references/") \
+                else (HERE.parent / rel)
+            (inst / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, inst / rel)
+            os.chmod(inst / rel, 0o644)
         (inst / "install-metadata.json").write_text(json.dumps(meta), encoding="utf-8")
         # build_metadata digests are over repo sources = identical copied bytes.
         cls_bad, reasons_bad, _ = sp.classify_installation(inst)  # owner == euid here

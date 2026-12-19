@@ -43,8 +43,13 @@ sys.dont_write_bytecode = True
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent / "engines"))
 from project_state import (  # noqa: E402
     StateError, load_state, save_state, next_revision, subject_digest, _is_sha,
+)
+from approval_auth import (  # noqa: E402
+    OwnerAuthError, load_policy as load_owner_policy,
+    validate_authentication,
 )
 
 ARTIFACT = "final.approval/1"
@@ -109,8 +114,15 @@ def build_approval(approval_id, action_class, stage, subject, approver_identity,
     }
 
 
-def validate_approval(approval, state=None, stage_ids=None, now=None):
-    """Return a list of errors (empty when the approval is valid for use)."""
+def validate_approval(approval, state=None, stage_ids=None, now=None,
+                      owner_policy=None):
+    """Return a list of errors (empty when the approval is valid for use).
+
+    Owner-only approvals must carry authentication evidence that validates
+    against the owner policy: a bare ``authenticated: true`` claim or a
+    self-declared OS user is rejected. This is still an operational gate,
+    not a cryptographic identity proof (see approval_auth).
+    """
     errs = []
     if not isinstance(approval, dict):
         return ["approval is not an object"]
@@ -153,6 +165,13 @@ def validate_approval(approval, state=None, stage_ids=None, now=None):
         errs.append("self-approval refused: approver is the requesting/producing identity")
     if cls in OWNER_ONLY and approver and approver != OWNER_IDENTITY:
         errs.append(f"{cls} is owner-only; approver {approver!r} is not the owner")
+    if cls in OWNER_ONLY:
+        try:
+            policy = (owner_policy if isinstance(owner_policy, dict)
+                      else load_owner_policy(owner_policy, allow_env=False))
+        except OwnerAuthError:
+            policy = None  # reported by validate_authentication
+        errs.extend(validate_authentication(approval, policy=policy, now=now))
     if cls == "A6" and approver == approval.get("producer_identity"):
         errs.append("A6 requires separation of duties: the producing run cannot approve")
     if approval.get("policy_version") != POLICY_VERSION:
@@ -355,9 +374,14 @@ def self_test():
     ]
     subject = [{"path": "artifact.json", "sha256": "a" * 64}]
 
+    owner_user = load_owner_policy()["authorized_owner"]["local_user"]
+
     def approval(**over):
         base = build_approval("APR-001", "A7", "final.delivery", subject, "owner",
                               requested_by="run:abc", evidence_refs=["EV-TEST"])
+        base["authentication"] = {"mechanism": "local-interactive-tty",
+                                  "os_user": owner_user,
+                                  "authenticated_at": base["granted_at"]}
         base.update(over)
         return base
 
@@ -438,6 +462,9 @@ def self_test():
     for i, cls in enumerate(("A1", "A2", "A7"), start=20):
         ap = build_approval(f"APR-{i:03d}", cls, "final.delivery", delivery_subject,
                             "owner", requested_by=f"run:deliver-{i}", evidence_refs=["EV-TEST"])
+        ap["authentication"] = {"mechanism": "local-interactive-tty",
+                                "os_user": owner_user,
+                                "authenticated_at": ap["granted_at"]}
         grant_approval(state, ap)
     # A control without passing evidence still blocks.
     try:
