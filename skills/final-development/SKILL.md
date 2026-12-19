@@ -5,7 +5,7 @@ description: "Development stage of Final (stage 6 of 8). Implements the approved
 
 # Final Development Stage
 
-Version: 7.0.2
+Version: 7.0.3
 Stage ID: `final.development` · Order 6 of 8 · Command `/final-development`
 Contract: `specs/final/development/1.development.md`
 

@@ -5,7 +5,7 @@ description: "Requirements stage of Final (stage 2 of 8). Turns the approved dis
 
 # Final Requirements Stage
 
-Version: 7.0.2
+Version: 7.0.3
 Stage ID: `final.requirements` · Order 2 of 8 · Command `/final-requirements`
 Contract: `specs/final/requirements/1.requirements.md`
 

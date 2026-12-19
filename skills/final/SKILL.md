@@ -5,7 +5,7 @@ description: "Final - the parent product and workflow orchestrator. Runs the eig
 
 # Final — Parent Product and Workflow Orchestrator
 
-Version: 7.0.2
+Version: 7.0.3
 Final is the product. It coordinates the complete project lifecycle through
 eight official stages and is the only user-facing product identity.
 
