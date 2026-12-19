@@ -37,6 +37,26 @@ artifacts with hashes, subject digest, decision, status, approver identity and
 role, requester/producer identity, timestamps, expiry, conditions, evidence
 references, policy version, project ID and invalidation history.
 
+## Authentication evidence
+
+Owner-only approvals created by `owner_approval.py` carry an
+`authentication` block: `mechanism` (`local-interactive-tty`), `os_user`
+and `authenticated_at`. The block is validated in executable code
+(`approval_auth.py`, used by `governance.py`): the mechanism must be the
+supported one, the OS user must equal the authorized owner in the owner
+policy, and the timestamps must be consistent and not in the future. A bare
+`authenticated: true` claim is ignored, and malformed or incomplete evidence
+is rejected.
+
+This is a local interactive-owner gate, not a cryptographic identity proof.
+Any process running as the same OS user with a terminal could satisfy it; no
+non-repudiation is claimed.
+
+A security exception is not free text. It requires an A5 owner approval
+bound to the repository, the exception scope, the reason, the policy version
+and the evaluated candidate inputs. A bypass is never a clean ship: the
+verdict is capped at `READY WITH WARNINGS` (non-zero exit).
+
 ## Invalidation
 
 An approval is invalidated when its subject changes, when an upstream revision

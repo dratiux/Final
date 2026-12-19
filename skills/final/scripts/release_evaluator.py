@@ -45,7 +45,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from governance import (  # noqa: E402
-    POLICY_VERSION, GovernanceError, delivery_gate, validate_approval,
+    POLICY_VERSION, GovernanceError, delivery_gate, load_owner_policy,
+    validate_approval,
 )
 from project_state import subject_digest  # noqa: E402
 
@@ -475,6 +476,10 @@ def _approval(manifest, evidence, stage, cls, approval_id, status="active", deci
             "checklist_digest": checklist_digest(base_rows),
             "decision": decision, "status": status,
             "approver": {"identity": "owner", "role": "project-owner"},
+            "authentication": {
+                "mechanism": "local-interactive-tty",
+                "os_user": load_owner_policy()["authorized_owner"]["local_user"],
+                "authenticated_at": "2026-12-18T00:00:00Z"},
             "requested_by": "run:test-fixture",
             "producer_identity": "run:verify-fixture",
             "granted_at": "2026-12-18T00:00:00Z", "expires_at": None,

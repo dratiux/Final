@@ -46,14 +46,16 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE / "engines"))
 from governance import (  # noqa: E402
     ACTION_CLASSES, ARTIFACT, POLICY_VERSION, SCHEMA_VERSION, GovernanceError,
     validate_approval,
 )
 from project_state import subject_digest  # noqa: E402
+import approval_auth  # noqa: E402
 
 POLICY_PATH = HERE.parent / "references" / "owner-policy.json"
-ENV_POLICY = "FINAL_OWNER_POLICY"
+ENV_POLICY = approval_auth.ENV_POLICY
 EXTERNAL_POLICY = Path.home() / ".config" / "final" / "owner-policy.json"
 OWNER_ONLY = frozenset({"A1", "A2", "A3", "A4", "A5", "A7"})
 ALLOWED_STAGES = ("final.verification", "final.delivery")
@@ -68,29 +70,17 @@ def resolve_policy_path(explicit=None):
     """Explicit path > $FINAL_OWNER_POLICY > ~/.config/final/owner-policy.json > shipped default.
 
     The shipped policy is only a default: an owner can use their own identity
-    without editing a release artifact.
+    without editing a release artifact. Resolution is shared with the
+    executable authentication validator (approval_auth).
     """
-    if explicit:
-        return Path(explicit)
-    env = os.environ.get(ENV_POLICY, "").strip()
-    if env:
-        return Path(env)
-    if EXTERNAL_POLICY.is_file():
-        return EXTERNAL_POLICY
-    return POLICY_PATH
+    return approval_auth.resolve_policy_path(explicit)
 
 
 def load_policy(path=None):
-    path = resolve_policy_path(path)
     try:
-        policy = json.loads(Path(path).read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise ApprovalRefused(f"owner policy unavailable: {exc}") from exc
-    if policy.get("policy") != "final.owner-policy/1":
-        raise ApprovalRefused("unsupported owner policy version")
-    if not (policy.get("authorized_owner") or {}).get("local_user"):
-        raise ApprovalRefused("owner policy has no authorized local user")
-    return policy
+        return approval_auth.load_policy(path)
+    except approval_auth.OwnerAuthError as exc:
+        raise ApprovalRefused(str(exc)) from exc
 
 
 def environment_status(is_tty=None, local_user=None, policy_path=None):
@@ -101,6 +91,7 @@ def environment_status(is_tty=None, local_user=None, policy_path=None):
     try:
         policy = load_policy(policy_path)
         status["policy"] = policy["authorized_owner"]["local_user"]
+        status["policy_path"] = str(resolve_policy_path(policy_path))
         status["owner_matches"] = local_user == policy["authorized_owner"]["local_user"]
     except ApprovalRefused as exc:
         status["policy_error"] = str(exc)
@@ -185,7 +176,7 @@ def create_interactive(args, input_fn=input, status=None):
                               args.evidence_digest, args.controls_digest,
                               args.checklist_digest, args.policy_version,
                               args.approval_id, status["local_user"])
-    errs = validate_approval(approval)
+    errs = validate_approval(approval, owner_policy=status.get("policy_path"))
     if errs:
         raise ValueError("approval would be invalid: " + "; ".join(errs))
     print("Approval requested:")
@@ -207,7 +198,132 @@ def create_interactive(args, input_fn=input, status=None):
     fd = os.open(target, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as fh:
         fh.write(json.dumps(approval, indent=2) + "\n")
+    # Validate the receipt as written, not only the in-memory object: a
+    # malformed or untrusted authentication block must never survive on disk.
+    try:
+        written = json.loads(target.read_text(encoding="utf-8"))
+        post_errs = validate_approval(written, owner_policy=status.get("policy_path"))
+    except (OSError, ValueError) as exc:
+        post_errs = [f"written approval unreadable: {exc}"]
+    if post_errs:
+        target.unlink(missing_ok=True)
+        raise ApprovalRefused("written approval failed validation: " +
+                              "; ".join(post_errs))
     _audit(out_dir, f"GRANTED {approval['approval_id']} {approval['action_class']} "
+                    f"{approval['subject_digest']} by {status['local_user']}")
+    print(f"wrote {target}")
+    return approval
+
+
+def build_security_exception_approval(*, target, scope, reason, findings,
+                                      manifest_digest, profile, owner,
+                                      approval_id, ttl_minutes=60,
+                                      policy_version=POLICY_VERSION,
+                                      now=None):
+    """Build (not create) an A5 owner approval bound to an exception."""
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    stamp = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    expires = (now + datetime.timedelta(minutes=int(ttl_minutes))).strftime(
+        "%Y-%m-%dT%H:%M:%SZ")
+    repository = approval_auth.repository_identity(target)
+    candidate = approval_auth.candidate_digest(findings, manifest_digest, profile)
+    binding = approval_auth.exception_binding(
+        repository=repository, scope=scope, reason=reason,
+        policy_version=policy_version, candidate=candidate)
+    subject = approval_auth.exception_subject(binding)
+    return {
+        "artifact": ARTIFACT, "schema_version": SCHEMA_VERSION,
+        "approval_id": approval_id, "action_class": "A5",
+        "stage": "final.verification",
+        "scope": f"Security exception: {scope}",
+        "subject": subject, "subject_digest": subject_digest(subject),
+        "release_commit": repository.get("commit"),
+        "repository": repository,
+        "candidate": {"digest": candidate, "profile": profile,
+                      "manifest_digest": manifest_digest},
+        "security_exception": binding,
+        "policy_version": policy_version,
+        "project_id": PROJECT_ID,
+        "decision": "granted", "status": "active",
+        "approver": {"identity": "owner", "role": "project-owner"},
+        "authentication": {"mechanism": approval_auth.AUTH_MECHANISM,
+                           "os_user": owner, "authenticated_at": stamp},
+        "requested_by": "run:owner-approval-interface",
+        "producer_identity": "run:owner-approval-interface",
+        "granted_at": stamp, "expires_at": expires, "conditions": [],
+        "evidence_refs": [], "invalidated": None, "used_for": [],
+        "notes": "Owner-authorized security exception (interactive TTY confirmation).",
+    }
+
+
+def create_security_exception(args, input_fn=input, status=None):
+    """Interactive creation of one A5 security-exception approval."""
+    status = status or environment_status()
+    if not status.get("ready"):
+        raise ApprovalRefused("owner authentication prerequisite unavailable: "
+                              + "; ".join(status.get("missing") or []))
+    findings_path = Path(args.findings)
+    try:
+        raw = json.loads(findings_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"findings file unreadable: {exc}") from exc
+    findings = raw if isinstance(raw, list) else raw.get("findings")
+    if not isinstance(findings, list):
+        raise ValueError("findings file must contain a list or a 'findings' list")
+    manifest_digest = None
+    if args.security_proof:
+        try:
+            proof = json.loads(Path(args.security_proof).read_text(encoding="utf-8"))
+            manifest_digest = proof.get("manifest_digest")
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"security proof unreadable: {exc}") from exc
+    approval_id = args.approval_id or (
+        "APR-SECEXC-" + "".join(c if c.isalnum() else "-"
+                               for c in args.scope)[:40].strip("-").upper())
+    approval = build_security_exception_approval(
+        target=args.target, scope=args.scope, reason=args.reason,
+        findings=findings, manifest_digest=manifest_digest,
+        profile=args.profile, owner=status["local_user"],
+        approval_id=approval_id, ttl_minutes=args.ttl_minutes)
+    repository = approval["repository"]
+    candidate = approval["candidate"]["digest"]
+    errs = approval_auth.validate_security_exception(
+        approval, repository=repository, scope=args.scope, reason=args.reason,
+        policy_version=approval["policy_version"], candidate=candidate,
+        policy=status.get("policy_path"))
+    if errs:
+        raise ValueError("approval would be invalid: " + "; ".join(errs))
+    print("Security exception approval requested:")
+    print(json.dumps({k: approval[k] for k in (
+        "approval_id", "action_class", "stage", "scope", "subject_digest",
+        "repository", "candidate", "expires_at")}, indent=2))
+    phrase = f"APPROVE A5 {approval['subject_digest']}"
+    typed = input_fn(f"Type exactly to confirm: {phrase}\n> ")
+    if typed.strip() != phrase:
+        _audit(args.out_dir, f"REFUSED {approval['approval_id']} A5 "
+                             f"{approval['subject_digest']} (confirmation mismatch)")
+        raise ApprovalRefused("confirmation phrase did not match; nothing written")
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    target = out_dir / f"{approval['approval_id']}.json"
+    if target.exists():
+        raise ApprovalRefused(f"{target} already exists; approvals are never overwritten")
+    fd = os.open(target, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(json.dumps(approval, indent=2) + "\n")
+    try:
+        written = json.loads(target.read_text(encoding="utf-8"))
+        post_errs = approval_auth.validate_security_exception(
+            written, repository=repository, scope=args.scope, reason=args.reason,
+            policy_version=approval["policy_version"], candidate=candidate,
+            policy=status.get("policy_path"))
+    except (OSError, ValueError) as exc:
+        post_errs = [f"written approval unreadable: {exc}"]
+    if post_errs:
+        target.unlink(missing_ok=True)
+        raise ApprovalRefused("written approval failed validation: " +
+                              "; ".join(post_errs))
+    _audit(out_dir, f"GRANTED {approval['approval_id']} A5 "
                     f"{approval['subject_digest']} by {status['local_user']}")
     print(f"wrote {target}")
     return approval
@@ -258,14 +374,16 @@ def self_test():
         expected = subject_digest([{"path": "final.release-subject/7.0.1", "sha256": "b" * 64}])
         try:
             create_interactive(args, input_fn=lambda _: "wrong",
-                               status={"ready": True, "local_user": "owner-x", "missing": []})
+                               status={"ready": True, "local_user": "owner-x", "missing": [],
+                                    "policy_path": str(policy)})
             raise AssertionError("mismatch must refuse")
         except ApprovalRefused:
             pass
         assert not (tmp / "out" / "APR-TEST-001.json").exists()
         # Exact confirmation writes one owner-only record.
         record = create_interactive(args, input_fn=lambda _: f"APPROVE A1 {expected}",
-                                    status={"ready": True, "local_user": "owner-x", "missing": []})
+                                    status={"ready": True, "local_user": "owner-x", "missing": [],
+                                    "policy_path": str(policy)})
         assert record["approver"]["identity"] == "owner"
         assert record["authentication"]["os_user"] == "owner-x"
         assert (tmp / "out" / "APR-TEST-001.json").is_file()
@@ -273,7 +391,8 @@ def self_test():
         # Never overwrite an existing approval.
         try:
             create_interactive(args, input_fn=lambda _: f"APPROVE A1 {expected}",
-                               status={"ready": True, "local_user": "owner-x", "missing": []})
+                               status={"ready": True, "local_user": "owner-x", "missing": [],
+                                    "policy_path": str(policy)})
             raise AssertionError("existing approval must not be overwritten")
         except ApprovalRefused:
             pass
@@ -288,8 +407,57 @@ def self_test():
                 raise AssertionError(f"must reject {bad}")
             except ValueError:
                 pass
+        # Security-exception approval: A5, bound to repository/scope/reason/
+        # policy/candidate, validated before and after the receipt is written.
+        sec_repo = tmp / "sec-repo"
+        sec_repo.mkdir()
+        sec_findings = tmp / "sec-findings.json"
+        sec_findings.write_text('{"findings": []}', encoding="utf-8")
+        sec_args = argparse.Namespace(
+            target=str(sec_repo), scope="FC-SEC-001",
+            reason="intentional fixture credential", findings=str(sec_findings),
+            security_proof=None, profile="API", approval_id="APR-TEST-SECEXC",
+            ttl_minutes=60, out_dir=str(tmp / "out-sec"))
+        try:
+            create_security_exception(
+                sec_args, input_fn=lambda _: "nope",
+                status=environment_status(is_tty=False, local_user="owner-x",
+                                          policy_path=policy))
+            raise AssertionError("non-interactive exception approval must refuse")
+        except ApprovalRefused:
+            assert not (tmp / "out-sec").exists()
+        identity = approval_auth.repository_identity(sec_repo)
+        candidate = approval_auth.candidate_digest(
+            [], None, "API")
+        binding = approval_auth.exception_binding(
+            repository=identity, scope="FC-SEC-001",
+            reason="intentional fixture credential",
+            policy_version="final.governance/1", candidate=candidate)
+        phrase = "APPROVE A5 " + approval_auth.subject_digest(
+            approval_auth.exception_subject(binding))
+        sec_record = create_security_exception(
+            sec_args, input_fn=lambda _: phrase,
+            status={"ready": True, "local_user": "owner-x", "missing": [],
+                    "policy_path": str(policy)})
+        written_path = tmp / "out-sec" / "APR-TEST-SECEXC.json"
+        assert written_path.is_file() and sec_record["action_class"] == "A5"
+        assert sec_record["security_exception"] == binding
+        written = json.loads(written_path.read_text(encoding="utf-8"))
+        assert approval_auth.validate_security_exception(
+            written, repository=identity, scope="FC-SEC-001",
+            reason="intentional fixture credential",
+            policy_version="final.governance/1", candidate=candidate,
+            policy=policy) == []
+        forged = json.loads(json.dumps(written))
+        forged["authentication"]["os_user"] = "intruder"
+        assert approval_auth.validate_security_exception(
+            forged, repository=identity, scope="FC-SEC-001",
+            reason="intentional fixture credential",
+            policy_version="final.governance/1", candidate=candidate,
+            policy=policy)
         print("owner_approval self-test OK (policy, OS-user match, TTY requirement, confirmation phrase, "
-              "no write before authentication, no overwrite, input validation)")
+              "no write before authentication, no overwrite, input validation, "
+              "security-exception binding)")
     finally:
         import shutil
         shutil.rmtree(tmp, ignore_errors=True)
@@ -314,11 +482,38 @@ def main(argv=None):
     ap.add_argument("--approval-id")
     ap.add_argument("--out-dir", default="release-approvals")
     ap.add_argument("--policy", help="owner policy JSON (default: env, external, then shipped)")
+    ap.add_argument("--security-exception", action="store_true",
+                    help="create an A5 owner approval for a security exception")
+    ap.add_argument("--target", help="repository the exception is bound to")
+    ap.add_argument("--scope", help="finding id, observation identity, or profile mismatch")
+    ap.add_argument("--reason", help="recorded exception reason")
+    ap.add_argument("--findings", help="findings JSON the exception evaluates")
+    ap.add_argument("--security-proof", help="security proof bound to the exception")
+    ap.add_argument("--profile", default=None, help="certification profile")
+    ap.add_argument("--ttl-minutes", type=int, default=60,
+                    help="exception approval lifetime (default 60)")
     args = ap.parse_args(argv)
     status = environment_status(policy_path=args.policy)
     if args.check_environment:
         print(json.dumps(status, indent=2))
         return 0 if status["ready"] else 3
+    if args.security_exception:
+        missing = [name for name, value in (
+            ("target", args.target), ("scope", args.scope),
+            ("reason", args.reason), ("findings", args.findings)) if not value]
+        if missing:
+            print(f"missing arguments: {missing}", file=sys.stderr)
+            return 2
+        try:
+            create_security_exception(args, status=status)
+            return 0
+        except ApprovalRefused as exc:
+            print(json.dumps({"status": "REFUSED", "reason": str(exc)}, indent=2),
+                  file=sys.stderr)
+            return 3
+        except ValueError as exc:
+            print(f"invalid: {exc}", file=sys.stderr)
+            return 2
     required = ("action_class", "stage", "version", "release_commit", "release_subject",
                 "evidence_digest", "controls_digest", "checklist_digest")
     missing = [name for name in required if not getattr(args, name)]
