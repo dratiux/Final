@@ -1,0 +1,49 @@
+{
+  "phase": "P71",
+  "date": "2026-12-19",
+  "classification": "P71_AWAITING_GENUINE_OWNER_TTY_APPROVAL",
+  "target_version": "7.0.2",
+  "published": false,
+  "candidate": {
+    "commit": "a9e2ccf9c3cd06b855d0e1d4be6576f85994cb75",
+    "release_subject": "sha256:4f36c12640aa8528a5de1cbf8aac1c94ff956bfef9895ce4024580574bbad07f",
+    "approval_subject": "sha256:b10556bcf0de81ab8f5c4d19e5935be2b7aff2f94a3e8036ccaddbb061b19528",
+    "evidence_digest": "sha256:4246ecec1c078fd7e73ba281bb147cb383527a879e2b32ab6378d76fa19ae584",
+    "controls_digest": "sha256:0b160ae61f49703afc045e096961a97624f4f9d9538a24e0441de831d2db2df5",
+    "checklist_digest": "sha256:62968a3105a15cc182c282b97ef2ac82a0619a4a6a9fec4b9393cab8ead66f43",
+    "policy_version": "final.governance/1",
+    "frozen": true,
+    "in_main": true
+  },
+  "git": {
+    "entry_main": "95270a7a692634570af6de03cf10dea2087d0ed1",
+    "branch": "maintenance/p71-v702-final-closure",
+    "pull_request": null,
+    "merge_commit": null
+  },
+  "historical_releases_unchanged": {
+    "v7.0.1": "872e39334f3f93a78ed7e028a43bfcbc36f22b7f",
+    "v7.0.0": "9cfcd8143585d8c0c8e4e7ff40c7138f399b59cb",
+    "v6.2.1": "2d234acbc83d4a6a7df2f608105b23c6f66e2bb2"
+  },
+  "approvals": {
+    "APR-V702-A1-VERIFICATION": "ABSENT",
+    "APR-V702-A1-DELIVERY": "ABSENT",
+    "APR-V702-A2-DELIVERY": "ABSENT",
+    "APR-V702-A7-DELIVERY": "ABSENT",
+    "created_by_agent": false
+  },
+  "release_decision": {"decision": "READY_FOR_OWNER_APPROVAL", "gate": "refused"},
+  "publication": {
+    "protected_workflow_dispatched": false,
+    "tag_created": false,
+    "tag_object": null,
+    "tag_target": null,
+    "release_created": false,
+    "release_url": null,
+    "published_at": null
+  },
+  "owner_execution_script": "docs/v7-implementation/release/request-v7.0.2-approvals.sh",
+  "owner_action": "Run the script at an interactive terminal, then authorize the protected publication workflow and approve the GitHub release environment deployment.",
+  "new_tag_or_release_created": false
+}
