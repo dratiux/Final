@@ -123,3 +123,15 @@ Details: `P61-REMEDIATION-REPORT.md`.
 No P0 or P1 finding remains. All remediations were verified by the full suite (42/42 self-tests, plugin 14/14, benchmarks, drift, identity, branding, links, version sync).
 
 Maintenance-branch release subject (informational, not a release candidate): `sha256:4f8db8a41168b787efb1cc1b76b48eb6f1a4ad1d7a4d50fd2d8458bf2e1ac2bf`.
+
+## 14. P61 addendum — skills.sh catalog and late findings
+
+After the first audit pass, the live `skills.sh` catalog was inspected (required check) and revealed two additional findings:
+
+| ID | Severity | Finding | Status |
+|---|---|---|---|
+| F-14 | **P1** | Three of the eight stage skills (`final-planning`, `final-development`, `final-delivery`) were uninstallable: unquoted `": "` in their SKILL.md YAML descriptions made the skills CLI skip them. | **REMEDIATED** (`b2e809a`): descriptions quoted; all nine parse; `npx skills add . --list` now reports **Found 9 skills**; integrity validator extended with a frontmatter check. |
+| F-15 | P3 | The integrity validator's Unicode self-test scanned unrelated sibling trees under `/tmp`, making it environment-dependent. | **REMEDIATED** (`b2e809a`): ecosystem detection scoped to a directory named `skills`. |
+| F-16 | P2 | The public catalog lists six obsolete standalone identities and misses three current stages until the fix is pushed and reindexed. Removal has no documented self-service mechanism. | **EXTERNAL ACTION REQUIRED** — see `P61-SKILLS-SH-CATALOG.md`. |
+
+Machine-readable results: `P61-AUDIT-RESULTS.json` (30 checks: 24 PASS, 2 FAIL, 1 SKIPPED, 3 NOT RUN; 16 findings: 0 P0, 1 P1, 4 P2, 4 P3, 7 INFO). Both FAIL checks are documented external/process items (F-05, F-16), not repository defects left unaddressed.

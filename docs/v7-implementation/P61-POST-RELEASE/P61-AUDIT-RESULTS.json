@@ -1,0 +1,457 @@
+{
+  "audit": {
+    "phase": "P61",
+    "date": "2026-12-19",
+    "scope": [
+      "published v7.0.1 release integrity",
+      "product identity and eight-stage architecture",
+      "skills and commands",
+      "documentation",
+      "governance and approvals",
+      "verification and test infrastructure",
+      "security and supply chain",
+      "CI/CD and release automation",
+      "branding",
+      "dependencies and compatibility",
+      "skills.sh public catalog"
+    ],
+    "reports": [
+      "docs/v7-implementation/P61-POST-RELEASE/P61-REPOSITORY-AUDIT.md",
+      "docs/v7-implementation/P61-POST-RELEASE/P61-REMEDIATION-REPORT.md",
+      "docs/v7-implementation/P61-POST-RELEASE/P61-LIFECYCLE-CLOSURE.md",
+      "docs/v7-implementation/P61-POST-RELEASE/P61-SKILLS-SH-CATALOG.md"
+    ]
+  },
+  "repository": {
+    "path": "/mnt/nubiria/Projects/Final/08_Code",
+    "origin": "https://github.com/dratiux/Final.git",
+    "branch": "maintenance/p61-post-release-audit",
+    "base_main": "488d7eaf708e6a75ec0cf6fc1ac500c62fdfffc4",
+    "entry_head": "e0ee55e43f76933ea425e8e88fa01c659c52a1b3",
+    "audit_head": "b2e809a",
+    "published_release": {
+      "version": "v7.0.1",
+      "tag_object": "373bfc6e84e4ed12720c97e0315b66d24925d916",
+      "target": "872e39334f3f93a78ed7e028a43bfcbc36f22b7f",
+      "url": "https://github.com/dratiux/Final/releases/tag/v7.0.1",
+      "latest": true
+    },
+    "historical_releases": {
+      "v7.0.0": "9cfcd8143585d8c0c8e4e7ff40c7138f399b59cb",
+      "v6.2.1": "2d234acbc83d4a6a7df2f608105b23c6f66e2bb2"
+    },
+    "maintenance_release_subject": "sha256:4f8db8a41168b787efb1cc1b76b48eb6f1a4ad1d7a4d50fd2d8458bf2e1ac2bf"
+  },
+  "checks": [
+    {
+      "id": "C-01",
+      "area": "release",
+      "name": "published v7.0.1 tag integrity",
+      "command": "git ls-remote --tags origin refs/tags/v7.0.1 refs/tags/v7.0.1^{}",
+      "status": "PASS",
+      "evidence": "373bfc6e... -> 872e393..."
+    },
+    {
+      "id": "C-02",
+      "area": "release",
+      "name": "GitHub release metadata and body",
+      "command": "gh release view v7.0.1",
+      "status": "PASS",
+      "evidence": "Final v7.0.1, published, not prerelease, Latest, body equal to docs/releases/v7.0.1.md"
+    },
+    {
+      "id": "C-03",
+      "area": "release",
+      "name": "historical tags and releases unchanged",
+      "command": "git rev-parse v7.0.0^{} v6.2.1^{}; gh release view",
+      "status": "PASS",
+      "evidence": "9cfcd81... / 2d234ac... unchanged"
+    },
+    {
+      "id": "C-04",
+      "area": "identity",
+      "name": "public identity scan",
+      "command": "python3 scripts/check-public-identity.py",
+      "status": "PASS",
+      "evidence": "0 retired identities"
+    },
+    {
+      "id": "C-05",
+      "area": "architecture",
+      "name": "stage registry structure and files",
+      "command": "python3 skills/final/scripts/stage_registry.py --validate",
+      "status": "PASS",
+      "evidence": "8 stages, files exist"
+    },
+    {
+      "id": "C-06",
+      "area": "architecture",
+      "name": "eight stage commands map 1:1",
+      "command": "command-file resolution audit",
+      "status": "PASS",
+      "evidence": "9 command files resolve to final + 8 stages"
+    },
+    {
+      "id": "C-07",
+      "area": "workflow",
+      "name": "orchestration and stage runner",
+      "command": "python3 skills/final/scripts/stage_runner.py --self-test",
+      "status": "PASS"
+    },
+    {
+      "id": "C-08",
+      "area": "state",
+      "name": "project state suite",
+      "command": "python3 skills/final/scripts/project_state.py --self-test",
+      "status": "PASS"
+    },
+    {
+      "id": "C-09",
+      "area": "governance",
+      "name": "governance suite",
+      "command": "python3 skills/final/scripts/governance.py --self-test",
+      "status": "PASS"
+    },
+    {
+      "id": "C-10",
+      "area": "governance",
+      "name": "owner approval interface remains an owner boundary",
+      "command": "python3 skills/final/scripts/owner_approval.py --check-environment",
+      "status": "PASS",
+      "evidence": "exit 3: interactive terminal required (non-TTY agent session)"
+    },
+    {
+      "id": "C-11",
+      "area": "skills",
+      "name": "skill integrity incl. frontmatter",
+      "command": "python3 skills/final/scripts/engines/validate_skill_integrity.py",
+      "status": "PASS",
+      "evidence": "0 errors across 9 skills"
+    },
+    {
+      "id": "C-12",
+      "area": "skills",
+      "name": "skills CLI discovery of the local tree",
+      "command": "npx skills add . --list",
+      "status": "PASS",
+      "evidence": "Found 9 skills (was 6 before the frontmatter fix)"
+    },
+    {
+      "id": "C-13",
+      "area": "docs",
+      "name": "relative links",
+      "command": "python3 scripts/check-doc-links.py",
+      "status": "PASS",
+      "evidence": "65 links"
+    },
+    {
+      "id": "C-14",
+      "area": "release",
+      "name": "version synchronization",
+      "command": "python3 scripts/validate-version-sync.py",
+      "status": "PASS",
+      "evidence": "7.0.1, 11/11 carriers"
+    },
+    {
+      "id": "C-15",
+      "area": "branding",
+      "name": "single-brand identity",
+      "command": "python3 scripts/check-branding.py",
+      "status": "PASS",
+      "evidence": "canonical logo only"
+    },
+    {
+      "id": "C-16",
+      "area": "verification",
+      "name": "deterministic self-tests",
+      "command": "self-test loop",
+      "status": "PASS",
+      "evidence": "42/42"
+    },
+    {
+      "id": "C-17",
+      "area": "verification",
+      "name": "plugin tests",
+      "command": "node --test plugin/final.test.mjs",
+      "status": "PASS",
+      "evidence": "14/14"
+    },
+    {
+      "id": "C-18",
+      "area": "verification",
+      "name": "installer suite",
+      "command": "python3 skills/final/scripts/engines/tests/test_install_hosts.py --self-test",
+      "status": "PASS"
+    },
+    {
+      "id": "C-19",
+      "area": "verification",
+      "name": "benchmark regression and tiny-app pipeline",
+      "command": "python3 benchmarks/scripts/validate-regression.py [--pipeline]",
+      "status": "PASS"
+    },
+    {
+      "id": "C-20",
+      "area": "verification",
+      "name": "spec drift and adversarial drill",
+      "command": "python3 specs/final/scripts/validate-specs.py --fail-drill",
+      "status": "PASS",
+      "evidence": "25/25 detected"
+    },
+    {
+      "id": "C-21",
+      "area": "security",
+      "name": "secret scan over shipped artifacts",
+      "command": "collect-release-evidence T-SECRETS",
+      "status": "PASS",
+      "evidence": "only a documented fake-credential eval fixture, justified"
+    },
+    {
+      "id": "C-22",
+      "area": "verification",
+      "name": "hosted protected integration",
+      "command": "GitHub Actions security-integration job",
+      "status": "SKIPPED",
+      "evidence": "SKIPPED_ENVIRONMENT_NOT_QUALIFIED; qualified run passed on the owner Class 1 host"
+    },
+    {
+      "id": "C-23",
+      "area": "hosts",
+      "name": "interactive TUI command listing",
+      "command": "manual TUI session",
+      "status": "NOT RUN",
+      "evidence": "no interactive terminal available"
+    },
+    {
+      "id": "C-24",
+      "area": "hosts",
+      "name": "Claude Code/Cursor/Codex/Gemini live sessions",
+      "command": "per-host session",
+      "status": "NOT RUN",
+      "evidence": "runtimes unavailable; structural validation only"
+    },
+    {
+      "id": "C-25",
+      "area": "security",
+      "name": "privileged protected TCB reinstall/rollback",
+      "command": "sudo python3 scripts/install-trusted.py install --upgrade",
+      "status": "NOT RUN",
+      "evidence": "administrator access required; existing installation verified Class 1 against current sources"
+    },
+    {
+      "id": "C-26",
+      "area": "dependencies",
+      "name": "dependency audit",
+      "command": "AST import scan; plugin package.json",
+      "status": "PASS",
+      "evidence": "Python stdlib only (one non-stdlib import in a non-executed eval fixture); no npm dependencies"
+    },
+    {
+      "id": "C-27",
+      "area": "security",
+      "name": "file modes and symlinks",
+      "command": "git ls-files -s",
+      "status": "PASS",
+      "evidence": "all regular 100644; no symlinks"
+    },
+    {
+      "id": "C-28",
+      "area": "ci",
+      "name": "workflow token permissions",
+      "command": "grep permissions .github/workflows/ci.yml",
+      "status": "PASS",
+      "evidence": "remediated: contents: read"
+    },
+    {
+      "id": "C-29",
+      "area": "ci",
+      "name": "automated governance enforcement before publication",
+      "command": "manual review",
+      "status": "FAIL",
+      "evidence": "publication remains a manual owner sequence (F-05); no automation can currently prevent tagging without approvals"
+    },
+    {
+      "id": "C-30",
+      "area": "catalog",
+      "name": "skills.sh catalog represents the current architecture",
+      "command": "webfetch https://skills.sh/dratiux/final",
+      "status": "FAIL",
+      "evidence": "12 entries: 6 obsolete identities + 6 current (3 current stages missing); removal requires external platform/owner action (F-16)"
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-01",
+      "severity": "P3",
+      "summary": "Eval fixture flattened in P40, breaking its import config",
+      "evidence": "skills/final-verification/evals/fixtures-tiny-app.py imported 'config'",
+      "remediation": "REMEDIATED",
+      "commit": "9e5d717",
+      "verification": "original fixtures/tiny-app/ layout restored"
+    },
+    {
+      "id": "F-02",
+      "severity": "P3",
+      "summary": "CI workflow had no least-privilege token permissions",
+      "evidence": ".github/workflows/ci.yml",
+      "remediation": "REMEDIATED",
+      "commit": "9e5d717",
+      "verification": "permissions: contents: read"
+    },
+    {
+      "id": "F-03",
+      "severity": "P2",
+      "summary": "CHANGELOG marked published versions as Unreleased",
+      "evidence": "## [7.0.1] - Unreleased",
+      "remediation": "REMEDIATED",
+      "commit": "9e5d717",
+      "verification": "dates set to the recorded publication date 2026-12-18"
+    },
+    {
+      "id": "F-04",
+      "severity": "P2",
+      "summary": "Owner policy hard-coded one local user with no external override",
+      "evidence": "skills/final/references/owner-policy.json",
+      "remediation": "REMEDIATED",
+      "commit": "9e5d717",
+      "verification": "resolution precedence + --policy + regression test"
+    },
+    {
+      "id": "F-05",
+      "severity": "P2",
+      "summary": "No automated control prevents tagging/releasing without governance approvals",
+      "evidence": "publication is a manual owner sequence",
+      "remediation": "OPEN",
+      "recommendation": "tag/release workflow guarded by a protected GitHub environment that validates final.release-decision/1 == APPROVED"
+    },
+    {
+      "id": "F-06",
+      "severity": "P3",
+      "summary": "GitHub Actions pinned to major tags rather than commit SHAs",
+      "evidence": "uses: actions/checkout@v4 etc.",
+      "remediation": "OPEN",
+      "recommendation": "pin to verified commit SHAs"
+    },
+    {
+      "id": "F-07",
+      "severity": "INFO",
+      "summary": "Node 20 deprecation annotations on action runtimes",
+      "remediation": "OPEN",
+      "recommendation": "track upstream action updates"
+    },
+    {
+      "id": "F-08",
+      "severity": "INFO",
+      "summary": "v7.0.1 annotated tag is unsigned (no signing key configured)",
+      "remediation": "DOCUMENTED_LIMITATION"
+    },
+    {
+      "id": "F-09",
+      "severity": "INFO",
+      "summary": "Hosted protected integration is skipped, not passed",
+      "remediation": "DOCUMENTED_LIMITATION"
+    },
+    {
+      "id": "F-10",
+      "severity": "INFO",
+      "summary": "Interactive TUI and non-OpenCode host sessions not run",
+      "remediation": "DOCUMENTED_LIMITATION"
+    },
+    {
+      "id": "F-11",
+      "severity": "INFO",
+      "summary": "Internal rule-registry version 5.5.0 is a rule-set version, not product identity",
+      "remediation": "NO_ACTION"
+    },
+    {
+      "id": "F-12",
+      "severity": "INFO",
+      "summary": "Local ignored files (AI-CONTEXT.md, skills-lock.json) carry earlier identity",
+      "remediation": "OWNER_LOCAL_CLEANUP"
+    },
+    {
+      "id": "F-13",
+      "severity": "INFO",
+      "summary": "Historical/internal documentation retains earlier identities",
+      "remediation": "INTENTIONAL"
+    },
+    {
+      "id": "F-14",
+      "severity": "P1",
+      "summary": "Three of eight stage skills were uninstallable: unquoted ': ' in SKILL.md YAML frontmatter (skills CLI skipped final-planning, final-development, final-delivery)",
+      "evidence": "npx skills add dratiux/Final --list -> Found 6 skills with YAML parse errors",
+      "remediation": "REMEDIATED",
+      "commit": "b2e809a",
+      "verification": "all 9 frontmatters parse; local CLI now reports Found 9 skills; integrity validator extended with a frontmatter check"
+    },
+    {
+      "id": "F-15",
+      "severity": "P3",
+      "summary": "Integrity validator's ecosystem detection leaked unrelated /tmp skill trees into the Unicode self-test (flaky)",
+      "evidence": "self-test scanned /tmp/opencode/p28live/node_modules",
+      "remediation": "REMEDIATED",
+      "commit": "b2e809a",
+      "verification": "ecosystem detection scoped to a directory named skills"
+    },
+    {
+      "id": "F-16",
+      "severity": "P2",
+      "summary": "skills.sh catalog lists six obsolete identities and misses three current stages until the fix is pushed and reindexed; no removal mechanism is documented",
+      "evidence": "https://skills.sh/dratiux/final shows finalcode, finaldeploy, finalharness, finalreview, finalverify, finalsecurity plus 6 current",
+      "remediation": "EXTERNAL_ACTION_REQUIRED",
+      "owner_action": "push the frontmatter fix; request catalog refresh/removal from skills.sh/Vercel support or the account that owns the listing"
+    }
+  ],
+  "summary": {
+    "checks": {
+      "total": 30,
+      "PASS": 24,
+      "SKIPPED": 1,
+      "NOT RUN": 3,
+      "FAIL": 2
+    },
+    "findings": {
+      "P0": 0,
+      "P1": 1,
+      "P2": 4,
+      "P3": 4,
+      "INFO": 7
+    },
+    "remediated": [
+      "F-01",
+      "F-02",
+      "F-03",
+      "F-04",
+      "F-14",
+      "F-15"
+    ],
+    "open": [
+      "F-05",
+      "F-06",
+      "F-07",
+      "F-16"
+    ]
+  },
+  "blockers": [
+    {
+      "id": "B-01",
+      "summary": "skills.sh catalog cleanup requires external platform/owner action",
+      "owner": "owner"
+    },
+    {
+      "id": "B-02",
+      "summary": "Protected TCB privileged reinstall validation requires administrator access",
+      "owner": "administrator"
+    },
+    {
+      "id": "B-03",
+      "summary": "Interactive TUI and non-OpenCode host sessions require their runtimes",
+      "owner": "owner-environment"
+    },
+    {
+      "id": "B-04",
+      "summary": "Automated release-gate enforcement is a future maintenance item (F-05)",
+      "owner": "maintenance"
+    }
+  ]
+}
