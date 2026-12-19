@@ -18,8 +18,17 @@
   "git": {
     "entry_main": "95270a7a692634570af6de03cf10dea2087d0ed1",
     "branch": "maintenance/p71-v702-final-closure",
-    "pull_request": null,
-    "merge_commit": null
+    "pull_request": {
+      "number": 12,
+      "url": "https://github.com/dratiux/Final/pull/12",
+      "state": "MERGED"
+    },
+    "merge_commit": "e161d48b05b9b290c4e4801392973773e679c510",
+    "ci_run": {
+      "id": 50439108716,
+      "result": "PASS"
+    },
+    "final_main": "e161d48b05b9b290c4e4801392973773e679c510"
   },
   "historical_releases_unchanged": {
     "v7.0.1": "872e39334f3f93a78ed7e028a43bfcbc36f22b7f",
@@ -33,7 +42,10 @@
     "APR-V702-A7-DELIVERY": "ABSENT",
     "created_by_agent": false
   },
-  "release_decision": {"decision": "READY_FOR_OWNER_APPROVAL", "gate": "refused"},
+  "release_decision": {
+    "decision": "READY_FOR_OWNER_APPROVAL",
+    "gate": "refused"
+  },
   "publication": {
     "protected_workflow_dispatched": false,
     "tag_created": false,
