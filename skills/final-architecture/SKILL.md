@@ -1,6 +1,6 @@
 ---
 name: final-architecture
-description: Architecture stage of Final (stage 3 of 8). Defines system structure, components, interfaces, technology decisions (ADRs), data and security architecture, and quality attributes (`final.architecture-record/1`). Invoked by /final or independently by /final-architecture; it never advances to Design on its own.
+description: "Architecture stage of Final (stage 3 of 8). Defines system structure, components, interfaces, technology decisions (ADRs), data and security architecture, and quality attributes (`final.architecture-record/1`). Invoked by /final or independently by /final-architecture; it never advances to Design on its own."
 ---
 
 # Final Architecture Stage

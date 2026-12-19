@@ -1,6 +1,6 @@
 ---
 name: final-requirements
-description: Requirements stage of Final (stage 2 of 8). Turns the approved discovery baseline into prioritized, testable, traceable requirements (`final.requirements-baseline/1`). Invoked by /final or independently by /final-requirements; it never advances to Architecture on its own.
+description: "Requirements stage of Final (stage 2 of 8). Turns the approved discovery baseline into prioritized, testable, traceable requirements (`final.requirements-baseline/1`). Invoked by /final or independently by /final-requirements; it never advances to Architecture on its own."
 ---
 
 # Final Requirements Stage

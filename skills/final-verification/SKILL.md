@@ -1,6 +1,6 @@
 ---
 name: final-verification
-description: Verification stage of Final (stage 7 of 8). Runs deterministic verification engines (tests, audit gates, security proof, replay, change-set review, gate evaluation) and produces the verdict artifact plus an acceptance matrix (`final.verification-report/1`). Invoked by /final or independently by /final-verification; it never advances to Delivery on its own and never approves its own output.
+description: "Verification stage of Final (stage 7 of 8). Runs deterministic verification engines (tests, audit gates, security proof, replay, change-set review, gate evaluation) and produces the verdict artifact plus an acceptance matrix (`final.verification-report/1`). Invoked by /final or independently by /final-verification; it never advances to Delivery on its own and never approves its own output."
 ---
 
 # Final Verification Stage

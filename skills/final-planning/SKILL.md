@@ -1,6 +1,6 @@
 ---
 name: final-planning
-description: Planning stage of Final (stage 5 of 8). Produces the executable implementation plan: milestones, dependency-ordered tasks, acceptance and test mapping, risk register, rollout and rollback (`final.plan/1`). Invoked by /final or independently by /final-planning; it never advances to Development on its own.
+description: "Planning stage of Final (stage 5 of 8). Produces the executable implementation plan: milestones, dependency-ordered tasks, acceptance and test mapping, risk register, rollout and rollback (`final.plan/1`). Invoked by /final or independently by /final-planning; it never advances to Development on its own."
 ---
 
 # Final Planning Stage

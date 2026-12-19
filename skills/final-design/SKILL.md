@@ -1,6 +1,6 @@
 ---
 name: final-design
-description: Design stage of Final (stage 4 of 8). Specifies UX/UI flows, screens and states, information architecture, design tokens, data model, API contracts and accessibility (`final.design-record/1`). Invoked by /final or independently by /final-design; it never advances to Planning on its own.
+description: "Design stage of Final (stage 4 of 8). Specifies UX/UI flows, screens and states, information architecture, design tokens, data model, API contracts and accessibility (`final.design-record/1`). Invoked by /final or independently by /final-design; it never advances to Planning on its own."
 ---
 
 # Final Design Stage
