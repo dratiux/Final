@@ -3,17 +3,13 @@
 <a href="https://github.com/dratiux/Final">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/final-logo-dark.png" />
-    <img src="assets/final-logo-light.png" alt="Final" width="468" />
+    <img src="assets/final-logo-light.png" alt="Final" width="420" />
   </picture>
 </a>
 
-<p>&nbsp;</p>
-
-**Final — The AI-Powered Project Workflow Orchestrator**
+<p><strong>The AI-Powered Project Workflow Orchestrator</strong></p>
 
 *Governed by Evidence.*
-
-Useful by Default. Extensible by Design. Governed by Evidence.
 
 [![Release](https://img.shields.io/github/v/release/dratiux/Final?style=flat)](https://github.com/dratiux/Final/releases)
 [![License](https://img.shields.io/badge/License-MIT-1A2332?style=flat)](https://github.com/dratiux/Final/blob/main/LICENSE)
@@ -25,16 +21,28 @@ Useful by Default. Extensible by Design. Governed by Evidence.
 
 ---
 
-**Final** is the parent product and workflow orchestrator for the complete
-project lifecycle. It orchestrates a governed lifecycle across eight official
-stages — Discovery, Requirements, Architecture, Design, Planning, Development,
-Verification and Delivery — with one canonical Project State, evidence-bound
-approvals, and deterministic verification.
+**Final** orchestrates a governed project lifecycle for AI-assisted software
+work. You describe the outcome you want; Final decides where in the lifecycle
+to start, coordinates the stages, and keeps the project in one canonical
+Project State.
 
-Final is built for people and teams who want an AI-assisted workflow that
-keeps its promises checkable: every stage produces artifacts, every
-consequential action needs approval, and every claim is either backed by
-evidence or labelled as a limitation.
+- **One orchestrator, eight stages.** `/final` is the comprehensive entry
+  point; each `/final-<stage>` command runs a single stage independently and
+  never advances without explicit approval.
+- **Persistent Project State.** Decisions, assumptions, requirements, artifacts,
+  evidence and approvals survive across sessions; interrupted work resumes from
+  recorded artifacts rather than conversation memory.
+- **Evidence-based governance.** Consequential actions are gated by
+  risk-proportional owner approvals bound to exact artifact digests, and the
+  Delivery gate fails closed without complete governance evidence.
+- **Planning, execution, verification and delivery stay distinct.** Stages
+  produce plans and artifacts, Development changes code, Verification
+  independently evaluates it, and Delivery prepares a release while refusing to
+  execute a deployment.
+
+The lifecycle runs Discovery → Requirements → Architecture → Design → Planning →
+Development → Verification → Delivery. Maintenance and evolution remain
+continuous activities rather than a ninth stage.
 
 ## The eight stages
 
@@ -159,45 +167,32 @@ See [SECURITY.md](SECURITY.md) for responsible disclosure. Final performs read-o
 
 ## License
 
-Software components in this repository are distributed under the MIT License.
-See [LICENSE](LICENSE) for the complete terms.
+Final's software components are distributed under the MIT License, subject to the terms and conditions stated in [LICENSE](LICENSE).
 
-## Copyright and Attribution
+See [LICENSE](LICENSE) for the complete license text.
 
-Copyright © 2026 Abdullah K. All rights reserved for original Final project
-materials, including project documentation, original branding, visual identity,
-and first-party assets, except where otherwise stated.
+## Copyright, Ownership & Attribution
 
-This repository distinguishes the following categories:
+Copyright © 2026 Abdullah K. All rights reserved except for the rights expressly granted under the applicable licenses.
 
-- **Original Final project materials.** The lifecycle architecture, stage
-  contracts, orchestration and governance engines, release tooling and
-  documentation were created for this project by its author.
-- **Original branding and visual identity.** The Final name and the logo
-  variants (`assets/final-logo-dark.png`, `assets/final-logo-light.png`) are
-  original project branding. Including them does not grant trademark rights
-  beyond the terms in [LICENSE](LICENSE).
-- **First-party documentation and assets.** Text, diagrams and reference
-  material authored for this project.
-- **Software distributed under the repository license.** First-party source
-  code under `skills/`, `scripts/`, `plugin/` and `hosts/` is distributed under
-  the MIT License in [LICENSE](LICENSE).
-- **Third-party software, libraries, trademarks and externally sourced
-  materials.** These remain the property of their respective owners and are
-  subject to their own licenses and attribution requirements. This repository
-  has no third-party runtime dependencies: the Python tooling uses only the
-  standard library, and the OpenCode plugin declares no npm dependencies.
-  References to other products, agents, platforms or frameworks are for
-  identification and compatibility only and do not imply affiliation or
-  endorsement.
+Final is an independently developed project. Its original architecture, workflow orchestration model, lifecycle specifications, governance mechanisms, verification systems, development tooling, documentation, visual identity, and first-party creative materials are attributed to their respective authors and copyright holders.
 
-This section records provenance and attribution. It does not modify, extend or
-override the [MIT License](LICENSE); where it and the license differ, the
-license governs. Any upstream notices introduced with third-party material must
-be preserved.
+The following ownership and licensing distinctions apply throughout this repository:
 
----
+- **Original Project Materials.** Final's product architecture, eight-stage lifecycle, stage contracts, Project State model, orchestration logic, governance framework, verification mechanisms, release processes, and original implementation materials are original project work. Copyright ownership remains with their respective authors, subject to the permissions granted by the applicable license.
 
-<p align="center">
-  © 2026 <a href="https://github.com/dratiux">Abdullah K.</a>
-</p>
+- **Brand Identity and Visual Assets.** The Final name, original logo designs, visual identity, and first-party branding assets are project-identifying materials. Their inclusion in this repository does not grant any trademark rights, imply endorsement, or authorize misleading use of the Final identity.
+
+- **Documentation and Creative Works.** Original written documentation, architectural descriptions, diagrams, specifications, examples, and other first-party creative materials are attributed to their respective authors. Their use and redistribution remain subject to the applicable license terms and any specific notices accompanying those materials.
+
+- **First-Party Software.** Original software components, including materials under `skills/`, `scripts/`, `plugin/`, and `hosts/`, are distributed under the MIT License as specified in [LICENSE](LICENSE), unless a component contains a separate licensing notice.
+
+- **Third-Party Materials.** External software, libraries, tools, trademarks, references, and other third-party materials remain the property of their respective owners. Their use, redistribution, and attribution are governed by their respective licenses, permissions, and applicable terms. Any required copyright notices, license texts, and attribution statements must be preserved.
+
+- **Independent Development and Affiliation.** References to external platforms, AI systems, development environments, frameworks, and other products are provided solely for identification, interoperability, and compatibility purposes. Such references do not establish ownership, partnership, sponsorship, or endorsement.
+
+This notice identifies project ownership and attribution; it does not create additional licensing restrictions, replace third-party licenses, or modify the permissions and obligations established by the MIT License.
+
+Where a specific component or asset carries its own license, copyright notice, or attribution requirements, those terms take precedence for that material. All applicable third-party notices and license conditions must remain intact.
+
+For the complete software licensing terms, see [LICENSE](LICENSE).
