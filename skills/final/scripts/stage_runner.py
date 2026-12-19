@@ -184,8 +184,8 @@ def plan(registry, state=None, request=None, existing_repo=False):
             "stages": rows}
 
 
-def begin(state_dir, stage_id, run_id="runner"):
-    registry = StageRegistry.load()
+def begin(state_dir, stage_id, run_id="runner", repo=None):
+    registry = StageRegistry.load(repo=repo)
     state = load_state(state_dir)
     errs = prerequisite_errors(registry, state, stage_id)
     if errs:
@@ -196,7 +196,7 @@ def begin(state_dir, stage_id, run_id="runner"):
 
 
 def finish(state_dir, stage_id, record_path, repo=None):
-    registry = StageRegistry.load()
+    registry = StageRegistry.load(repo=repo)
     state = load_state(state_dir)
     entry = _stage_entry(state, stage_id)
     if entry["status"] != "in_progress":
@@ -214,10 +214,10 @@ def finish(state_dir, stage_id, record_path, repo=None):
                          f"finish {stage_id} -> {to}")
 
 
-def skip(state_dir, stage_id, reason, justification, approval_id):
+def skip(state_dir, stage_id, reason, justification, approval_id, repo=None):
     if reason not in SKIP_REASONS:
         raise StateError(f"reason must be one of {SKIP_REASONS}")
-    registry = StageRegistry.load()
+    registry = StageRegistry.load(repo=repo)
     state = load_state(state_dir)
     entry = _stage_entry(state, stage_id)
     if entry["status"] != "not_started":
@@ -389,7 +389,7 @@ def main(argv=None):
     ap.add_argument("--approval")
     args = ap.parse_args(argv)
     try:
-        registry = StageRegistry.load()
+        registry = StageRegistry.load(repo=args.repo)
         state = load_state(args.state_dir) if Path(args.state_dir, "state.json").exists() else None
         if args.plan:
             print(json.dumps(plan(registry, state, request=args.request,
@@ -400,7 +400,7 @@ def main(argv=None):
             print(json.dumps({"stage": entry["stage_id"], "ready": not errs, "errors": errs}, indent=2))
             return 0 if not errs else 3
         elif args.begin:
-            saved = begin(args.state_dir, registry.resolve(args.begin)["stage_id"], args.run_id)
+            saved = begin(args.state_dir, registry.resolve(args.begin)["stage_id"], args.run_id, repo=args.repo)
             print(f"revision {saved['revision']}: began {args.begin}")
         elif args.finish:
             if not args.record:
@@ -414,7 +414,7 @@ def main(argv=None):
                 if not getattr(args, flag):
                     raise StateError(f"--{flag} is required with --skip")
             saved = skip(args.state_dir, registry.resolve(args.skip)["stage_id"],
-                         args.reason, args.justification, args.approval)
+                         args.reason, args.justification, args.approval, repo=args.repo)
             print(f"revision {saved['revision']}: skipped {args.skip} ({args.reason})")
         elif args.next:
             entry = registry.resolve(args.next)

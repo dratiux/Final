@@ -29,6 +29,12 @@ npx skills list
 
 Then restart your agent and run `/final`.
 
+The installed `final` skill is self-contained: it ships its stage registry
+under `references/stage-registry.json`, so the workflow and stage tools work
+from any project directory without a repository checkout. A repository
+checkout is used automatically when one is present; `--repo DIR` (or
+`$FINAL_STAGE_REGISTRY`) selects one explicitly.
+
 ## Manual installation
 
 1. Clone this repository or download an archive.

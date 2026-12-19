@@ -16,23 +16,61 @@ Structural invariants enforced by validate():
   * dependencies reference known stages and only earlier stages (DAG, no cycle).
 
 Usage:
-    python3 stage_registry.py --validate
-    python3 stage_registry.py --list
-    python3 stage_registry.py --resolve <id|command|short-name>
+    python3 stage_registry.py --validate [--repo DIR]
+    python3 stage_registry.py --list [--repo DIR]
+    python3 stage_registry.py --resolve <id|command|short-name> [--repo DIR]
+    python3 stage_registry.py --sync      # repo mode: refresh the packaged copy
     python3 stage_registry.py --self-test
+
+Resolution never depends on the current working directory: a repository
+checkout is detected from the skill's own location, and a standalone global
+installation falls back to the packaged copy shipped in references/.
 
 Exit codes: 0 ok - 2 invalid registry or input. Stdlib only.
 """
 import json
+import os
 import re
+import shutil
 import sys
 
 sys.dont_write_bytecode = True
 
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_REGISTRY = REPO_ROOT / "specs" / "final" / "registry.json"
+# The skill's own root: <root>/skills/final (repository) or
+# <agent-skills-dir>/final (standalone global installation).
+SKILL_ROOT = Path(__file__).resolve().parents[1]
+# Runtime-copy of the registry shipped inside the skill, so a global
+# installation never needs a repository checkout.
+PACKAGED_REGISTRY = SKILL_ROOT / "references" / "stage-registry.json"
+ENV_REGISTRY = "FINAL_STAGE_REGISTRY"
+
+
+def development_registry():
+    """The repository registry when this skill is a checkout (<repo>/skills/final)."""
+    candidate = SKILL_ROOT.parents[1] / "specs" / "final" / "registry.json"
+    return candidate if candidate.is_file() else None
+
+
+def resolve_registry(explicit=None, repo=None):
+    """Deterministic registry resolution.
+
+    Precedence: explicit path > explicit repository > $FINAL_STAGE_REGISTRY >
+    repository layout detected from the skill location > packaged copy.
+    The current working directory is never consulted.
+    """
+    if explicit:
+        return Path(explicit)
+    if repo:
+        return Path(repo) / "specs" / "final" / "registry.json"
+    env = os.environ.get(ENV_REGISTRY, "").strip()
+    if env:
+        return Path(env)
+    dev = development_registry()
+    if dev:
+        return dev
+    return PACKAGED_REGISTRY
 STAGE_ID_RE = re.compile(r"^final\.[a-z][a-z0-9-]*$")
 COMMAND_RE = re.compile(r"^/final-[a-z][a-z0-9-]*$")
 
@@ -48,8 +86,8 @@ class RegistryError(Exception):
     """Raised when the stage registry is missing, malformed or inconsistent."""
 
 
-def load_registry(path=None):
-    path = Path(path) if path else DEFAULT_REGISTRY
+def load_registry(path=None, repo=None):
+    path = resolve_registry(path, repo)
     try:
         with open(path, encoding="utf-8") as fh:
             data = json.load(fh)
@@ -159,8 +197,8 @@ class StageRegistry:
         self._stages, self._order = _stages_section(registry)
 
     @classmethod
-    def load(cls, path=None):
-        return cls(load_registry(path))
+    def load(cls, path=None, repo=None):
+        return cls(load_registry(path, repo))
 
     @property
     def stage_ids(self):
@@ -296,6 +334,26 @@ def self_test():
     expect_error(lambda r: r["stages"]["stages"]["final.requirements"].update(
         command="/bad-command", command_name="bad-command"), "invalid command")
 
+    # Registry resolution precedence (never the current directory).
+    import os
+    work = Path(tempfile.mkdtemp(prefix="final_registry_"))
+    try:
+        explicit = work / "explicit.json"
+        explicit.write_text("{}", encoding="utf-8")
+        assert resolve_registry(explicit=explicit) == explicit
+        assert resolve_registry(repo=work) == work / "specs" / "final" / "registry.json"
+        old_env = os.environ.get(ENV_REGISTRY)
+        os.environ[ENV_REGISTRY] = str(explicit)
+        try:
+            assert resolve_registry() == explicit
+        finally:
+            if old_env is None:
+                os.environ.pop(ENV_REGISTRY, None)
+            else:
+                os.environ[ENV_REGISTRY] = old_env
+    finally:
+        import shutil
+        shutil.rmtree(work, ignore_errors=True)
     # Missing registry file fails closed.
     try:
         load_registry(Path(tempfile.gettempdir()) / "does-not-exist-final-registry.json")
@@ -305,14 +363,45 @@ def self_test():
     print("stage_registry self-test OK (order, uniqueness, contract refs, DAG, tamper matrix, resolution)")
 
 
+def _opt(argv, name):
+    return argv[argv.index(name) + 1] if name in argv else None
+
+
+def check_packaged_consistency(dev_registry):
+    """The packaged copy must be byte-identical to the canonical registry."""
+    if not PACKAGED_REGISTRY.is_file():
+        raise RegistryError(f"packaged registry missing: {PACKAGED_REGISTRY}")
+    if PACKAGED_REGISTRY.read_bytes() != Path(dev_registry).read_bytes():
+        raise RegistryError("packaged stage registry is out of sync with "
+                            "specs/final/registry.json; run: stage_registry.py --sync")
+
+
 def main(argv):
     if "--self-test" in argv:
         self_test()
         return 0
+    repo = _opt(argv, "--repo")
+    explicit = _opt(argv, "--registry")
     try:
-        registry = StageRegistry.load()
+        if "--sync" in argv:
+            dev = development_registry()
+            if dev is None:
+                raise RegistryError("--sync requires a repository checkout")
+            PACKAGED_REGISTRY.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(dev, PACKAGED_REGISTRY)
+            print(f"packaged registry synchronized from {dev}")
+            return 0
+        registry = StageRegistry.load(explicit, repo)
         if "--validate" in argv:
-            errors = registry.check_files(DEFAULT_REGISTRY.parents[2])
+            dev = development_registry() if not (repo or explicit) else None
+            if repo or explicit:
+                dev_root = Path(repo) if repo else Path(explicit).parents[2]
+                errors = registry.check_files(dev_root)
+            elif dev is not None:
+                check_packaged_consistency(dev)
+                errors = registry.check_files(dev.parents[2])
+            else:
+                errors = []  # standalone: files live in the installed skill tree
             if errors:
                 raise RegistryError("; ".join(errors))
             print(f"stage registry OK: {len(registry.stage_ids)} stages")
@@ -323,7 +412,7 @@ def main(argv):
             token = argv[argv.index("--resolve") + 1]
             print(json.dumps(registry.resolve(token), indent=2, sort_keys=True))
         else:
-            print("usage: stage_registry.py --validate | --list | --resolve TOKEN | --self-test")
+            print("usage: stage_registry.py --validate | --list | --resolve TOKEN | --sync | --self-test")
             return 2
     except (RegistryError, IndexError) as exc:
         print(f"stage-registry error: {exc}", file=sys.stderr)
