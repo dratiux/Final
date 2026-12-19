@@ -103,3 +103,22 @@ The P54 values above are **superseded** by a fresh-worktree correction (the inte
 | Delivery decision | `READY_FOR_OWNER_APPROVAL` | `READY_FOR_OWNER_APPROVAL` (gate refused: four owner approvals absent) |
 
 GitHub Actions on the corrected branch: **NOT_RUN** (push authorization required). No v7.0.1 tag or release exists.
+
+---
+
+## P57 supersession (2026-12-19) — current v7.0.1 candidate
+
+Supersedes the P55 values (single-brand correction + owner approval interface).
+
+| Field | Current |
+|---|---|
+| Candidate commit | **`872e39334f3f93a78ed7e028a43bfcbc36f22b7f`** |
+| Artifacts | **256** |
+| Release subject | **`sha256:e2e99f3ea0807602058405b873ddb119193bfc4d8942a0b40ead87dd1fb0b616`** |
+| Approval subject | **`sha256:50fd79733c7892fd62f30f70cae73b6b6f9c40a192792dfce7675feea3d64ebe`** |
+| Evidence digest | **`sha256:0ee91299…`** |
+| Controls / checklist | `sha256:0b160ae6…` / `sha256:62968a31…` |
+| CI on the exact candidate | Run 50406989845, success, `PASS_WITH_INTEGRATION_SKIPPED` |
+| Delivery decision | `READY_FOR_OWNER_APPROVAL` (gate refused: four owner approvals absent) |
+
+Owner approval operation and exact values: `docs/v7-implementation/P57-SINGLE-BRAND-AND-OWNER-APPROVAL/P57-APPROVAL-INTERFACE.md`. No `v7.0.1` tag or release exists.
