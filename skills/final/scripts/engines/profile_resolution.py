@@ -246,6 +246,13 @@ def resolve_profile_with_evidence(config=None, cli=None, target=None,
                        "reason": "no target supplied; detection not attempted"})
     resolved = resolve_profile(config=config, cli=cli,
                                detected=detection["detected"])
+    if detection["detected"] is None and resolved["source"] in ("config", "cli") \
+            and PROFILE_SECURITY_POLICY[resolved["profile"]] == "optional":
+        raise ProfileResolutionError(
+            f"repository detection is {('ambiguous' if detection['ambiguous'] else 'inconclusive')} "
+            f"({detection['reason']}); an Optional-Security profile "
+            f"{resolved['profile']!r} cannot be selected without verified "
+            "repository evidence and owner authorization")
     mismatch = None
     if detection["detected"] is not None and resolved["profile"] != detection["detected"]:
         mismatch = {"selected": resolved["profile"],
@@ -456,6 +463,20 @@ def self_test():
         r = resolve_profile_with_evidence(cli="SaaS", target=api_repo,
                                           justification="product shell")
         assert r["profile_mismatch"]["weakens_security"] is False, r
+
+        # Inconclusive or ambiguous detection cannot select an
+        # Optional-Security profile (no verified authorization exists).
+        plain = tmp / "plain"
+        plain.mkdir()
+        _must_raise("optional profile on inconclusive detection",
+                    lambda: resolve_profile_with_evidence(cli="Library", target=plain))
+        for optional in OPTIONAL_SECURITY_PROFILES:
+            _must_raise(f"optional profile {optional} on ambiguous detection",
+                        lambda p=optional: resolve_profile_with_evidence(cli=p, target=tied))
+        # Mandatory-Security profiles remain selectable with the reason recorded.
+        r = resolve_profile_with_evidence(cli="API", target=plain)
+        assert r["profile"] == "API" and r["detected_profile"] is None, r
+        assert r["security_policy"] == "mandatory", r
     finally:
         import shutil
         shutil.rmtree(tmp, ignore_errors=True)
