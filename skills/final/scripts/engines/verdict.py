@@ -515,6 +515,9 @@ def compute_verdict(findings, proposed=None, profile=None,
             "authenticated A5 approval is required")
 
     disposition_records = []
+    if scan_dispositions and scan_info is None:
+        raise VerdictInputError(
+            "scan dispositions require verified scan evidence; none was loaded")
     if scan_info is not None:
         observations = scan_info["observations"]
         dispositions = _load_dispositions(scan_dispositions)
@@ -806,6 +809,8 @@ def self_test():
                                         security_proof_result=PROOF_PASS), "lowercase severity")
     _must_raise(lambda: compute_verdict([{}], security_proof_result=PROOF_PASS), "empty finding")
     _must_raise(lambda: compute_verdict("nope", security_proof_result=PROOF_PASS), "non-list input")
+    _must_raise(lambda: compute_verdict([], scan_dispositions="/nonexistent.json"),
+                "dispositions without scan evidence")
 
     # Attestation: missing/skipped/contradictory prevent READY; optional-profile exception.
     _must_raise(lambda: compute_verdict([], proposed="READY TO SHIP"), "no attestation")
