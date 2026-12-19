@@ -27,6 +27,6 @@
 | Governance configuration | Live GitHub API | **PASS** | Environment `release` + ruleset `29955500` read back | — |
 | Catalog: nine current entries | Live skills.sh | **PASS** | All nine listed | — |
 | Catalog: obsolete entry removal | Live skills.sh | **PENDING** | Six entries remain | Requires platform/owner action; no documented mechanism |
-| P64 pull-request CI | GitHub Actions | **PASS** | Recorded in `P64-RESULTS.json` | — |
+| P64 pull-request CI | GitHub Actions | **PASS** | Run 50425504013 on `bb65de7`, aggregate `PASS_WITH_INTEGRATION_SKIPPED` | — |
 
 Skipped or unexecuted checks are never reported as passed.

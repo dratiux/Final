@@ -1,0 +1,89 @@
+{
+  "phase": "P65",
+  "date": "2026-12-19",
+  "classification": "P65_COMPLETE_WITH_EXTERNAL_OWNER_ACTION_REQUIRED",
+  "git": {
+    "entry_main": "4a2b33bc72a9005f532f63397e2961e17f832be3",
+    "p64_report_update": "e0d55043205054b81f9bb17d58102ae3269a4749",
+    "p64_evidence_merge": "82be7a5",
+    "published_tags_unchanged": {
+      "v7.0.1": "872e39334f3f93a78ed7e028a43bfcbc36f22b7f",
+      "v7.0.0": "9cfcd8143585d8c0c8e4e7ff40c7138f399b59cb",
+      "v6.2.1": "2d234acbc83d4a6a7df2f608105b23c6f66e2bb2"
+    }
+  },
+  "tasks": [
+    {"id": "T-01", "task": "P64 report-update reconciliation", "status": "COMPLETE", "evidence": "e0d5504 integrated via merge 82be7a5"},
+    {"id": "T-02", "task": "Catalog live recheck", "status": "COMPLETE", "evidence": "15 entries observed 2026-12-19"},
+    {"id": "T-03", "task": "Catalog removal of six obsolete entries", "status": "PENDING_EXTERNAL", "evidence": "no documented removal mechanism; request prepared, not sent"},
+    {"id": "T-04", "task": "Supply-chain review", "status": "COMPLETE", "evidence": "pins verified; upstream majors advanced; retained with rationale"},
+    {"id": "T-05", "task": "Environment validation", "status": "COMPLETE_WITH_LIMITATIONS", "evidence": "TUI NOT_RUN, hosts NOT_RUN, TCB BLOCKED, hosted integration SKIPPED, qualified integration PASS"},
+    {"id": "T-06", "task": "Release gate evidence", "status": "NEGATIVE_PASS_POSITIVE_NOT_RUN", "evidence": "hosted run 50423601633"},
+    {"id": "T-07", "task": "Governance re-verification", "status": "COMPLETE", "evidence": "environment 31361253121, ruleset 29955500 read live"},
+    {"id": "T-08", "task": "Public documentation and metadata audit", "status": "COMPLETE", "evidence": "validators pass; metadata accurate"},
+    {"id": "T-09", "task": "Historical release integrity", "status": "COMPLETE", "evidence": "three tags and releases unchanged"},
+    {"id": "T-10", "task": "Final regression", "status": "COMPLETE", "evidence": "43/43 self-tests, plugin 14/14, all gates"},
+    {"id": "T-11", "task": "P65 evidence integration", "status": "COMPLETE", "evidence": "PR and merge recorded in the final local revision"}
+  ],
+  "governance": {
+    "environment": {"id": 31361253121, "reviewers": ["dratiux"], "can_admins_bypass": false, "deployment_policies": ["main", "v*"]},
+    "tag_ruleset": {"id": 29955500, "name": "release-tags-immutable", "target": "tag", "refs": "refs/tags/v*", "rules": ["deletion", "update", "non_fast_forward"], "bypass_actors": []},
+    "verified_from_live_api": true
+  },
+  "catalog": {
+    "url": "https://skills.sh/dratiux/final",
+    "observed": "2026-12-19",
+    "entries": 15,
+    "installs": 30,
+    "current_present": ["final", "final-discovery", "final-requirements", "final-architecture", "final-design", "final-planning", "final-development", "final-verification", "final-delivery"],
+    "obsolete_present": ["finalcode", "finaldeploy", "finalharness", "finalreview", "finalverify", "finalsecurity"],
+    "removal_request_sent": false,
+    "external_owner_action_required": true
+  },
+  "supply_chain": {
+    "actions": [
+      {"name": "actions/checkout", "pinned_sha": "11d5960a326750d5838078e36cf38b85af677262", "pinned_version": "v4", "latest_upstream": "v7.0.1", "update": "RETAINED"},
+      {"name": "actions/setup-python", "pinned_sha": "a26af69be951a213d495a4c3e4e4022e16d87065", "pinned_version": "v5", "latest_upstream": "v7.1.0", "update": "RETAINED"},
+      {"name": "actions/setup-node", "pinned_sha": "49933ea5288caeca8642d1e84afbd3f7d6820020", "pinned_version": "v4", "latest_upstream": "v7.2.0", "update": "RETAINED"}
+    ],
+    "reason": "major upgrades require dedicated compatibility validation; current pins are verified, immutable and pass hosted CI"
+  },
+  "validation": {
+    "deterministic_self_tests": {"status": "PASS", "count": 43, "environment": "local"},
+    "plugin": {"status": "PASS", "count": 14, "environment": "local"},
+    "installer_suite": {"status": "PASS", "environment": "local"},
+    "integrity": {"status": "PASS", "environment": "local"},
+    "spec_drift": {"status": "PASS", "environment": "local"},
+    "identity_scan": {"status": "PASS", "environment": "local"},
+    "branding": {"status": "PASS", "environment": "local"},
+    "documentation_links": {"status": "PASS", "count": 65, "environment": "local"},
+    "version_sync": {"status": "PASS", "environment": "local"},
+    "stage_registry": {"status": "PASS", "environment": "local"},
+    "benchmarks": {"status": "PASS", "environment": "local"},
+    "tiny_app_pipeline": {"status": "PASS", "environment": "local"},
+    "release_gate_negative": {"status": "PASS", "run_id": 50423601633, "environment": "hosted"},
+    "release_gate_positive": {"status": "NOT_RUN", "reason": "requires a genuine future candidate and real owner approvals"},
+    "hosted_protected_integration": {"status": "SKIPPED", "reason": "SKIPPED_ENVIRONMENT_NOT_QUALIFIED", "environment": "hosted"},
+    "qualified_protected_integration": {"status": "PASS", "environment": "owner host (Class 1)"},
+    "interactive_tui": {"status": "NOT_RUN", "reason": "no interactive terminal"},
+    "non_opencode_hosts": {"status": "NOT_RUN", "reason": "no host runtimes"},
+    "privileged_tcb_reinstall": {"status": "BLOCKED_BY_EXTERNAL_REQUIREMENT", "reason": "administrator access"}
+  },
+  "evidence_references": [
+    "docs/v7-implementation/P65-FINAL-RECONCILIATION/P65-EXECUTION-REPORT.md",
+    "docs/v7-implementation/P65-FINAL-RECONCILIATION/P65-CATALOG-CLOSURE.md",
+    "docs/v7-implementation/P65-FINAL-RECONCILIATION/P65-SUPPLY-CHAIN-REVIEW.md",
+    "docs/v7-implementation/P65-FINAL-RECONCILIATION/P65-ENVIRONMENT-VALIDATION.md",
+    "docs/v7-implementation/P65-FINAL-RECONCILIATION/P65-FINAL-READINESS-REPORT.md"
+  ],
+  "pull_request": null,
+  "merge_commit": null,
+  "remaining_external_requirements": [
+    "Remove six obsolete skills.sh catalog entries (platform/owner)",
+    "Positive-path release-gate validation at a future genuine release (owner)",
+    "Privileged TCB reinstall/rollback (administrator, optional)",
+    "Interactive TUI and non-OpenCode host sessions (owner environment)",
+    "Dependency upgrades for pinned actions (future maintenance)"
+  ],
+  "new_tag_or_release_created": false
+}
