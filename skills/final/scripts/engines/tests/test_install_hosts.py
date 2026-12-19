@@ -140,6 +140,48 @@ def self_test():
         assert direct.returncode == linked.returncode == 2
         assert direct.stdout == linked.stdout
 
+        # Repository-root invocation (README command run from inside Final).
+        # The link lives at <root>/<base>/<cap>, so it needs exactly one ".."
+        # per <base> component. A repo copy preserves the same_root condition
+        # that the temporary-root tests above do not exercise, and the space
+        # in the directory name covers path handling.
+        repo_copy = Path(td) / "final repo copy"
+        for name in ("skills", "hosts", ".opencode", "scripts"):
+            shutil.copytree(REPO / name, repo_copy / name)
+        (repo_copy / "AGENTS.md").write_text("# test instructions\n", encoding="utf-8")
+        hosts3 = ["opencode", "claude-code", "gemini"]
+        assert ih.install(repo_copy, repo_copy, hosts3, "project", apply=True) == 0
+        assert ih.verify(repo_copy) == 0
+        for base in (".opencode/skills", ".claude/skills", ".gemini/skills"):
+            link = repo_copy / base / "final"
+            assert link.is_symlink(), link
+            assert os.readlink(link) == "../../skills/final", (link, os.readlink(link))
+            assert link.is_dir() and (link / "SKILL.md").is_file(), link
+        # Idempotent from the repository root.
+        snap_root = tree_snapshot(repo_copy)
+        assert ih.install(repo_copy, repo_copy, hosts3, "project", apply=True) == 0
+        assert tree_snapshot(repo_copy) == snap_root
+        # Broken links are reported precisely by --verify.
+        moved = repo_copy / "skills" / "final"
+        hidden = repo_copy / "skills" / "final.hidden"
+        moved.rename(hidden)
+        try:
+            assert ih.verify(repo_copy) == 1
+        finally:
+            hidden.rename(moved)
+        # A journal-owned link written by the buggy depth calculation is
+        # upgraded in place on the next install.
+        link = repo_copy / ".opencode/skills/final"
+        link.unlink()
+        os.symlink("../../../skills/final", link)
+        journal_path = repo_copy / ih.JOURNAL_NAME
+        journal = json.loads(journal_path.read_text(encoding="utf-8"))
+        journal["artifacts"][".opencode/skills/final"]["target"] = "../../../skills/final"
+        journal_path.write_text(json.dumps(journal), encoding="utf-8")
+        assert ih.install(repo_copy, repo_copy, hosts3, "project", apply=True) == 0
+        assert os.readlink(link) == "../../skills/final" and link.is_dir()
+        assert ih.verify(repo_copy) == 0
+
         # Conflict: user-owned differing command file aborts ALL hosts, no writes
         # beyond pre-existing state.
         root2 = Path(td) / "conflict"

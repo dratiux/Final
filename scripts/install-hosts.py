@@ -150,7 +150,12 @@ def build_plan(repo_root, hosts, scope, root=None):
     def skills_links(base_rel):
         for cap in caps:
             if scope == "project" and same_root:
-                target = os.path.join(".." * (len(Path(base_rel).parts) + 1),
+                # The link lives at <root>/<base_rel>/<cap>; its parent is
+                # <root>/<base_rel>, so one ".." per base_rel component reaches
+                # the repository root (not one more: that escapes the repo).
+                # Join each ".." as its own component: ".." * n would build a
+                # single literal "...." directory name instead of traversal.
+                target = os.path.join(*([".."] * len(Path(base_rel).parts)),
                                       "skills", cap)
             else:
                 # Foreign project/global roots: absolute link into this repo.
@@ -274,8 +279,25 @@ def _plan_artifact(root, repo_root, art, journal):
         entry["expected_target"] = art.target
         if dest.is_symlink():
             current = os.readlink(dest)
+            owned_target = (owned or {}).get("target")
             if current == art.target:
-                entry["action"] = "skip"
+                if dest.exists():
+                    entry["action"] = "skip"
+                elif owned_target == current:
+                    # Journal-owned link whose target disappeared: repair it.
+                    entry["action"] = "repair"
+                    entry["previous_target"] = current
+                    entry["reason"] = "journal-owned symlink is broken"
+                else:
+                    entry["action"] = "conflict"
+                    entry["reason"] = (f"symlink points to {current!r} but its "
+                                       "target is missing (broken link, not journal-owned)")
+            elif owned_target == current:
+                # Journal-owned link from an older (for example buggy) install:
+                # upgrade it in place instead of refusing forever.
+                entry["action"] = "update"
+                entry["previous_target"] = current
+                entry["reason"] = f"journal-owned symlink retarget {current!r} -> {art.target!r}"
             else:
                 entry["action"] = "conflict"
                 entry["reason"] = f"symlink points to {current!r}, expected {art.target!r}"
@@ -357,16 +379,22 @@ def _apply_entries(entries, journal, root):
     """Apply planned entries; roll back this run on any failure."""
     created = []      # paths created this run (files/symlinks)
     backups = {}      # path -> original bytes (modified files)
+    replaced_links = {}  # path -> original symlink target (repaired/updated)
     try:
         for e in entries:
             action, dest = e["action"], e["dest"]
             if action == "skip":
                 continue
-            if action == "create" and e["artifact"].kind == "symlink":
+            if action in ("create", "repair", "update") \
+                    and e["artifact"].kind == "symlink":
                 dest.parent.mkdir(parents=True, exist_ok=True)
+                if dest.is_symlink():
+                    replaced_links[dest] = os.readlink(dest)
+                    dest.unlink()
                 os.symlink(e["expected_target"], dest)
-                created.append(dest)
-                e["created"] = True
+                if action == "create":
+                    created.append(dest)
+                    e["created"] = True
             elif action == "create" and e["artifact"].kind == "managed-block":
                 _write_atomic(dest, (e["artifact"].heading + "\n" + e["block"] + "\n").encode("utf-8"))
                 created.append(dest)
@@ -405,6 +433,13 @@ def _apply_entries(entries, journal, root):
         for dest, data in backups.items():
             try:
                 _write_atomic(dest, data)
+            except OSError:
+                pass
+        for dest, target in replaced_links.items():
+            try:
+                if dest.is_symlink() or dest.exists():
+                    dest.unlink()
+                os.symlink(target, dest)
             except OSError:
                 pass
         for dest in reversed(created):
@@ -465,7 +500,8 @@ def install(root, repo_root, hosts, scope, apply=False):
     for e in entries:
         if e["action"] == "skip" and e["artifact"].rel in journal["artifacts"]:
             merged[e["artifact"].rel] = journal["artifacts"][e["artifact"].rel]
-        elif e["action"] in ("create", "update", "update-block", "append-block", "skip"):
+        elif e["action"] in ("create", "update", "repair", "update-block",
+                             "append-block", "skip"):
             merged[e["artifact"].rel] = _journal_entry(e)
     new_journal = {"version": 1, "hosts": sorted(set(
         journal.get("hosts", []) + list(hosts))), "scope": scope,
