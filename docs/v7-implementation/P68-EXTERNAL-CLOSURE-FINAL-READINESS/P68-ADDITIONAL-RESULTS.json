@@ -7,8 +7,18 @@
     "entry_main": "651d5b9aa60be979cc4a79d13f0c05d9fad6f506",
     "p67_evidence_commit": "058fdf0eca43e638af203dcf670d5bb8590aef7c",
     "p67_evidence_merge": "bd661a6",
-    "pull_request": null,
-    "merge_commit": null
+    "pull_request": {
+      "number": 9,
+      "url": "https://github.com/dratiux/Final/pull/9",
+      "state": "MERGED"
+    },
+    "merge_commit": "ecdc2bca9a353b2556e0ac1d488c10f28b44ebbf",
+    "ci_run": {
+      "id": 50434870124,
+      "result": "PASS",
+      "url": "https://github.com/dratiux/Final/actions/runs/50434870124"
+    },
+    "final_main": "ecdc2bca9a353b2556e0ac1d488c10f28b44ebbf"
   },
   "user_authorized_operations": {
     "skills_update_global": true,
@@ -41,9 +51,13 @@
       "audit_timestamp": "2026-12-18T23:56",
       "risk_level": "MEDIUM",
       "findings": [
-        {"id": "W013", "severity": "MEDIUM", "classification": "HEURISTIC_NOT_VULNERABILITY",
-         "remediation": "stale finalcode install-plugin command corrected in marketplace.md",
-         "fresh_audit": "NOT_AVAILABLE"}
+        {
+          "id": "W013",
+          "severity": "MEDIUM",
+          "classification": "HEURISTIC_NOT_VULNERABILITY",
+          "remediation": "stale finalcode install-plugin command corrected in marketplace.md",
+          "fresh_audit": "NOT_AVAILABLE"
+        }
       ]
     },
     "final-verification": {
@@ -51,17 +65,39 @@
       "audit_timestamp": "2026-12-18T23:56",
       "risk_level": "HIGH",
       "findings": [
-        {"id": "W007", "severity": "HIGH", "classification": "HEURISTIC_NO_CREDENTIAL_HANDLING",
-         "remediation": "none warranted at source; output rules forbid credential values", "fresh_audit": "NOT_AVAILABLE"},
-        {"id": "W011", "severity": "MEDIUM", "classification": "INHERENT_MITIGATED_DOCUMENTED",
-         "remediation": "trust-boundary rules already present", "fresh_audit": "NOT_AVAILABLE"}
+        {
+          "id": "W007",
+          "severity": "HIGH",
+          "classification": "HEURISTIC_NO_CREDENTIAL_HANDLING",
+          "remediation": "none warranted at source; output rules forbid credential values",
+          "fresh_audit": "NOT_AVAILABLE"
+        },
+        {
+          "id": "W011",
+          "severity": "MEDIUM",
+          "classification": "INHERENT_MITIGATED_DOCUMENTED",
+          "remediation": "trust-boundary rules already present",
+          "fresh_audit": "NOT_AVAILABLE"
+        }
       ]
     },
     "parent_final": {
       "findings": [
-        {"id": "W007", "severity": "HIGH", "classification": "SOURCE_REMEDIATED_AUDIT_NOT_RERUN"},
-        {"id": "W011", "severity": "MEDIUM", "classification": "INHERENT_MITIGATED_DOCUMENTED"},
-        {"id": "W013", "severity": "MEDIUM", "classification": "HEURISTIC_NOT_APPLICABLE"}
+        {
+          "id": "W007",
+          "severity": "HIGH",
+          "classification": "SOURCE_REMEDIATED_AUDIT_NOT_RERUN"
+        },
+        {
+          "id": "W011",
+          "severity": "MEDIUM",
+          "classification": "INHERENT_MITIGATED_DOCUMENTED"
+        },
+        {
+          "id": "W013",
+          "severity": "MEDIUM",
+          "classification": "HEURISTIC_NOT_APPLICABLE"
+        }
       ]
     },
     "any_skill_claimed_clean": false,
@@ -83,10 +119,20 @@
     "removal_request_sent": false
   },
   "hosts": {
-    "opencode": {"version": "2.5.1", "agent_discovery": "PASS", "skill_discovery": "PASS"},
+    "opencode": {
+      "version": "2.5.1",
+      "agent_discovery": "PASS",
+      "skill_discovery": "PASS"
+    },
     "tui": "NOT_RUN_NO_TTY",
-    "claude_code": {"version": "2.1.352", "live_session": "NOT_RUN"},
-    "codex": {"version": "0.178.0", "live_session": "NOT_RUN"},
+    "claude_code": {
+      "version": "2.1.352",
+      "live_session": "NOT_RUN"
+    },
+    "codex": {
+      "version": "0.178.0",
+      "live_session": "NOT_RUN"
+    },
     "cursor": "NOT_INSTALLED",
     "gemini": "NOT_INSTALLED"
   },
@@ -99,8 +145,14 @@
     "release_gate_positive_path": "NOT_RUN"
   },
   "regression": {
-    "deterministic_self_tests": {"status": "PASS", "count": 43},
-    "plugin": {"status": "PASS", "count": 14},
+    "deterministic_self_tests": {
+      "status": "PASS",
+      "count": 43
+    },
+    "plugin": {
+      "status": "PASS",
+      "count": 14
+    },
     "integrity": "PASS",
     "identity_scan": "PASS",
     "branding": "PASS",
@@ -110,11 +162,31 @@
     "spec_drift": "PASS"
   },
   "remaining_external_actions": [
-    {"id": "EXT-01", "action": "Snyk reindex/re-audit for all skills", "owner": "platform"},
-    {"id": "EXT-02", "action": "Remove six obsolete public catalog entries", "owner": "platform/owner"},
-    {"id": "EXT-03", "action": "Privileged TCB reinstall/verify", "owner": "administrator"},
-    {"id": "EXT-04", "action": "TUI and Claude Code/Codex live sessions", "owner": "owner environment"},
-    {"id": "EXT-05", "action": "Action major-version upgrades", "owner": "future maintenance"}
+    {
+      "id": "EXT-01",
+      "action": "Snyk reindex/re-audit for all skills",
+      "owner": "platform"
+    },
+    {
+      "id": "EXT-02",
+      "action": "Remove six obsolete public catalog entries",
+      "owner": "platform/owner"
+    },
+    {
+      "id": "EXT-03",
+      "action": "Privileged TCB reinstall/verify",
+      "owner": "administrator"
+    },
+    {
+      "id": "EXT-04",
+      "action": "TUI and Claude Code/Codex live sessions",
+      "owner": "owner environment"
+    },
+    {
+      "id": "EXT-05",
+      "action": "Action major-version upgrades",
+      "owner": "future maintenance"
+    }
   ],
   "new_tag_or_release_created": false
 }

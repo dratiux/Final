@@ -54,3 +54,9 @@ The Snyk dashboard and the public catalog are external states that do not block 
 - New platform findings were retrieved individually: `final-architecture` W013 MEDIUM (heuristic; a stale `finalcode install-plugin` command was corrected), `final-verification` W007 HIGH and W011 MEDIUM (heuristics/inherent risk; no credential handling or exploitable behavior found). No skill is claimed clean; no fresh audit exists.
 - The **public** catalog is unchanged at 15 entries (nine current + six obsolete): local removal does not remove public entries.
 - Classification is unchanged: `P68_COMPLETE_WITH_EXTERNAL_OWNER_ACTION_REQUIRED`.
+
+## Integration record
+
+- PR: **#9** - https://github.com/dratiux/Final/pull/9
+- CI: run **50434870124** on `3f1c8ac`: success
+- Merge commit: **`ecdc2bca9a353b2556e0ac1d488c10f28b44ebbf`**

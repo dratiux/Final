@@ -5,7 +5,7 @@ description: "Planning stage of Final (stage 5 of 8). Produces the executable im
 
 # Final Planning Stage
 
-Version: 7.0.1
+Version: 7.0.2
 Stage ID: `final.planning` · Order 5 of 8 · Command `/final-planning`
 Contract: `specs/final/planning/1.planning.md`
 

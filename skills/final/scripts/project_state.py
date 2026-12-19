@@ -530,6 +530,9 @@ def set_stage_status(state, stage_id, to_status, record=None, note=None):
         raise StateError(f"{stage_id}: already {current}")
     if to_status not in TRANSITIONS.get(current, set()):
         raise StateError(f"{stage_id}: illegal transition {current} -> {to_status}")
+    # Validate before mutating: a refused transition must leave the state intact.
+    if to_status == "approved" and not entry.get("approved_baseline"):
+        raise StateError(f"{stage_id}: approving requires an approved_baseline")
     entry["status"] = to_status
     if record is not None:
         entry["current_record"] = record
@@ -539,8 +542,6 @@ def set_stage_status(state, stage_id, to_status, record=None, note=None):
     lifecycle["current_stage"] = stage_id
     lifecycle["current_stage_status"] = to_status
     if to_status == "approved":
-        if not entry.get("approved_baseline"):
-            raise StateError(f"{stage_id}: approving requires an approved_baseline")
         if stage_id not in lifecycle["completed_stages"]:
             lifecycle["completed_stages"].append(stage_id)
     if to_status == "invalidated" and stage_id in lifecycle["completed_stages"]:
@@ -1004,6 +1005,9 @@ def self_test():
             raise AssertionError("approved without baseline must fail")
         except StateError:
             pass
+        # A refused approval must not have mutated the stage.
+        assert s["stages"]["final.discovery"]["status"] == "awaiting_approval", \
+            s["stages"]["final.discovery"]["status"]
 
         # Optimistic concurrency: a stale copy cannot overwrite.
         stale = copy.deepcopy(load_state(tmp, stage_ids=STAGES))
