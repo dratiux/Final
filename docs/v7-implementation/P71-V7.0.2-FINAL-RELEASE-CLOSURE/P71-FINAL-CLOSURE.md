@@ -12,8 +12,8 @@
 6. **Tag target and tag object?** None. The frozen intended target is `a9e2ccf…`.
 7. **GitHub Release URL?** None.
 8. **Post-release verification?** Not applicable; historical releases are verified unchanged (`v7.0.1` → `872e393…`, `v7.0.0` → `9cfcd81…`, `v6.2.1` → `2d234ac…`).
-9. **P71 evidence merged into `main`?** Through PR on branch `maintenance/p71-v702-final-closure` (identifiers in `P71-RESULTS.json`).
-10. **Final `main` HEAD?** Recorded in `P71-RESULTS.json` after the evidence PR merge.
+9. **P71 evidence merged into `main`?** Yes - PR #12 (https://github.com/dratiux/Final/pull/12), CI `50439108716`, merge `e161d48`.
+10. **Final `main` HEAD?** `e161d48b05b9b290c4e4801392973773e679c510` (P71 evidence PR #12 merge).
 11. **All historical releases preserved?** Yes.
 12. **Owner action still required?** Yes - one boundary:
 
