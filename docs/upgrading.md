@@ -49,9 +49,9 @@ published baseline (`v6.2.1`) is never touched.
 A local-only tag can be removed as a controlled correction:
 
 ```bash
-git tag -l v7.0.0                      # confirm it exists locally
-git ls-remote --tags origin v7.0.0      # must print nothing (not on the remote)
-git tag -d v7.0.0                      # remove the local tag only
+git tag -l v0.1.0                      # confirm it exists locally
+git ls-remote --tags origin v0.1.0      # must print nothing (not on the remote)
+git tag -d v0.1.0                      # remove the local tag only
 # fix, validate, then re-tag
 ```
 
