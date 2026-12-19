@@ -10,7 +10,7 @@
 | `main` / `origin/main` at entry | `7e5e8a5937bb5d55d6d601f6c91d0d748974db74` |
 | P67 branch | `maintenance/p67-post-p66-validation` |
 | P66 evidence integration | Merge `914eb25` (`--no-ff`), `26a3758` preserved |
-| Final `main` | Recorded in `P67-RESULTS.json` after PR merge |
+| Final `main` | `651d5b9aa60be979cc4a79d13f0c05d9fad6f506` (PR #8 merge) |
 
 ## 2. P66 report-commit reconciliation
 
@@ -41,9 +41,9 @@ Only P67 evidence documents under `docs/v7-implementation/P67-POST-P66-FINAL-VAL
 
 | Item | Value |
 |---|---|
-| PR | Recorded in `P67-RESULTS.json` |
-| CI run | Recorded in `P67-RESULTS.json` |
-| Merge commit | Recorded in `P67-RESULTS.json` |
+| PR | **#8** — https://github.com/dratiux/Final/pull/8 |
+| CI run | **50430563117** on `2a76bab`: success |
+| Merge commit | **`651d5b9aa60be979cc4a79d13f0c05d9fad6f506`** |
 
 ## 6. Remaining external requirements
 
