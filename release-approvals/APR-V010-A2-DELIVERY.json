@@ -1,0 +1,45 @@
+{
+  "artifact": "final.approval/1",
+  "schema_version": 1,
+  "approval_id": "APR-V010-A2-DELIVERY",
+  "action_class": "A2",
+  "stage": "final.delivery",
+  "scope": "Final v0.1.0 repository release",
+  "subject": [
+    {
+      "path": "final.release-subject/0.1.0",
+      "sha256": "10ae8dcb53f3044faeb4b52bbaa8ddf2ba65a4b79b20e0641a462962b6693736"
+    }
+  ],
+  "subject_digest": "sha256:66ad8464a709d0adbb312b0208a0b06b566746834b2e925194ee76fc73c964ab",
+  "release_commit": "69e4217b5add69909cd9695f62ecd2a118d3a780",
+  "evidence_digest": "sha256:362cb6f01cb73d9022cecaf2f322e8619349465eab5a50896aab8ac08db97d08",
+  "controls_digest": "sha256:0b160ae61f49703afc045e096961a97624f4f9d9538a24e0441de831d2db2df5",
+  "checklist_digest": "sha256:62968a3105a15cc182c282b97ef2ac82a0619a4a6a9fec4b9393cab8ead66f43",
+  "policy_version": "final.governance/1",
+  "project_id": "prj_final_repository_release",
+  "decision": "granted",
+  "status": "active",
+  "approver": {
+    "identity": "owner",
+    "role": "project-owner"
+  },
+  "authentication": {
+    "mechanism": "local-interactive-tty",
+    "os_user": "dratiux",
+    "authenticated_at": "2026-12-19T05:28:38Z"
+  },
+  "requested_by": "run:owner-approval-interface",
+  "producer_identity": "run:owner-approval-interface",
+  "granted_at": "2026-12-19T05:28:38Z",
+  "expires_at": null,
+  "conditions": [],
+  "evidence_refs": [
+    "CTRL-SEC-001",
+    "CTRL-REL-001",
+    "CTRL-ENV-001"
+  ],
+  "invalidated": null,
+  "used_for": [],
+  "notes": "Created by the owner through owner_approval.py interactive confirmation."
+}

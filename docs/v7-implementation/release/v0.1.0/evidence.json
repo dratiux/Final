@@ -1,0 +1,190 @@
+{
+  "artifact": "final.release-verification/1",
+  "schema_version": 1,
+  "project_id": "prj_final_repository_release",
+  "release": {
+    "product": "Final",
+    "version": "0.1.0",
+    "tag": "v0.1.0"
+  },
+  "commit": "69e4217b5add69909cd9695f62ecd2a118d3a780",
+  "manifest_digest": "sha256:10ae8dcb53f3044faeb4b52bbaa8ddf2ba65a4b79b20e0641a462962b6693736",
+  "status": "complete",
+  "environment": {
+    "boundary": "local workstation; no administrator access; no interactive host runtimes; no network publication; checks run against the working tree",
+    "python": "Python 3.14.10",
+    "node": "v26.13.1",
+    "opencode": "opencode v2.5.1"
+  },
+  "checks": [
+    {
+      "id": "T-INTEGRITY",
+      "command": "/usr/bin/python3 skills/final/scripts/engines/validate_skill_integrity.py",
+      "exit_code": 0,
+      "output_sha256": "48f61729649c1a67cf65109795c093025bd647f626dc04f629d98e4d28068ffe",
+      "result": "pass",
+      "mandatory": true
+    },
+    {
+      "id": "T-STAGE-REGISTRY",
+      "command": "/usr/bin/python3 skills/final/scripts/stage_registry.py --validate",
+      "exit_code": 0,
+      "output_sha256": "c43694b65c8d7926c78acf71574be2d88ff3b8b761544049c40d205864f4ebee",
+      "result": "pass",
+      "mandatory": true
+    },
+    {
+      "id": "T-SELFTESTS",
+      "command": "all deterministic scripts --self-test",
+      "exit_code": 0,
+      "output_sha256": "e499514ec209a101fb56a55b9758e00efdbfeb9dcda6a708d2b20f733c2657c4",
+      "result": "pass",
+      "mandatory": true
+    },
+    {
+      "id": "T-SURFACES",
+      "command": "/usr/bin/python3 scripts/generate-host-surfaces.py --check",
+      "exit_code": 0,
+      "output_sha256": "c7ba74a02dc3dfbc82edc9245658895fd3598ca565ac5f658917cdde6d73f64c",
+      "result": "pass",
+      "mandatory": true
+    },
+    {
+      "id": "T-IDENTITY",
+      "command": "/usr/bin/python3 scripts/check-public-identity.py",
+      "exit_code": 0,
+      "output_sha256": "f20ce3874a01c98e2c4d76bd07839422d7fdde52644e5169192c4f901e67525a",
+      "result": "pass",
+      "mandatory": true
+    },
+    {
+      "id": "T-LINKS",
+      "command": "/usr/bin/python3 scripts/check-doc-links.py",
+      "exit_code": 0,
+      "output_sha256": "6a9df7f925de8ca88fb31b19dd7315a6efdc448766626e2db57fcabcc17cae44",
+      "result": "pass",
+      "mandatory": true
+    },
+    {
+      "id": "T-VERSION",
+      "command": "/usr/bin/python3 scripts/validate-version-sync.py",
+      "exit_code": 0,
+      "output_sha256": "fa2634f751b37b28086925e62edaf43b18dc83a0595874301850b4cfadaa46f5",
+      "result": "pass",
+      "mandatory": true
+    },
+    {
+      "id": "T-SPEC-DRIFT",
+      "command": "/usr/bin/python3 specs/final/scripts/validate-specs.py",
+      "exit_code": 0,
+      "output_sha256": "2e008dd7f2422e75fb4ed52df915789c7d7fb6034f4b00c9ff76390c165b6384",
+      "result": "pass",
+      "mandatory": true
+    },
+    {
+      "id": "T-SPEC-DRILL",
+      "command": "/usr/bin/python3 specs/final/scripts/validate-specs.py --fail-drill",
+      "exit_code": 0,
+      "output_sha256": "913c77703dd96d73c7c7262e521e6b868046102723f88233b340cd5615fd19e6",
+      "result": "pass",
+      "mandatory": true
+    },
+    {
+      "id": "T-BENCHMARKS",
+      "command": "/usr/bin/python3 benchmarks/scripts/validate-regression.py",
+      "exit_code": 0,
+      "output_sha256": "7cc321bdd55ed283f730d71216ccad03bc6b950fd26c120977bdae87b4abe1bb",
+      "result": "pass",
+      "mandatory": true
+    },
+    {
+      "id": "T-PIPELINE",
+      "command": "/usr/bin/python3 benchmarks/scripts/validate-regression.py --pipeline",
+      "exit_code": 0,
+      "output_sha256": "cbe63d39d8713d78f6e4dcdc2dec31744a36571a7d1f5f321d324570bc6d6359",
+      "result": "pass",
+      "mandatory": true
+    },
+    {
+      "id": "T-GATE",
+      "command": "/usr/bin/python3 skills/final/scripts/engines/compare_eval_runs.py --gate candidate",
+      "exit_code": 0,
+      "output_sha256": "fb69a0a7261c5bbbb1b0cf44a64cc5df814610c42ea560bbfea36e1745c4dfe9",
+      "result": "pass",
+      "mandatory": true
+    },
+    {
+      "id": "T-PLUGIN",
+      "command": "node --test plugin/final.test.mjs",
+      "exit_code": 0,
+      "output_sha256": "a200c854351f4cff755a9f1819d32678ae8056244b4546a44fef0942937f2d3d",
+      "result": "pass",
+      "mandatory": true
+    },
+    {
+      "id": "T-RELEASEDOCS",
+      "command": "/usr/bin/python3 scripts/validate-release-docs.py",
+      "exit_code": 0,
+      "output_sha256": "ced3556b30ba4488b54dad79ff91890656736e4d36ba3d680214fcfe23ac66e4",
+      "result": "pass",
+      "mandatory": true
+    },
+    {
+      "id": "T-SECRETS",
+      "command": "secret scan over shipped artifacts",
+      "exit_code": 0,
+      "output_sha256": "09457f5c10c0e3cdf1cf94e5fe762c9b3368db2f23fd85f2ee84afec184a0a94",
+      "result": "pass",
+      "mandatory": true
+    },
+    {
+      "id": "T-MANIFEST",
+      "command": "verify every manifest artifact digest",
+      "exit_code": 0,
+      "output_sha256": "5c642a0a294f88860526ef04aa197a49a1bcf81710bc435829e0b51b4a62378d",
+      "result": "pass",
+      "mandatory": true
+    }
+  ],
+  "controls": [
+    {
+      "control_id": "CTRL-SEC-001",
+      "applicability": "applicable",
+      "justification": null,
+      "result": "pass",
+      "evidence": [
+        "T-SECRETS",
+        "T-SELFTESTS"
+      ]
+    },
+    {
+      "control_id": "CTRL-REL-001",
+      "applicability": "applicable",
+      "justification": null,
+      "result": "pass",
+      "evidence": [
+        "T-MANIFEST"
+      ]
+    },
+    {
+      "control_id": "CTRL-ENV-001",
+      "applicability": "applicable",
+      "justification": null,
+      "result": "pass",
+      "evidence": [
+        "environment"
+      ]
+    },
+    {
+      "control_id": "CTRL-LEG-001",
+      "applicability": "retired",
+      "justification": "control state is 'retired' in the canonical controls registry",
+      "result": "not-evaluated",
+      "evidence": []
+    }
+  ],
+  "limitations": [
+    "protected TCB install/verify requires administrator access (not performed)",
+    "nine-command TUI listing and non-OpenCode host sessions require their runtimes (not performed)"
+  ]
+}

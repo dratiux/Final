@@ -1,0 +1,1419 @@
+{
+  "artifact": "final.delivery-manifest/1",
+  "schema_version": 1,
+  "project_id": "prj_final",
+  "release": {
+    "product": "Final",
+    "version": "0.1.0",
+    "tag": "v0.1.0"
+  },
+  "artifacts": [
+    {
+      "path": ".opencode/agent/final.md",
+      "sha256": "9f9204530cd45c3321006c0fce67fe1147cabd4ef9b17fd8608e620ad4c23fc6",
+      "kind": "host"
+    },
+    {
+      "path": ".opencode/commands/final-architecture.md",
+      "sha256": "8188a569baf151fc789c0b874000cb67205c978111acabd5fd8e97b22d917aee",
+      "kind": "host"
+    },
+    {
+      "path": ".opencode/commands/final-delivery.md",
+      "sha256": "91a49db6c0dd4094f8b2c4631d7c60e6638a7585c1c638d67d7f5c7f4f35f72a",
+      "kind": "host"
+    },
+    {
+      "path": ".opencode/commands/final-design.md",
+      "sha256": "1f4a5967991d7e0346ad7e4066134f3a07d4ebef858df4530b08c6ad24c356e4",
+      "kind": "host"
+    },
+    {
+      "path": ".opencode/commands/final-development.md",
+      "sha256": "619f8e246defcfa8842cba3d311ca57ad0f9a9038c88ff77c3313d92baad4df5",
+      "kind": "host"
+    },
+    {
+      "path": ".opencode/commands/final-discovery.md",
+      "sha256": "478019ef780fa76a6a4bb6e39ecf2f96aac6fb74fbe37577fdddd6255bc274ca",
+      "kind": "host"
+    },
+    {
+      "path": ".opencode/commands/final-planning.md",
+      "sha256": "bd9d295f99704c8ecb8de0bf79b06cdd71f716372c21a67951d833a375f9c0b7",
+      "kind": "host"
+    },
+    {
+      "path": ".opencode/commands/final-requirements.md",
+      "sha256": "f04d2eeff46966108a7a78a6b043ddbe4ab7cdc25d9f9079e3e13340c5bd067d",
+      "kind": "host"
+    },
+    {
+      "path": ".opencode/commands/final-verification.md",
+      "sha256": "495d86b1aaba0c8330fc5ebce4755f4f9b0fc7d7eea62a2b29410740e8c043f1",
+      "kind": "host"
+    },
+    {
+      "path": ".opencode/commands/final.md",
+      "sha256": "94c5963eeb376385e3f61fe8b2b7379358bd522e41bf5d73cb58d50e2b7d601f",
+      "kind": "host"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "7ce3e86b8082addc0486008e01f27f17a128e7a6d83444a3a632bc1c3e97c775",
+      "kind": "doc"
+    },
+    {
+      "path": "CODE_OF_CONDUCT.md",
+      "sha256": "1a03010790b6239aa2cc073292d1f7bc4fdcf22e85a620dc35d160778d6a3b6c",
+      "kind": "doc"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "sha256": "8a3289a4792b513158cdad2ae9f1f0b3f53fb47e16b09a4574014dadc03d2baf",
+      "kind": "doc"
+    },
+    {
+      "path": "LICENSE",
+      "sha256": "3dc7734330e10d382aa2c6de62ef45806b4d9034f29c8429b3f8cb9eca372aae",
+      "kind": "doc"
+    },
+    {
+      "path": "README.md",
+      "sha256": "f34f0fa43da748d5792d2d77ea78489c6c8578c932ddf0343823560a687c5ecc",
+      "kind": "doc"
+    },
+    {
+      "path": "SECURITY.md",
+      "sha256": "0c70cd7b789b709a2c7e166ff57090d2c23d84913c85524241a07ddf61349100",
+      "kind": "doc"
+    },
+    {
+      "path": "SUPPORT.md",
+      "sha256": "8ea47726dd8bff5d8f067cc971eb83f9e36063322cbe8eb63176dfc847c3b5ad",
+      "kind": "doc"
+    },
+    {
+      "path": "SUPPORTED.md",
+      "sha256": "71579a3f58b62a41e42e90f2729e86076e7758b4e3ddff9d20007407b1400331",
+      "kind": "doc"
+    },
+    {
+      "path": "assets/final-logo-dark.png",
+      "sha256": "cc7e23ee859f94cf28808ae49eb92896765ef6d665f9d24252843a03c1416388",
+      "kind": "doc"
+    },
+    {
+      "path": "assets/final-logo-light.png",
+      "sha256": "7e4fdb1340a19f725cee864120722d9f4bc76052be51a179be808995b5abcffd",
+      "kind": "doc"
+    },
+    {
+      "path": "docs/README.md",
+      "sha256": "38ea4454b378c1669ebb5ff2612f3a3e477e79ffbb60afa6cc4867d462da0cae",
+      "kind": "doc"
+    },
+    {
+      "path": "docs/architecture.md",
+      "sha256": "258253106251ef65f591f125762582b09d319cdac65815ae980a6b43943da022",
+      "kind": "doc"
+    },
+    {
+      "path": "docs/commands.md",
+      "sha256": "dc3d304691304c0014c797ce1d53ffa6ed65fa184b52077d1c3753cb66c655ec",
+      "kind": "doc"
+    },
+    {
+      "path": "docs/governance.md",
+      "sha256": "ef0cea68032afcfaa46d8ca58107139ca58b693b65301e78ecb30a67c190666b",
+      "kind": "doc"
+    },
+    {
+      "path": "docs/hosts.md",
+      "sha256": "b55b0ef1a8b1dd0a56d155986ab79d6f018a4c133e319d98bf267890c32a231d",
+      "kind": "doc"
+    },
+    {
+      "path": "docs/installation.md",
+      "sha256": "d01b31b907fd42a82b9ee7019012bf2c07e17aedb010fc62a4f9ba2bf7bad151",
+      "kind": "doc"
+    },
+    {
+      "path": "docs/lifecycle.md",
+      "sha256": "f5376d07c080974451223dfdcf444b606dbe739cfe864cfd919f788cbed5e769",
+      "kind": "doc"
+    },
+    {
+      "path": "docs/overview.md",
+      "sha256": "6299a66f7a049d9a8d1bb2317ab402950279bd84b95f3b59bebabd84caa0ff25",
+      "kind": "doc"
+    },
+    {
+      "path": "docs/project-state.md",
+      "sha256": "13110d94a2bf1173bcfbd5a45f600edd3c3936a2a2bba1d172ab29b1d59d5787",
+      "kind": "doc"
+    },
+    {
+      "path": "docs/releases/v0.1.0.md",
+      "sha256": "1b1aa65d96980f451097f7b6dced3e5d423edb31c3c34d00d59db07a602ea20e",
+      "kind": "doc"
+    },
+    {
+      "path": "docs/stages/architecture.md",
+      "sha256": "7e6b496527a137bc9e55e441afe9f80bd4cd7095c87eac8cfb453679a121abef",
+      "kind": "doc"
+    },
+    {
+      "path": "docs/stages/delivery.md",
+      "sha256": "b9fbb3509c00dc347aace726100a7866e21c32288fe4eed8f3f51e25c8d28f33",
+      "kind": "doc"
+    },
+    {
+      "path": "docs/stages/design.md",
+      "sha256": "5ad7f90c5c59fc969f1f8b58f2650ce17275aae0ec5f355e4b040d4fb53614dd",
+      "kind": "doc"
+    },
+    {
+      "path": "docs/stages/development.md",
+      "sha256": "1b0064307348c1255b75a79412549a92664d61ae5b99dc5039369a47158dbfcf",
+      "kind": "doc"
+    },
+    {
+      "path": "docs/stages/discovery.md",
+      "sha256": "e1bfa452ab7e02e75fa5d0562ad0eb48b58514a9879a9ba066d7ff4646edc8a6",
+      "kind": "doc"
+    },
+    {
+      "path": "docs/stages/planning.md",
+      "sha256": "14531fa5157b78deca67755e957f81be12b751f1857bede3ff225a3b4992bd23",
+      "kind": "doc"
+    },
+    {
+      "path": "docs/stages/requirements.md",
+      "sha256": "d7b414cd7f72db6da65adb4ae73103fb52de484769424e676081eddabbb0c75b",
+      "kind": "doc"
+    },
+    {
+      "path": "docs/stages/verification.md",
+      "sha256": "4c698ad49c76019ff25fc1f1ad1024817e6a5639d1cf8acecd0c7ea50f4369ca",
+      "kind": "doc"
+    },
+    {
+      "path": "docs/upgrading.md",
+      "sha256": "2317a5868de622a607978d8e1e7c79f440f166fb217c75a27983228e98bc56f0",
+      "kind": "doc"
+    },
+    {
+      "path": "docs/verification.md",
+      "sha256": "f281f2fa79d0746c87ac6e32671e09a5f370bc925340f283893a25eaa93526f9",
+      "kind": "doc"
+    },
+    {
+      "path": "hosts/README.md",
+      "sha256": "ef7ac8ca6df413a777268c76f495f03ad3dde74c659bef04f2b91c602ca0b650",
+      "kind": "host"
+    },
+    {
+      "path": "hosts/claude-code/README.md",
+      "sha256": "5b39b90b76ca0ced58159555ec53e13c8e04d50ea017c11b52d874583931951e",
+      "kind": "host"
+    },
+    {
+      "path": "hosts/codex/README.md",
+      "sha256": "c190c06f9b124958cfc68908afc2562a3c31e28ef402ffc5cb4bf5009397264d",
+      "kind": "host"
+    },
+    {
+      "path": "hosts/cursor/README.md",
+      "sha256": "a66d3d9e91267e4e8241ad8365ae757d76b8ec20ac77c2e22d2e987dbd1033eb",
+      "kind": "host"
+    },
+    {
+      "path": "hosts/gemini/README.md",
+      "sha256": "d6a773dfdcc9d78c97895faedcc206cf4c5f9a533c7c6e7a56fc9d58ad6e2021",
+      "kind": "host"
+    },
+    {
+      "path": "hosts/gemini/commands/final-architecture.toml",
+      "sha256": "03816916695cb31049e2985406404382f8ed481be89c7533a80c23599ec20995",
+      "kind": "host"
+    },
+    {
+      "path": "hosts/gemini/commands/final-delivery.toml",
+      "sha256": "fad55ad4599ce3c5ca7c5c331914ef4178c92c65304b9106138deee9102fd0a4",
+      "kind": "host"
+    },
+    {
+      "path": "hosts/gemini/commands/final-design.toml",
+      "sha256": "117e7a56e8b156f8f0d17ea59ac1d4bb32cb9b50ef9238eef59921b0626f186e",
+      "kind": "host"
+    },
+    {
+      "path": "hosts/gemini/commands/final-development.toml",
+      "sha256": "28b1fd9884f1c12d87fa1e3a95e164fc48d5494f23691420ac4ae645765ab6de",
+      "kind": "host"
+    },
+    {
+      "path": "hosts/gemini/commands/final-discovery.toml",
+      "sha256": "79e035fbff6848627d70a3309caa0191c9122e257c8f1c61686cac6defd6459f",
+      "kind": "host"
+    },
+    {
+      "path": "hosts/gemini/commands/final-planning.toml",
+      "sha256": "d5ba4ce10f723b6ecb16f92d7f7c3d71593ba531caf073abc39230eeed897303",
+      "kind": "host"
+    },
+    {
+      "path": "hosts/gemini/commands/final-requirements.toml",
+      "sha256": "3a7b3e5c01fc90b506501919f49db00210138897d8040dccb93c7ac2817a9c11",
+      "kind": "host"
+    },
+    {
+      "path": "hosts/gemini/commands/final-verification.toml",
+      "sha256": "fd66029550e3e97b3cbbb5622a4969751fa0bbcac59bda38572c910be6326783",
+      "kind": "host"
+    },
+    {
+      "path": "hosts/gemini/commands/final.toml",
+      "sha256": "84d46148ba7abcdb078cac0b627057f630fc9a5e4912e7782ba862569044e426",
+      "kind": "host"
+    },
+    {
+      "path": "hosts/opencode/agent/final.md",
+      "sha256": "9f9204530cd45c3321006c0fce67fe1147cabd4ef9b17fd8608e620ad4c23fc6",
+      "kind": "host"
+    },
+    {
+      "path": "hosts/opencode/commands/final-architecture.md",
+      "sha256": "8188a569baf151fc789c0b874000cb67205c978111acabd5fd8e97b22d917aee",
+      "kind": "host"
+    },
+    {
+      "path": "hosts/opencode/commands/final-delivery.md",
+      "sha256": "91a49db6c0dd4094f8b2c4631d7c60e6638a7585c1c638d67d7f5c7f4f35f72a",
+      "kind": "host"
+    },
+    {
+      "path": "hosts/opencode/commands/final-design.md",
+      "sha256": "1f4a5967991d7e0346ad7e4066134f3a07d4ebef858df4530b08c6ad24c356e4",
+      "kind": "host"
+    },
+    {
+      "path": "hosts/opencode/commands/final-development.md",
+      "sha256": "619f8e246defcfa8842cba3d311ca57ad0f9a9038c88ff77c3313d92baad4df5",
+      "kind": "host"
+    },
+    {
+      "path": "hosts/opencode/commands/final-discovery.md",
+      "sha256": "478019ef780fa76a6a4bb6e39ecf2f96aac6fb74fbe37577fdddd6255bc274ca",
+      "kind": "host"
+    },
+    {
+      "path": "hosts/opencode/commands/final-planning.md",
+      "sha256": "bd9d295f99704c8ecb8de0bf79b06cdd71f716372c21a67951d833a375f9c0b7",
+      "kind": "host"
+    },
+    {
+      "path": "hosts/opencode/commands/final-requirements.md",
+      "sha256": "f04d2eeff46966108a7a78a6b043ddbe4ab7cdc25d9f9079e3e13340c5bd067d",
+      "kind": "host"
+    },
+    {
+      "path": "hosts/opencode/commands/final-verification.md",
+      "sha256": "495d86b1aaba0c8330fc5ebce4755f4f9b0fc7d7eea62a2b29410740e8c043f1",
+      "kind": "host"
+    },
+    {
+      "path": "hosts/opencode/commands/final.md",
+      "sha256": "94c5963eeb376385e3f61fe8b2b7379358bd522e41bf5d73cb58d50e2b7d601f",
+      "kind": "host"
+    },
+    {
+      "path": "plugin/README.md",
+      "sha256": "d52cc790e69730d96da07e7d2a2e5e82f12cf1d432bdfc7efc544230a7594b3e",
+      "kind": "plugin"
+    },
+    {
+      "path": "plugin/final.js",
+      "sha256": "33ac419185e01ec2b83692791a74937a918045bd139d24651081b6dfa22d8bb9",
+      "kind": "plugin"
+    },
+    {
+      "path": "plugin/final.test.mjs",
+      "sha256": "8494be0d18f664672c5d49c1363ad7f3595f6286c599a65938512315b999be0b",
+      "kind": "plugin"
+    },
+    {
+      "path": "plugin/package.json",
+      "sha256": "f9091f85bc0f360d9d4f10f46951e671eaaf6d5f39339619951b48b4e11b6b64",
+      "kind": "plugin"
+    },
+    {
+      "path": "scripts/build-delivery-manifest.py",
+      "sha256": "700081ea800c1156b416d13c74f581c2eb7e29e1c72dcaa34a00ee58eaa9977d",
+      "kind": "script"
+    },
+    {
+      "path": "scripts/check-branding.py",
+      "sha256": "175a2590fe26659ace7a2dc8c2c04281abce9d92b1c16c0204bb493cb09bd6f6",
+      "kind": "script"
+    },
+    {
+      "path": "scripts/check-doc-links.py",
+      "sha256": "d73fe5f8a12300b08f91ff99327095a807229cc4c6d772fd8f5d3388dd1194d9",
+      "kind": "script"
+    },
+    {
+      "path": "scripts/check-public-identity.py",
+      "sha256": "7fb8a8fcef899c997f02df4c65d5044f5c63fbe6e12da970f57e8f2a3757886e",
+      "kind": "script"
+    },
+    {
+      "path": "scripts/collect-release-evidence.py",
+      "sha256": "2caee9e635acecfa4825ea3ed8388cef860202d00d3d7f6621d68734c0a3571a",
+      "kind": "script"
+    },
+    {
+      "path": "scripts/generate-host-surfaces.py",
+      "sha256": "9621545601488553bd64f5262e787fcc90fb4dcc8e42650ac4844bd8e46197d5",
+      "kind": "script"
+    },
+    {
+      "path": "scripts/install-hosts.py",
+      "sha256": "8cc98a6ea9126af21209493239d84f568c8b7693071a9a5049b9f97a0e2575c8",
+      "kind": "script"
+    },
+    {
+      "path": "scripts/install-trusted.py",
+      "sha256": "c738c47908ce149761a17082283d50d1cef4ce8f275a2758abe3881d008770f2",
+      "kind": "script"
+    },
+    {
+      "path": "scripts/validate-release-docs.py",
+      "sha256": "47d5c86e99230af775952031c0d57b03f842e4af28f0f9294e40d69d79ee4244",
+      "kind": "script"
+    },
+    {
+      "path": "scripts/validate-version-sync.py",
+      "sha256": "1cdda6a2269b9865c03777c38de566893f04a5ab886dd06141faebe5db73575b",
+      "kind": "script"
+    },
+    {
+      "path": "skills/final-architecture/SKILL.md",
+      "sha256": "eb1f2a4015629a0daba03576e78c5ae08831e776093b140873b3ca1c0f3214a0",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-architecture/references/plugin-sdk/marketplace.md",
+      "sha256": "43e84421f346c704bee1e2ce530babda28f6fff8ae3fbb19d4163eb60feccc76",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-architecture/references/plugin-sdk/profiles.md",
+      "sha256": "ce2022243545d3b9533401dee8b20c566590720e82615a6b32b19031c5a7b253",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-architecture/references/plugin-sdk/sdk.md",
+      "sha256": "ee5d780df9d109b7639fdb5cf0c3d70b32f4ea0130a1d49344f12f46c5157fa4",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-architecture/scripts/architecture_stage.py",
+      "sha256": "18a2eeae748039cdd89d49911872e5a86468aba05cd52a04eefd845cf2198ccd",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-delivery/SKILL.md",
+      "sha256": "d11c76abc627f84ae60483c6e8edd94b8f45714aaf15e4b2482645a46e350462",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-delivery/scripts/delivery_stage.py",
+      "sha256": "c69e28b0194502b897456815715a93e1dd2a2ed69e085e13f1b386d0f42fbee6",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-design/SKILL.md",
+      "sha256": "75841f88b380311c31e478f1d6a7dbdb5ac4f30162663c67172fd0d506b32a8d",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-design/scripts/design_stage.py",
+      "sha256": "b5ca50f7ba42da245690a22a6294c0ec7904cd85055032b7d7b7c3c2e6a02b1f",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-development/SKILL.md",
+      "sha256": "e6ff3cbad3ec32a997042a67724f42624924e1f20b285096ee84b0d78c42b8a5",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-development/scripts/development_stage.py",
+      "sha256": "d4f824524908a01915080623d4ecad417bd745915c441406de130ce6d26929c2",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-discovery/SKILL.md",
+      "sha256": "9792d16bc35175ff08bad4e7eafd869a38c28dd8441802cd333f169fc9d4e39b",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-discovery/references/discovery.md",
+      "sha256": "ea771a4a43b543750db4ed8f02e0a43012a14f682b8a148d48757267259c6d7d",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-discovery/scripts/discovery.py",
+      "sha256": "55c35f5e0826c571ab356d49049e5ac11fa74ca82fbc2b07949a1d42c6605064",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-discovery/scripts/discovery_stage.py",
+      "sha256": "5574908281ac4711a021c8cffd3701b1f1e4acd3e0cbc61c4c6870ebeca9e6dd",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-planning/SKILL.md",
+      "sha256": "75eea3dd8d392a2ff57265d168bb905f57c541da0583a854a9dd85e27d3e7fe1",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-planning/scripts/planning_stage.py",
+      "sha256": "d7c3f5704070db75555b2b212a5ff6c50aa03b19860ae870f02f884f8352d18c",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-requirements/SKILL.md",
+      "sha256": "909d5ed9e594d06b31f7f88c793766b98bc9f58ee961a079c6b9d726aecd6bb7",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-requirements/scripts/requirements_stage.py",
+      "sha256": "d913494342b02c871d717e56eac0e211add2f547476f23233939671a1706f501",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/SKILL.md",
+      "sha256": "dea11fcea4dc9ee1a34ecd569ed9a72dbc1e4e8082d0c65f81055638e478289e",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/evals/evals.json",
+      "sha256": "f31d4fc4f4590d89b4fb69df98ab8090e8e4ce2d5ed770c0ed2cd116236dbaf0",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/evals/fixtures/tiny-app/README.md",
+      "sha256": "efe6463924b15014481fa56f00cb4d5db37ec0b5654598f20817705c5386b47a",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/evals/fixtures/tiny-app/app.py",
+      "sha256": "b51b310b4419dd2d14c03ab2ad280b2b2ac385226de51d6f30d8be3fa9e6ab34",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/evals/fixtures/tiny-app/config.py",
+      "sha256": "8f7ebaef738d50d0af2d40cf93311ce20993553f5e2e13a2e0dbd546ee2ee593",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/evals/results.md",
+      "sha256": "c02e87159ae9e88f6e7b1b0aa2e5f2ab888954a56c674ce081840c98f8873a7b",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/evals/runs.json",
+      "sha256": "6463ee8d361cc52cb102bb8a65c70279125c6c897de9893381c9e56cfe0d1615",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/README.md",
+      "sha256": "0d1959bc59881447c00cb700a682cff52ecf4e918196cccec9775dab08193276",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/adaptive-rule-engine.md",
+      "sha256": "a138fe5a26c14bb4ad8d0d4eaeb960c9fa25e4b96e84a2f918246474bdf0bf07",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/api-contract.md",
+      "sha256": "0b0953905c5c10dc91dc67e62166ef4e61dbb90c91d8d37896a1966d8dead7f7",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/architecture-metrics.md",
+      "sha256": "45ba9198bfb42fef61615168f842394744d3bbaa3cb58f616f5601a71ddefc8e",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/architecture-mode.md",
+      "sha256": "d7e562fe9e397c64880e6458fb7270295fc50a6a0381130a3d63e8b44cac5a26",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/certification-engine.md",
+      "sha256": "699ccfeac46b41960df9c7fbc42592cfb2b419c2601d548b924fdb00431f5561",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/certification-profiles.md",
+      "sha256": "faeaeaf5e66545da6b81f5a8921b543f7621bd3d87565c1432540078fceb96b8",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/cicd-audit.md",
+      "sha256": "7d7d23c061eb3e17210c22a6be4b83567a6c0d5e2635741799c8e667bdcb8cd1",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/context-aware-health-score.md",
+      "sha256": "2468ba09bb4835bacf05d14c2ca5fa8b6b8bab632b1702e447a3240ab0065534",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/context-aware-roadmap.md",
+      "sha256": "3d544efd4f02b9244852a3cba35c26bca690cc6f6edabf62fe68857c0bd5dc03",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/context-documentation.md",
+      "sha256": "9cc24d0aaa23b27ef0e2197e66ae9ef45c6dfc0e0f7410c6013e1c799b594d72",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/context-memory.md",
+      "sha256": "489e0e873e2728fbe67b33f85a625a12c2bd2111ec274281350d2615f91356b1",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/continuous-risk.md",
+      "sha256": "8a798474ebc472114a921042bcb5373acda2b3d8e190f2b600954121f664513c",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/correlation-engine.md",
+      "sha256": "6d2dac803e50f649ac44d6b6d346673caefe7d3a92bd76ed628360aa1d48fbe9",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/decision-confidence.md",
+      "sha256": "7f617f274c14d8687346ac5f5d6c11dee075aeb664d292736cb422f5410a73d3",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/decision-engine.md",
+      "sha256": "613e921b81d8a4fb491223a64fbc0dc6294be011f099d808202901c2f89c40ab",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/decision-explainability.md",
+      "sha256": "a9055a3cbf6528163f1c0cf6ab4be9ce0491f88366b87cb36b3a57bbae588bcc",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/decision-history.md",
+      "sha256": "d752eb6f5aa0f24d6c5eed3f3a5feb922a63df12d4820386665521043c3d6807",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/decision-outcome.md",
+      "sha256": "55180a2a6a7c1771eb552c6eb405dd34c370c07ee742e28f95e51122c3007fbb",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/decision-timeline.md",
+      "sha256": "0a873ae259e4fb19afa2dde2d9357f858e0cb5310cb91df02d89f7000d65b142",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/decision-validation.md",
+      "sha256": "80987bcd0b0a786e9bc4b5f1073aeca63f278729d8196f651158cc4ef79ca723",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/engineering-memory.md",
+      "sha256": "10e8f58483e04042f94e3e3a9c4d0fd328c88466b7f5734cb9f566ad590430d6",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/engineering-organization-dashboard.md",
+      "sha256": "e2d89d09a920fbe74d154800a6cc391d9bf8b7f0237f36d8bb394807a54459b6",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/engineering-recognition.md",
+      "sha256": "e590d98dc26cbfddfa1a8118451602fd139c09268b2c02667b9f652d05d39579",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/executive-reporting.md",
+      "sha256": "d1023a90635f009e35e15a6110565fa0719425468b534139e0c7862dcc90a547",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/learning-engine.md",
+      "sha256": "bb6f77648d5c9bfa630c5a3749cc47f506e4bb7afd872a4880c294c1babbb399",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/multi-repository-analysis.md",
+      "sha256": "8fe922a16565173383b06a73758b2da0bfd0df4c08200817b7a0e6e89b196eef",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/organization-benchmark.md",
+      "sha256": "6d4d903bd35b35dc7009ca5c6e7b4e578c57320fffaa2ad48a503c0628a20aaa",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/organization-memory.md",
+      "sha256": "9d55ba3ed70930e1b4f8e8bbd3049a47a3e84278c685c7cc8733dd49e23d4eac",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/organization-registry.md",
+      "sha256": "4adaef8168bb72cd6bebd277112cb13b10ab48cccb6ea97291c94e3f2995c27a",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/organization-roadmap.md",
+      "sha256": "e61859d123cac440631db509818ba19d6a7d9529586c0efeb50fb0a3462e64c2",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/policy-categories.md",
+      "sha256": "a9601f8742e4a93da34a6bc5a5a00b2b3d845bf05ce948f5feb29bbdc12d1662",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/policy-conflict.md",
+      "sha256": "ba06a62b9ac5ef696f4ed25e8972c95ce345236d3e768f08289143e9d8133de1",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/policy-dashboard.md",
+      "sha256": "3264083c631664d36862f0cceac8b1c68deb69bf30e04165bb6d38285449ee96",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/policy-effectiveness.md",
+      "sha256": "037feabafcef94325a5d0b75042c19620ea2dee6d6a1d1250607e57703dbbc81",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/policy-engine.md",
+      "sha256": "de0116bbf54a59b166d7c82fcc3e01fa8f44233dc62b1f9a41318dafb52e95c6",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/policy-evaluation.md",
+      "sha256": "53780feef73351289eaf7339f84bea884d5901c41971da5c058fe855e88872b4",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/policy-profiles.md",
+      "sha256": "35bf476c2a4a14a18e3834f13d4e4a1cc59de411779316cb0310fc4aa8981ef4",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/policy-validation.md",
+      "sha256": "eb02dc3c54e47d4e2c4ec3517d298902a0489fc8092393c6ffd837455395871a",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/policy-versioning.md",
+      "sha256": "09a1447c2a964fe687bf49c5402b0f0314a17833aa7237b37d6276160ce290a8",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/pr-review.md",
+      "sha256": "9738c0c8304e9e8af4c628f81377d0b314763e8f593708177d6ee37c071b535a",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/production-audit.md",
+      "sha256": "ee36a54ebc189cb99a955e571808766246596827e0553abf35143ddb0feac6a4",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/project-classification-engine.md",
+      "sha256": "8ff902a6beb0385f5e4ba8048490f94872015f62143a08c4cd9917a63b15260e",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/recommendation-roi.md",
+      "sha256": "66318fbaceca9d46920557a76bd872da45fd6f49857641a95d0da191f01f477e",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/report-engine.md",
+      "sha256": "409024f4b86f43c5fc03953aa56ea51e83ae1ba9da64cc760476681c3ac5cbf9",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/repository-intelligence.md",
+      "sha256": "8903313a180bc3fcebae032c0ae2b68db599e072aa8e2f5467554e97f40ed8fd",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/repository-intent-detection.md",
+      "sha256": "dac1d3763a04dfd4032a1b4adfa89fdb056e7ffea7cfca0bce26534bf22a3b03",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/roadmap-planner.md",
+      "sha256": "9167b74143cde4fdf3e55a7151a704d42418e8cdafbe6901676b86c0fe71ae29",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/rule-applicability.md",
+      "sha256": "387a2006d765167628f6991c869f9ffe081dba7b5dafbe978ca4b9e24039b8c9",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/rule-registry.md",
+      "sha256": "af7d14a52b99bfa2a690713220be004abb149a48466edc0b27827eb3298a877c",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/team-engineering-insights.md",
+      "sha256": "0892965216e71f8053dc4eef409eeccdb82c6494744a2f6972dcec1116bc2679",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/technical-debt-analyzer.md",
+      "sha256": "9b559343df721664c6e99e9831222222338f4e60dc4a46f18f844771afac4e15",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit-core/tradeoff-registry.md",
+      "sha256": "4f7ec10b18b39696ad9a3fa0c84ed51b776cbec26a08e2126355b63c05671e6b",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit/architecture.md",
+      "sha256": "dd22f27addba1ad160c6eb34f7511a8477300516f045337b97519de35af77c63",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit/artifact-policy.md",
+      "sha256": "c548d3120ee7853309ed4f8e0fbaa0a3598e5115588f0cda6df15b45b7408079",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit/capabilities-registry.md",
+      "sha256": "3b5e1c811319b9a59fd754cf1644b736b0e5bd1922145df41e2dd7c7d75a4182",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit/certification-rules.md",
+      "sha256": "7adf2cfc424ea56e70109dfe88174f80b952ebf70537e35583a8ff121601bbac",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit/confidence-model.md",
+      "sha256": "00824a4253f39d2cbd2f266fb287f929d3a7a48dfc7dc3a06223b34b9d96838c",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit/configuration.md",
+      "sha256": "33d0b34764017be648e007d5f4dff5441a988bc071551c9f0bf126d80ee26dc8",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit/determinism-contract.md",
+      "sha256": "be2a8e9e0a134dab284c04d38dd23954545e425ef9c3f61796a633f8bc03c9cb",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit/examples.md",
+      "sha256": "2ba01e8e538ae0f15b5e29e41c56bddbf22bc9201ee4061ce7d7f819e05521bd",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit/explainability.md",
+      "sha256": "137f6cac8ec1a592842e8604d99f9686609c69d679df6a77e0ed580d2d50a626",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit/extension-contract-schema.md",
+      "sha256": "1557ca1a5f63c5d595c3ed7bfb14834e58dfcf43407686600b2c559819b728c0",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit/false-positive-reduction.md",
+      "sha256": "21157fd7174ac2324059096cad449a1ff888e19bde03e8ca25fbf9d6869228c0",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit/finding-classification.md",
+      "sha256": "2df63b5b67e21bd470cb1788152d23a8e69d6323235a2b3fabd3cf4d0ccedf3f",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit/health-score.md",
+      "sha256": "d236ec4fc227a282a8dd10d5fc8f13b511822874bd8512cabf3490fd4e0386f1",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit/knowledge-base-nextjs.md",
+      "sha256": "c111c97c7e91a6ac2f94245d5eb237cbcbf6a3554f2895becaa2fe9e0d047282",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit/knowledge-base-nodejs.md",
+      "sha256": "3eb790fdb86f82388718dc4466b74c9dedc6f483976b674328619e9f5bd63d6d",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit/knowledge-base-python.md",
+      "sha256": "eb937b83a6f9b69d455edf18622b5672af9c09e401e945c4a4781345a4b381a4",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit/knowledge-base-react.md",
+      "sha256": "05e3889d8e4b7db00e0c2a2429b3010ad18783c52f8d7b3cccbe854cfddac02a",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit/knowledge-base-typescript.md",
+      "sha256": "661aec06d30370e8de71599ecd618c18f0f8911872eb4424a77085c7bc4748a2",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit/knowledge-base.md",
+      "sha256": "f1d6c45f06fdb380589ca2bca78dd52821abc9e67d1cf1fabc3b1cd4cbb227ba",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit/maturity-model.md",
+      "sha256": "307d98d193c8bbbf268f40745e66ec11c29825870114d9fb61c474ad267d1df6",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit/plugins.md",
+      "sha256": "0f7c3156cbe281962ccb1bb10a522520fae93957930a53b1500b83de80c37fe7",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit/release-engine.md",
+      "sha256": "a06f375abe8f08fe5576982cb9b3261d5d603358c331f84e1b6f9378b851e670",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/audit/workflows.md",
+      "sha256": "2aa78dba5ac894252718dbc591cb9692a165fa3eca9289f14089695e6ace4e7a",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/legacy/finalcode-SKILL.md",
+      "sha256": "4c2b3e4096b10bb4adc10084176b433586aae1a5104088cacd88cd12da19feff",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/legacy/finaldeploy-SKILL.md",
+      "sha256": "8e15c193457370d3ddb09218a6289387c31530c56ed5fef414bb49fe04f032ef",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/legacy/finalharness-SKILL.md",
+      "sha256": "f5328a4e08d5684b464198af3ebfd6994f93809da837d7589c8fb47775ba316d",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/legacy/finalreview-SKILL.md",
+      "sha256": "faecde2d860824a65bb1e3e155239ffe261c93ed80a29a4fa718efae3f8c563a",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/legacy/finalsecurity-SKILL.md",
+      "sha256": "8b22400a2f9e8af43a79860d890a9d411564eff3d642a5b26314823fd32d334f",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/references/legacy/finalverify-SKILL.md",
+      "sha256": "25eeff9431ba1349c6d0a49dbc3e830d9315a24cbf9a00a5eaac9f1810603b6b",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final-verification/scripts/verification_stage.py",
+      "sha256": "3f3739d4e6f292acc1283f052c8371ffa93660c23f3c5d2f36e220fcc9e69c01",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/SKILL.md",
+      "sha256": "672172ebdedad248fcb34ba85782340165dd3598b514ac217d62540c7059216d",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/references/engines.md",
+      "sha256": "6cb840c61c3ba7b7decd37de3a54d05d0ddd9e4388d4b354328c12e86937d7ab",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/references/gates.md",
+      "sha256": "05e0fe06bbe4f832001bc00ba88d83d08275c2d794682fd73bcb58011cc20c29",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/references/owner-policy.json",
+      "sha256": "afff023a99af2c4035f07f77093a4a0b8b9b5d5f0fe4a1ce3169fa711c626cb1",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/references/report-format.md",
+      "sha256": "9d288a3796f9c89c7952e9dbfd6c87f89b643dffae2d13f4374e4fb8e2fd4f1c",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/references/security-gate.md",
+      "sha256": "ddda032612de5d59a51ba830ded611906cee3e7fd5ec5e04db1f91a67d1e2e8d",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/references/stage-registry.json",
+      "sha256": "03c2fab60549ea702f8b384545e7eb95224207ea202769f03a2eac34a310ee36",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/engines/artifact_identity.py",
+      "sha256": "74e529c0099ae0ac4a2ae348cc2ed0b2b6be0a2e81e4a003eb4be67c8699865d",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/engines/artifact_policy.py",
+      "sha256": "14f6b950f10ba33c13c0d2c77fcaf8224b68f9679736a674c694d6bbd2251f4a",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/engines/compare_eval_runs.py",
+      "sha256": "c9ac4785b2e8bfd69269b04b84357776efe0ad9432d8f0cdfdb32d5d8abfaffa",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/engines/controls.json",
+      "sha256": "5431b446270d80697355c460caf7ec0a6cefdd36a130415014eaa28f62a5872a",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/engines/envelope_writer.py",
+      "sha256": "aabcbcd67b4d917293102a0034fb8d7562f2516f913182060b3e63ee6e3d1b1a",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/engines/final_deploy.py",
+      "sha256": "92add02692260a8212a64aa55cf68548d89b0230181a0cab2048efbb33f41b05",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/engines/final_review.py",
+      "sha256": "aa5635d75633b088835526c46470301218af75eed38209504fcc1de90c0a2924",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/engines/final_security.py",
+      "sha256": "59f724b2cdff2bc8ee6c6b82a82164eea6985d4b5c5ccc85d792ddf77f07af99",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/engines/final_verify.py",
+      "sha256": "c24490df4a7d63475d5c4037259d9994cc9597b69f9f8291e7e8cbb176d0b50b",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/engines/gate_evaluator.py",
+      "sha256": "00f769e8a19f3150d34b46f5cd360d14643340b8f2fda02fa4755b12e6c98e9d",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/engines/harness.py",
+      "sha256": "85f8304d67d0453a887fab7d8eb078fcc1b2cd19c82b2e74ff09f134d49fe387",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/engines/health_score.py",
+      "sha256": "c7b7ed606333b0a8b3c98770aa4cf10345c3f83b41414c016f378823cd11a0fc",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/engines/integration/security_proof_live.py",
+      "sha256": "96e668e86634d6e1b1450caa16a683d875dc53892591234bb4e4d5a7a3c966f9",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/engines/profile_resolution.py",
+      "sha256": "e4cf2091130932225748614416446d30c6fff5acf62a91a7c7bd40df07e992b3",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/engines/report_scaffold.py",
+      "sha256": "ba2a43d0ff2492bd7d78d0000d843778a4a4cd310dc3d2581bda6bfe5ac877a3",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/engines/rules/gate-criteria.json",
+      "sha256": "0434ca6ae3ad5565262064bdf6836472f94652505a9fb8372e5598163fec525f",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/engines/rules/rule-registry.json",
+      "sha256": "292d1dd608db1ce6654f991650d32789b92409bbc685b5986d178d23e3a4cb25",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/engines/security_proof.py",
+      "sha256": "d01fbadc2be18814f82cc1568faf3b833db76c0b408305e899b8f12e2d83bf0a",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/engines/tests/test_approval_contract.py",
+      "sha256": "47889ff044ebb004a3644dc5c9e6c34c433923ebfe540900f0b2e143ebaacf09",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/engines/tests/test_artifact_policy.py",
+      "sha256": "eeff9e99e7a46639e5d833ecd0a576e3d3e87d227aa3ec7480551eb05eb9da35",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/engines/tests/test_benchmark_pipeline.py",
+      "sha256": "faa4f44264793de4cf6a2c1b5fa822f00c907108708124fd099f6c9944899b6c",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/engines/tests/test_end_to_end_workflow.py",
+      "sha256": "aa4aea43955d4af632eebb8d6269fd01179b47056f6e4c26e7e110ec451f3c47",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/engines/tests/test_gate_evaluator.py",
+      "sha256": "4c94b27387f05f25e785ae0f992aeec84cde300b508eaf136e4138e86cb28f48",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/engines/tests/test_install_hosts.py",
+      "sha256": "711a10bd9e852e684aa99b7a5bbfeec8d27387b0b2581f63f61de27251ee767e",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/engines/tests/test_profile_resolution.py",
+      "sha256": "35057915a3d5b182d13bf2a3b612cd732ce38eb334432dcd90bbba8eca530e7a",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/engines/tests/test_security_blocker.py",
+      "sha256": "1ddf556744e75a19d537ba28e8955e4979efda82ce90a2105eb81913ed2a85db",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/engines/tests/test_security_proof.py",
+      "sha256": "84f7e11e8601925875cbf59c62eb2353e2b3ddf995382a95ab7346a0279121c5",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/engines/validate_findings.py",
+      "sha256": "2772b50f8caec01d43387e005fc058853f3c4dae8fbd4974b01c2d9e03c087ad",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/engines/validate_skill_integrity.py",
+      "sha256": "c0ad5bcf13b7fdd7caabb0f1abe4864c3c5e631236788defb525067e730dfcc5",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/engines/verdict.py",
+      "sha256": "282582cc20798da595546183e0a7c4776d98659821bf4ed863b8047e6b856152",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/final_router.py",
+      "sha256": "187d22bdfaee60b397ccb26752e30d045aa7c65bffc70fd98a8809ed0b28301f",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/governance.py",
+      "sha256": "fd11431ca6fb31adcc84889b178838b094fa9d5572fa2659a9908141d9b5a685",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/owner_approval.py",
+      "sha256": "69c9b47caaa4b2d38a0aa6afbd10fbfa615050b8fea78c1fbc220af7cee942c6",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/project_state.py",
+      "sha256": "c3740b976f5d204adc39774e4a36b4fa91a3f4736c321734d62d3735bd3bd202",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/release_evaluator.py",
+      "sha256": "b9b366c7aaefb4e51139ac46e93931abc58a1b4890e0fe7cdaa4d50752d7e12a",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/release_gate.py",
+      "sha256": "fa7e3a7aa7dee5d60ede89a91cedb9957dff4c6e723bd9aa042a9000c2dcb36d",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/stage_registry.py",
+      "sha256": "3aa92d3e13f85a92a4e9973dd8c28493f47cce92ef16939e5581e1e2a2a209b5",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/stage_runner.py",
+      "sha256": "bb612cb6eef62d07f33e96ebbdd4c974b2e17c4e68a5d566174846d2c91fa937",
+      "kind": "skill"
+    },
+    {
+      "path": "skills/final/scripts/workflow.py",
+      "sha256": "f11cc60909360109b38358bc38ab091f4394cc6c9ce9023f71d1caf1dd735738",
+      "kind": "skill"
+    },
+    {
+      "path": "specs/final/README.md",
+      "sha256": "e36297f8d8b0cbede4e0ad006c9e9399cad421d9cdb0c71dbaf48efce56dbdc0",
+      "kind": "spec"
+    },
+    {
+      "path": "specs/final/architecture/1.architecture.md",
+      "sha256": "1fe0b49b51116415c2c29a4df87ac17763da3d9adbea4559203f3c8d3247e11e",
+      "kind": "spec"
+    },
+    {
+      "path": "specs/final/capabilities/final.md",
+      "sha256": "e045719942db0cda47354fa968c65adf40edb909d79c15381ce507af8800e767",
+      "kind": "spec"
+    },
+    {
+      "path": "specs/final/delivery/1.delivery.md",
+      "sha256": "26792fb05ba82672413724417d94648e1dd3c227feb49abbad1a2d900d3b9c4e",
+      "kind": "spec"
+    },
+    {
+      "path": "specs/final/deploy/1.deploy.md",
+      "sha256": "5604b0794bb4b658b1849805dd807bee98211adbe2855a50228a6b6ce430d6ff",
+      "kind": "spec"
+    },
+    {
+      "path": "specs/final/deploy/DESIGN.md",
+      "sha256": "119acf7403f43d0dad1fdcc110508243851215281f47f52aab9078c9b007ec82",
+      "kind": "spec"
+    },
+    {
+      "path": "specs/final/design/1.design.md",
+      "sha256": "5af414953e83e4b35ae10bd3062fd3fd0c4afa3d19e966c45989cdd364456015",
+      "kind": "spec"
+    },
+    {
+      "path": "specs/final/development/1.development.md",
+      "sha256": "004b9104d527d6f4b4598146101757d3e87c815c683bf562de587f6c18c8bf77",
+      "kind": "spec"
+    },
+    {
+      "path": "specs/final/discovery/1.discovery.md",
+      "sha256": "833002380bae4d14ba1550c75ecdc8ca7df604f829bebff22a5502c2c5ed652f",
+      "kind": "spec"
+    },
+    {
+      "path": "specs/final/envelope/1.envelope.md",
+      "sha256": "377b2545cf149af201e18c6cfbfb803d21005c92db1eda3077035d571445468d",
+      "kind": "spec"
+    },
+    {
+      "path": "specs/final/gate-criteria/1.gate-criteria.md",
+      "sha256": "9f658a021afe07a119c2157cf05a9572480244546dc81edfc90435db10c1ebe1",
+      "kind": "spec"
+    },
+    {
+      "path": "specs/final/harness/1.harness.md",
+      "sha256": "b5870f5d7423c6636ce8b83070bb0889cebd5c36890c89600d28d126ea147e0c",
+      "kind": "spec"
+    },
+    {
+      "path": "specs/final/output-root/1.output-root.md",
+      "sha256": "bbf669c3b1fb04e60297eec1dd77b784d74296b3c8701bf589e61c6772556103",
+      "kind": "spec"
+    },
+    {
+      "path": "specs/final/planning/1.planning.md",
+      "sha256": "a1049209714f40796faa3a2beff763ef1cdc680d69ba2e1fe480e698185408dd",
+      "kind": "spec"
+    },
+    {
+      "path": "specs/final/registry.json",
+      "sha256": "03c2fab60549ea702f8b384545e7eb95224207ea202769f03a2eac34a310ee36",
+      "kind": "spec"
+    },
+    {
+      "path": "specs/final/release/1.release.md",
+      "sha256": "36a720c18c6838cb8d22f789892b998757339344efadbb049fd4e85774730edf",
+      "kind": "spec"
+    },
+    {
+      "path": "specs/final/requirements/1.requirements.md",
+      "sha256": "75a94b52dc698ef3ef65f3c1202835be2377d9cb54c012ade7f2424de17ddb27",
+      "kind": "spec"
+    },
+    {
+      "path": "specs/final/review/1.review.md",
+      "sha256": "f355f67856f47446d2e3e00a120a8d2085c4a972bc297db570c6eaa7d160eab3",
+      "kind": "spec"
+    },
+    {
+      "path": "specs/final/review/DESIGN.md",
+      "sha256": "d707a0eede23b0c98bf49a560d7e3822e1863b2914e86830d302af75448c782a",
+      "kind": "spec"
+    },
+    {
+      "path": "specs/final/scripts/validate-specs.py",
+      "sha256": "4539098c81321203aa46db357c1068dc77f599b2cedc11920db7c26613411c9e",
+      "kind": "spec"
+    },
+    {
+      "path": "specs/final/security-proof/1.security-proof.md",
+      "sha256": "02711864d71504ead71b6e627778b16b70c2c0bd672e9d73f7f6fcac0ec115ff",
+      "kind": "spec"
+    },
+    {
+      "path": "specs/final/security/1.security.md",
+      "sha256": "7e58cd29eb5065fab5e7e44fe596dfa9080b9ba3204e9b2f1befb5867da6fd9e",
+      "kind": "spec"
+    },
+    {
+      "path": "specs/final/security/DESIGN.md",
+      "sha256": "ae91f0365a64d432863284966382c5e17d352aa88785e83184826ae957a6adf0",
+      "kind": "spec"
+    },
+    {
+      "path": "specs/final/verification/1.verification.md",
+      "sha256": "c8ca3dfac4449a3dad097379a0293b7d3617ae4921e6ec40a3844e3e0657b72e",
+      "kind": "spec"
+    },
+    {
+      "path": "specs/final/verify/1.verify.md",
+      "sha256": "116684b14f9b4ab94c5294768e83d5bc54ca07e21dfc60b9b88e28898e5159a6",
+      "kind": "spec"
+    },
+    {
+      "path": "version.json",
+      "sha256": "18b2e8db4a64076f6f3afde3e53a6dc8010c9ea2aae4a56afdc76ff7c70a4ea0",
+      "kind": "doc"
+    }
+  ],
+  "version_sync": {
+    "carriers": [
+      {
+        "path": "version.json",
+        "value": "0.1.0",
+        "ok": true
+      },
+      {
+        "path": "CHANGELOG.md",
+        "value": "0.1.0",
+        "ok": true
+      },
+      {
+        "path": "skills/final/SKILL.md",
+        "value": "0.1.0",
+        "ok": true
+      },
+      {
+        "path": "skills/final-architecture/SKILL.md",
+        "value": "0.1.0",
+        "ok": true
+      },
+      {
+        "path": "skills/final-delivery/SKILL.md",
+        "value": "0.1.0",
+        "ok": true
+      },
+      {
+        "path": "skills/final-design/SKILL.md",
+        "value": "0.1.0",
+        "ok": true
+      },
+      {
+        "path": "skills/final-development/SKILL.md",
+        "value": "0.1.0",
+        "ok": true
+      },
+      {
+        "path": "skills/final-discovery/SKILL.md",
+        "value": "0.1.0",
+        "ok": true
+      },
+      {
+        "path": "skills/final-planning/SKILL.md",
+        "value": "0.1.0",
+        "ok": true
+      },
+      {
+        "path": "skills/final-requirements/SKILL.md",
+        "value": "0.1.0",
+        "ok": true
+      },
+      {
+        "path": "skills/final-verification/SKILL.md",
+        "value": "0.1.0",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  "approvals": [],
+  "governance": {
+    "controls": [],
+    "verdict": "missing"
+  },
+  "rollback": {
+    "previous_manifest": "git tag v6.2.1 (published release)",
+    "procedure": "restore the previous skills tree; artifacts already written remain valid hash-pinned records"
+  },
+  "checklist": [
+    {
+      "id": "DL-C1",
+      "item": "DL-C1",
+      "result": "not-evaluated",
+      "evidence": null
+    },
+    {
+      "id": "DL-C2",
+      "item": "DL-C2",
+      "result": "not-evaluated",
+      "evidence": null
+    },
+    {
+      "id": "DL-C3",
+      "item": "DL-C3",
+      "result": "not-evaluated",
+      "evidence": null
+    },
+    {
+      "id": "DL-C4",
+      "item": "DL-C4",
+      "result": "not-evaluated",
+      "evidence": null
+    },
+    {
+      "id": "DL-C5",
+      "item": "DL-C5",
+      "result": "not-evaluated",
+      "evidence": null
+    },
+    {
+      "id": "DL-C6",
+      "item": "DL-C6",
+      "result": "not-evaluated",
+      "evidence": null
+    }
+  ],
+  "blockers": [
+    "A7 final delivery approval not granted",
+    "governance evidence not evaluated",
+    "protected TCB live validation pending owner"
+  ]
+}
