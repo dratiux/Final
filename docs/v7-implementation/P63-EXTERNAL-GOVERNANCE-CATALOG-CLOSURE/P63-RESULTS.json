@@ -1,0 +1,104 @@
+{
+  "phase": "P63",
+  "date": "2026-12-19",
+  "classification": "P63_GOVERNANCE_ACTIVE_CATALOG_PENDING",
+  "git": {
+    "entry_main": "b11943aee3ed74cb7d7b0e051f348f55a6dc58da",
+    "p62_report_commit": "ece70625c013f3e6c4882ebc60f8fe95b8d6a2d1",
+    "p62_report_merge": "05c9bb8",
+    "gate_fixture_commit": "3c0022143e3c6c62d584e1a6f422b7e68d80f07b",
+    "pull_request": 4,
+    "pr_url": "https://github.com/dratiux/Final/pull/4",
+    "merge_commit": "74d036328cda201f9b589c7e277d336da65d6ec4",
+    "merged_at": "2026-12-19T01:19:27Z",
+    "final_origin_main": "74d036328cda201f9b589c7e277d336da65d6ec4",
+    "published_tags_unchanged": {
+      "v7.0.1": "872e39334f3f93a78ed7e028a43bfcbc36f22b7f",
+      "v7.0.0": "9cfcd8143585d8c0c8e4e7ff40c7138f399b59cb",
+      "v6.2.1": "2d234acbc83d4a6a7df2f608105b23c6f66e2bb2"
+    }
+  },
+  "p62_report_integration": {
+    "method": "git merge --no-ff",
+    "merge_commit": "05c9bb8",
+    "original_commit_preserved": true,
+    "files": 6,
+    "unrelated_changes": false
+  },
+  "governance": {
+    "environment": {
+      "name": "release",
+      "id": 31361253121,
+      "required_reviewers": ["dratiux"],
+      "prevent_self_review": false,
+      "can_admins_bypass": false,
+      "deployment_policies": ["main (branch)", "v* (tag)"]
+    },
+    "tag_ruleset": {
+      "id": 29955500,
+      "name": "release-tags-immutable",
+      "target": "tag",
+      "enforcement": "active",
+      "refs": "refs/tags/v*",
+      "rules": ["deletion", "update", "non_fast_forward"],
+      "bypass_actors": []
+    },
+    "verified_by_read_back": true
+  },
+  "release_gate_operational": {
+    "run_id": 50423601633,
+    "url": "https://github.com/dratiux/Final/actions/runs/50423601633",
+    "event": "workflow_dispatch",
+    "head_sha": "3c0022143e3c6c62d584e1a6f422b7e68d80f07b",
+    "verify_job": "FAIL (expected, fail-closed)",
+    "publish_job": "SKIPPED",
+    "gate": "REFUSED",
+    "reason": "recomputed decision BLOCKED, forged APPROVED decision rejected, four owner approvals invalid",
+    "tag_or_release_created": false,
+    "positive_path": "NOT RUN (requires genuine owner approvals)"
+  },
+  "catalog": {
+    "url": "https://skills.sh/dratiux/final",
+    "observed": "2026-12-19",
+    "entries": 15,
+    "total_installs": 30,
+    "current_present": ["final", "final-discovery", "final-requirements", "final-architecture", "final-design", "final-planning", "final-development", "final-verification", "final-delivery"],
+    "current_missing": [],
+    "obsolete_entries": ["finalcode", "finaldeploy", "finalharness", "finalreview", "finalverify", "finalsecurity"],
+    "reindexed_current": true,
+    "obsolete_removed": false,
+    "removal_request": "prepared, not sent (no authorized channel in this environment)",
+    "external_owner_action_required": true
+  },
+  "regression": {
+    "deterministic_self_tests": {"status": "PASS", "count": 43},
+    "plugin": {"status": "PASS", "count": 14},
+    "integrity_validator": {"status": "PASS"},
+    "stage_registry": {"status": "PASS"},
+    "spec_drift": {"status": "PASS"},
+    "identity_scan": {"status": "PASS"},
+    "branding": {"status": "PASS"},
+    "documentation_links": {"status": "PASS", "count": 65},
+    "version_sync": {"status": "PASS", "version": "7.0.1"},
+    "pr_ci_run": {"id": 50424245313, "status": "PASS", "aggregate": "PASS_WITH_INTEGRATION_SKIPPED"},
+    "hosted_protected_integration": {"status": "SKIPPED", "reason": "SKIPPED_ENVIRONMENT_NOT_QUALIFIED"},
+    "interactive_tui": {"status": "NOT RUN"},
+    "non_opencode_hosts": {"status": "NOT RUN"},
+    "privileged_tcb_reinstall": {"status": "NOT RUN", "reason": "administrator access"}
+  },
+  "evidence_references": [
+    "docs/v7-implementation/P63-EXTERNAL-GOVERNANCE-CATALOG-CLOSURE/P63-GITHUB-GOVERNANCE.md",
+    "docs/v7-implementation/P63-EXTERNAL-GOVERNANCE-CATALOG-CLOSURE/P63-RELEASE-GATE-OPERATIONAL-VALIDATION.md",
+    "docs/v7-implementation/P63-EXTERNAL-GOVERNANCE-CATALOG-CLOSURE/P63-SKILLS-SH-CATALOG-CLOSURE.md",
+    "docs/v7-implementation/P63-EXTERNAL-GOVERNANCE-CATALOG-CLOSURE/P63-EXECUTION-REPORT.md",
+    "docs/v7-implementation/P63-EXTERNAL-GOVERNANCE-CATALOG-CLOSURE/P63-LIFECYCLE-CLOSURE.md"
+  ],
+  "remaining_external_dependencies": [
+    {"id": "EXT-01", "summary": "remove six obsolete skills.sh entries", "owner": "platform/owner"},
+    {"id": "EXT-02", "summary": "positive-path release-gate run with real owner approvals", "owner": "owner"},
+    {"id": "EXT-03", "summary": "privileged TCB reinstall/verify", "owner": "administrator"},
+    {"id": "EXT-04", "summary": "interactive TUI and non-OpenCode host sessions", "owner": "owner environment"},
+    {"id": "EXT-05", "summary": "GitHub repository description/topics", "owner": "owner"}
+  ],
+  "new_release_published": false
+}

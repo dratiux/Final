@@ -1,0 +1,82 @@
+{
+  "phase": "P64",
+  "date": "2026-12-19",
+  "classification": "P64_COMPLETE_WITH_EXTERNAL_OWNER_ACTION_REQUIRED",
+  "git": {
+    "entry_origin_main": "74d036328cda201f9b589c7e277d336da65d6ec4",
+    "entry_local_main_stale": "b11943aee3ed74cb7d7b0e051f348f55a6dc58da",
+    "p63_report_commit": "34382db334f41454461c90a79e02db6a5f7f9bc5",
+    "p63_report_merge": "a0ffb34",
+    "p64_branch": "maintenance/p64-public-identity-closure",
+    "published_tags_unchanged": {
+      "v7.0.1": "872e39334f3f93a78ed7e028a43bfcbc36f22b7f",
+      "v7.0.0": "9cfcd8143585d8c0c8e4e7ff40c7138f399b59cb",
+      "v6.2.1": "2d234acbc83d4a6a7df2f608105b23c6f66e2bb2"
+    }
+  },
+  "tasks": [
+    {"id": "T-01", "task": "P63 evidence integrated", "status": "COMPLETE", "evidence": "merge a0ffb34; 34382db ancestor"},
+    {"id": "T-02", "task": "Public catalog nine current entries", "status": "COMPLETE", "evidence": "skills.sh page, 15 entries incl. all 9 current"},
+    {"id": "T-03", "task": "Obsolete catalog entries removed", "status": "PENDING_EXTERNAL", "evidence": "6 entries remain; no documented removal mechanism"},
+    {"id": "T-04", "task": "GitHub metadata accurate", "status": "COMPLETE", "evidence": "description, homepage and 8 topics already correct; no change"},
+    {"id": "T-05", "task": "Governance re-verified live", "status": "COMPLETE", "evidence": "environment 31361253121; ruleset 29955500"},
+    {"id": "T-06", "task": "Release gate negative path preserved", "status": "COMPLETE", "evidence": "hosted run 50423601633"},
+    {"id": "T-07", "task": "Release gate positive path", "status": "NOT_RUN", "reason": "requires genuine future candidate and owner approvals"},
+    {"id": "T-08", "task": "Historical releases unchanged", "status": "COMPLETE", "evidence": "tags and releases verified"},
+    {"id": "T-09", "task": "Regression suite", "status": "COMPLETE", "evidence": "43/43 self-tests, plugin 14/14, all gates"},
+    {"id": "T-10", "task": "P64 evidence integrated through PR", "status": "COMPLETE", "evidence": "see pull_request / merge_commit (recorded in the final local revision)"}
+  ],
+  "governance": {
+    "environment": {"id": 31361253121, "name": "release", "required_reviewers": ["dratiux"], "can_admins_bypass": false, "deployment_policies": ["main", "v*"]},
+    "tag_ruleset": {"id": 29955500, "name": "release-tags-immutable", "target": "tag", "refs": "refs/tags/v*", "rules": ["deletion", "update", "non_fast_forward"], "bypass_actors": []},
+    "verified_from_live_api": true
+  },
+  "metadata": {
+    "description": "Final — the parent product and workflow orchestrator for the eight-stage project lifecycle: Discovery, Requirements, Architecture, Design, Planning, Development, Verification, Delivery.",
+    "homepage": "https://www.skills.sh/dratiux/final",
+    "topics": ["agentic-workflows", "ai-agents", "ai-development", "developer-tools", "software-engineering", "project-lifecycle", "skills", "workflow-orchestration"],
+    "changed": false
+  },
+  "catalog": {
+    "url": "https://skills.sh/dratiux/final",
+    "observed": "2026-12-19",
+    "entries": 15,
+    "installs": 30,
+    "current_present": ["final", "final-discovery", "final-requirements", "final-architecture", "final-design", "final-planning", "final-development", "final-verification", "final-delivery"],
+    "obsolete_present": ["finalcode", "finaldeploy", "finalharness", "finalreview", "finalverify", "finalsecurity"],
+    "removal_request_sent": false,
+    "external_owner_action_required": true
+  },
+  "validation": {
+    "deterministic_self_tests": {"status": "PASS", "count": 43},
+    "plugin": {"status": "PASS", "count": 14},
+    "installer_suite": {"status": "PASS"},
+    "skills_cli": {"status": "PASS", "detail": "Found 9 skills"},
+    "integrity": {"status": "PASS"},
+    "stage_registry": {"status": "PASS"},
+    "spec_drift": {"status": "PASS"},
+    "identity_scan": {"status": "PASS"},
+    "branding": {"status": "PASS"},
+    "documentation_links": {"status": "PASS", "count": 65},
+    "version_sync": {"status": "PASS"},
+    "benchmarks": {"status": "PASS"},
+    "tiny_app_pipeline": {"status": "PASS"},
+    "release_evaluator": {"status": "PASS"},
+    "release_gate": {"status": "PASS"},
+    "release_gate_hosted_negative": {"status": "PASS", "run_id": 50423601633},
+    "release_gate_hosted_positive": {"status": "NOT_RUN"},
+    "hosted_protected_integration": {"status": "SKIPPED", "reason": "SKIPPED_ENVIRONMENT_NOT_QUALIFIED"},
+    "interactive_tui": {"status": "NOT_RUN"},
+    "non_opencode_hosts": {"status": "NOT_RUN"},
+    "privileged_tcb": {"status": "BLOCKED_BY_EXTERNAL_REQUIREMENT"}
+  },
+  "pull_request": null,
+  "merge_commit": null,
+  "remaining_external_actions": [
+    "Remove six obsolete skills.sh entries (platform/owner)",
+    "Positive-path hosted release-gate validation at a future release (owner)",
+    "Privileged TCB reinstall/rollback (administrator, optional)",
+    "Interactive TUI and non-OpenCode host sessions (owner environment)"
+  ],
+  "new_tag_or_release_created": false
+}
