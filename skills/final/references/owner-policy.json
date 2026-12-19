@@ -1,0 +1,8 @@
+{
+  "policy": "final.owner-policy/1",
+  "authorized_owner": {
+    "local_user": "dratiux",
+    "github_login": "dratiux"
+  },
+  "note": "Local interactive owner identity used by owner_approval.py. It is an operational gate, not a cryptographic identity proof."
+}

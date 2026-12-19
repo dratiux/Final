@@ -1,0 +1,2 @@
+description = "Final - orchestrate the eight-stage project lifecycle"
+prompt = "Use the Final skill (skills/final/SKILL.md) to orchestrate this request across the eight-stage lifecycle. Load Project State, establish intent, select the starting stage, request approval at each boundary, and never auto-advance. Request: {{args}}"

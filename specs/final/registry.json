@@ -1,0 +1,493 @@
+{
+  "registry_type": "final.spec-registry",
+  "registry_version": "1.1.0",
+  "schema_version": 1,
+  "product": {
+    "name": "Final",
+    "command": "/final",
+    "command_name": "final",
+    "skill": "final",
+    "skill_path": "skills/final/SKILL.md",
+    "lifecycle_stages": 8
+  },
+  "description": "Machine-readable registry of shared Final capability contract specifications in specs/final/ (D-α, APPROVED). Pins contract identifiers, versions, and the normative enum/parameter sets that the CI drift check validates against the spec documents. Extensible: new contracts are added as new keys under \"contracts\"; new capability-local specs are added as one file under \"capabilities/\" and referenced from the governing contract's \"capability_local_specs\". No capability activation, deployment, or approval states are recorded here beyond the D8-approved decision states listed in \"decision_states\". Scope distinction (F-12): this registry is Final-scoped in that it records Final's capability-local binding (capabilities/final.md); registration of the D-β contract here does not by itself change engine behavior — contract applicability and adoption are defined in the contract spec (output-root/1.output-root.md §1.19: the shared contract governs new capabilities; FinalCode behavior is unchanged) and remain per-capability decisions. Per-capability B-4 contract declarations are recorded under capability_declarations when (and only when) a capability adopts a shared contract (adoption: final -> final.envelope, which consumes child envelopes across majors via supported).",
+  "non_identity_with": {
+    "path": "skills/final/scripts/engines/rules/rule-registry.json",
+    "other_registry_type": "finalcode.rule-registry",
+    "relationship": "unrelated registries",
+    "note": "skills/final/scripts/engines/rules/rule-registry.json enumerates the audit engine's rule IDs (R6/R72 etc.) and rule definitions (the 'other_registry_type' label above is descriptive only; that file declares no registry_type field). This registry enumerates shared Final capability contract IDs and their pinned normative values. The two registries share no keys and must never be cross-populated; any identically-labeled fields (e.g. version strings) refer to different artifacts."
+  },
+  "scope": {
+    "capability": "FinalCode capability-local binding recorded here; shared-contract applicability applies only to capabilities that adopt the registered contracts (per contract spec §1.19, FinalCode's existing behavior is unchanged and registration alone does not adopt D-β)",
+    "excluded": [
+      "FinalDeploy: H (shared-namespace baseline final/delivery/) is DEFERRED; no FinalDeploy namespace semantics or FinalDeploy entries exist in this registry",
+      "per-run layout specifics: D-γ is DEFERRED; no successor, replacement, or future contract-generation semantics are defined by this registry"
+    ]
+  },
+  "decision_states": {
+    "D-alpha": "APPROVED",
+    "D-beta": "APPROVED at Revision 10 (D8.11); implementation authorization: NONE",
+    "D-gamma": "DEFERRED",
+    "H": "RESOLVED (D8.34): shared D-beta namespace final/delivery",
+    "P11": "APPROVED WITH CONDITIONS",
+    "F": "APPROVED (P11 window only)",
+    "G": "APPROVED (channel); package specifics PENDING P8"
+  },
+  "contracts": {
+    "final.output-root": {
+      "contract_id": "final.output-root",
+      "title": "Cross-platform capability-output-root contract (D-β)",
+      "status": "approved",
+      "version": "revision-11",
+      "spec_file": "output-root/1.output-root.md",
+      "capability_local_specs": [
+        "capabilities/final.md"
+      ],
+      "resolution": {
+        "order": [
+          "explicit-operator-override",
+          "platform-default-root",
+          "capability-namespace",
+          "per-run-directory"
+        ],
+        "fixed_literal": "final",
+        "platforms": {
+          "linux": {
+            "first_candidate": "$XDG_DATA_HOME/final",
+            "first_candidate_rule": "XDG_DATA_HOME used only when set, non-empty, and absolute",
+            "fallback_candidate": "$HOME/.local/share/final",
+            "fallback_traversal": "class-I-only",
+            "no_valid_home": "fail-closed"
+          },
+          "macos": {
+            "first_candidate": "$HOME/Library/Application Support/final",
+            "fallback_candidate": null,
+            "no_valid_home": "fail-closed"
+          },
+          "windows": {
+            "first_candidate": "%LOCALAPPDATA%\\final",
+            "first_candidate_rule": "LOCALAPPDATA used only when set and absolute",
+            "fallback_candidate": "%USERPROFILE%\\AppData\\Local\\final",
+            "fallback_character": "deterministic-conventional-not-claimed-identical",
+            "fallback_traversal": "class-I-only"
+          }
+        },
+        "override_semantics": "sole-candidate; no platform fallback on invalid or rejected override",
+        "fallback_rule": "sole-fallback-edge-per-platform; only Class I (invalid input) traverses it; no rejection, containment, or operational failure triggers fallback"
+      },
+      "enums": {
+        "input_classes": [
+          "class-i-invalid-input",
+          "class-ii-rejected-candidate",
+          "class-iii-operational-failure"
+        ],
+        "failure_classes": [
+          "validation-failure",
+          "revalidation-failure",
+          "creation-failure",
+          "successful-creation-acknowledged-residual-race"
+        ],
+        "namespace_state_transitions": [
+          "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9"
+        ],
+        "c1_order": [
+          "C1.a",
+          "C1.b",
+          "C1.c",
+          "C1.d"
+        ],
+        "creation_stage": [
+          "C2"
+        ],
+        "marker_forms": [
+          "directory",
+          "file"
+        ]
+      },
+      "pinned_parameters": {
+        "check_b_depth": 1,
+        "check_b_entry_ceiling": 1000,
+        "check_b_follows_symlinks": false,
+        "marker_detection_level": "marker-level-only",
+        "check_a_direction": "upward-ancestors-inclusive",
+        "c2_leaf_preexisting": "collision-failure-never-overwrite"
+      },
+      "limitation_strings": {
+        "namespace_not_fully_inspectable": "namespace not fully inspectable",
+        "marker_appeared_after_validation": "repository marker appeared after validation",
+        "namespace_dropped_before_revalidation": "namespace disappeared between validation and revalidation",
+        "namespace_not_inspectable_at_revalidation": "namespace not inspectable at revalidation",
+        "namespace_state_changed": "namespace state changed at creation boundary"
+      },
+      "pinned_values": {
+        "residual_window_sentence": "A root marker created after C1.d's inspection and before or during the C2 leaf mkdir is within the documented residual window. This remains true whether the marker persists until mkdir completion or is removed before completion. No detection or rejection is guaranteed for this interval."
+      },
+      "acceptance_tests": {
+        "canonical_inventory": "tests 1-47",
+        "range": [1, 47],
+        "inventory_section": "section 3 of output-root/1.output-root.md"
+      }
+    },
+    "final.envelope": {
+      "contract_id": "final.envelope",
+      "title": "Shared capability envelope contract (B-1/B-2/B-3/B-4/B-5)",
+      "status": "approved",
+      "version": "1.0",
+      "spec_file": "envelope/1.envelope.md",
+      "capability_local_specs": [],
+      "lifecycle_states": [
+        "not_started",
+        "running",
+        "completed",
+        "failed",
+        "aborted",
+        "partial"
+      ],
+      "field_requirements": {
+        "envelope":    { "router": "R", "certifying": "R", "assessing": "R", "verifying": "R", "governance": "R" },
+        "capability":  { "router": "R", "certifying": "R", "assessing": "R", "verifying": "R", "governance": "R" },
+        "run_id":      { "router": "R", "certifying": "R", "assessing": "R", "verifying": "R", "governance": "R" },
+        "target":      { "router": "N/A", "certifying": "R", "assessing": "R", "verifying": "R", "governance": "C" },
+        "mode":        { "router": "R", "certifying": "R", "assessing": "R", "verifying": "R", "governance": "R" },
+        "outputs":     { "router": "C", "certifying": "R", "assessing": "R", "verifying": "R", "governance": "C" },
+        "execution":   { "router": "R", "certifying": "R", "assessing": "R", "verifying": "R", "governance": "R" },
+        "limitations": { "router": "R", "certifying": "R", "assessing": "R", "verifying": "R", "governance": "R" },
+        "inputs":      { "router": "C", "certifying": "C", "assessing": "C", "verifying": "R", "governance": "C" },
+        "policy_ref":  { "router": "N/A", "certifying": "R", "assessing": "O", "verifying": "C", "governance": "O" },
+        "outcome_ref": { "router": "O", "certifying": "R", "assessing": "R", "verifying": "R", "governance": "C" }
+      },
+      "declaration_model": {
+        "used_enum": ["required", "produces", "consumes", "optional"],
+        "contract_field": "contract",
+        "implemented_field": "implemented",
+        "supported_field": "supported",
+        "supported_form": "declared-list-of-majors",
+        "omit_unused": true,
+        "mandatory_contract": "final.envelope",
+        "unknown_major": "incompatible"
+      }
+    },
+    "final.harness": {
+      "contract_id": "final.harness",
+      "title": "FinalHarness control-reference and run-record contract",
+      "status": "approved",
+      "version": "0.1",
+      "spec_file": "harness/1.harness.md",
+      "capability_local_specs": []
+    },
+    "final.verify": {
+      "contract_id": "final.verify",
+      "title": "FinalVerify replay-verification contract",
+      "status": "approved",
+      "version": "1.0",
+      "spec_file": "verify/1.verify.md",
+      "capability_local_specs": []
+    },
+    "final.review": {
+      "contract_id": "final.review",
+      "title": "FinalReview change-set review contract",
+      "status": "approved",
+      "version": "1.0",
+      "spec_file": "review/1.review.md",
+      "capability_local_specs": []
+    },
+    "final.security": {
+      "contract_id": "final.security",
+      "title": "FinalSecurity heuristic evidence contract",
+      "status": "approved",
+      "version": "1.0",
+      "spec_file": "security/1.security.md",
+      "capability_local_specs": []
+    },
+    "final.security-proof": {
+      "contract_id": "final.security-proof",
+      "title": "Security execution proof contract",
+      "status": "approved",
+      "version": "1",
+      "spec_file": "security-proof/1.security-proof.md",
+      "capability_local_specs": []
+    },
+    "final.discovery": {
+      "contract_id": "final.discovery",
+      "title": "Discovery specification contract (FinalCode internal first stage -> Final orchestration)",
+      "status": "implemented",
+      "version": "1",
+      "spec_file": "discovery/1.discovery.md",
+      "capability_local_specs": []
+    },
+    "final.gate-criteria": {
+      "contract_id": "final.gate-criteria",
+      "title": "Gate Criteria shadow evaluation contract (non-authoritative)",
+      "status": "shadow-implemented",
+      "version": "1",
+      "spec_file": "gate-criteria/1.gate-criteria.md",
+      "capability_local_specs": []
+    },
+    "final.deploy": {
+      "contract_id": "final.deploy",
+      "title": "FinalDeploy preparation contract (execution excluded)",
+      "status": "approved",
+      "version": "1.0",
+      "spec_file": "deploy/1.deploy.md",
+      "capability_local_specs": []
+    },
+    "final.requirements": {
+      "contract_id": "final.requirements",
+      "title": "Requirements stage contract",
+      "status": "designed",
+      "version": "1",
+      "spec_file": "requirements/1.requirements.md",
+      "capability_local_specs": []
+    },
+    "final.architecture": {
+      "contract_id": "final.architecture",
+      "title": "Architecture stage contract",
+      "status": "designed",
+      "version": "1",
+      "spec_file": "architecture/1.architecture.md",
+      "capability_local_specs": []
+    },
+    "final.design": {
+      "contract_id": "final.design",
+      "title": "Design stage contract",
+      "status": "designed",
+      "version": "1",
+      "spec_file": "design/1.design.md",
+      "capability_local_specs": []
+    },
+    "final.planning": {
+      "contract_id": "final.planning",
+      "title": "Planning stage contract",
+      "status": "designed",
+      "version": "1",
+      "spec_file": "planning/1.planning.md",
+      "capability_local_specs": []
+    },
+    "final.development": {
+      "contract_id": "final.development",
+      "title": "Development stage contract",
+      "status": "designed",
+      "version": "1",
+      "spec_file": "development/1.development.md",
+      "capability_local_specs": []
+    },
+    "final.verification": {
+      "contract_id": "final.verification",
+      "title": "Verification stage contract",
+      "status": "designed",
+      "version": "1",
+      "spec_file": "verification/1.verification.md",
+      "capability_local_specs": []
+    },
+    "final.delivery": {
+      "contract_id": "final.delivery",
+      "title": "Delivery stage contract",
+      "status": "designed",
+      "version": "1",
+      "spec_file": "delivery/1.delivery.md",
+      "capability_local_specs": []
+    },
+    "final.release": {
+      "contract_id": "final.release",
+      "title": "Repository-release workflow context and decision contract",
+      "status": "implemented",
+      "version": "1",
+      "spec_file": "release/1.release.md",
+      "capability_local_specs": []
+    }
+  },
+  "capability_tag_states": {
+    "FC": "frozen",
+    "CTRL": "implemented",
+    "FVER": "implemented",
+    "FREV": "implemented",
+    "FSEC": "implemented",
+    "FDEP": "implemented",
+    "FHN": "rejected"
+  },
+  "capability_declarations": {
+    "final": {
+      "contracts": [
+        { "contract": "final.envelope", "used": "required", "implemented": "1", "supported": ["1"] },
+        { "contract": "final.discovery", "used": "consumes", "implemented": "1" }
+      ]
+    }
+  },
+  "stages": {
+    "registry_type": "final.stage-registry",
+    "version": "1.0",
+    "description": "Canonical Final v7 stage registry (single authority). Read only through skills/final/scripts/stage_registry.py; no second stage table may exist. Stage IDs, commands and order are immutable canonical identifiers.",
+    "order": [
+      "final.discovery",
+      "final.requirements",
+      "final.architecture",
+      "final.design",
+      "final.planning",
+      "final.development",
+      "final.verification",
+      "final.delivery"
+    ],
+    "stages": {
+      "final.discovery": {
+        "stage_id": "final.discovery",
+        "description": "Frame the problem, stakeholders, constraints and unknowns; produce the approved discovery baseline.",
+        "script": "discovery_stage.py",
+        "order": 1,
+        "display_name": "Discovery",
+        "command": "/final-discovery",
+        "command_name": "final-discovery",
+        "skill": "final-discovery",
+        "skill_path": "skills/final-discovery/SKILL.md",
+        "contract": "final.discovery",
+        "contract_version": "1",
+        "contract_file": "discovery/1.discovery.md",
+        "primary_artifact": "final.discovery-spec/1",
+        "stage_record": "final.stage-record/1",
+        "dependencies": [],
+        "applicability": "required-unless-satisfied-or-not-applicable",
+        "required_evidence": ["discovery-spec", "completion-gate", "approval-baseline"],
+        "approval_policy": { "output": ["A1"], "transition": ["A2"] }
+      },
+      "final.requirements": {
+        "stage_id": "final.requirements",
+        "description": "Turn the discovery baseline into prioritized, testable, traceable requirements.",
+        "script": "requirements_stage.py",
+        "order": 2,
+        "display_name": "Requirements",
+        "command": "/final-requirements",
+        "command_name": "final-requirements",
+        "skill": "final-requirements",
+        "skill_path": "skills/final-requirements/SKILL.md",
+        "contract": "final.requirements",
+        "contract_version": "1",
+        "contract_file": "requirements/1.requirements.md",
+        "primary_artifact": "final.requirements-baseline/1",
+        "stage_record": "final.stage-record/1",
+        "dependencies": ["final.discovery"],
+        "applicability": "required-unless-satisfied-or-not-applicable",
+        "required_evidence": ["requirements-baseline", "trace-matrix"],
+        "approval_policy": { "output": ["A1"], "transition": ["A2"] }
+      },
+      "final.architecture": {
+        "stage_id": "final.architecture",
+        "description": "Define components, interfaces, technology decisions (ADRs), data and security architecture.",
+        "script": "architecture_stage.py",
+        "order": 3,
+        "display_name": "Architecture",
+        "command": "/final-architecture",
+        "command_name": "final-architecture",
+        "skill": "final-architecture",
+        "skill_path": "skills/final-architecture/SKILL.md",
+        "contract": "final.architecture",
+        "contract_version": "1",
+        "contract_file": "architecture/1.architecture.md",
+        "primary_artifact": "final.architecture-record/1",
+        "stage_record": "final.stage-record/1",
+        "dependencies": ["final.requirements"],
+        "applicability": "required-unless-satisfied-or-not-applicable",
+        "required_evidence": ["architecture-record", "adr-index", "dependency-graph"],
+        "approval_policy": { "output": ["A1"], "transition": ["A2"], "security": ["A5"] }
+      },
+      "final.design": {
+        "stage_id": "final.design",
+        "description": "Specify UX/UI flows, screens and states, data model, API contracts and accessibility.",
+        "script": "design_stage.py",
+        "order": 4,
+        "display_name": "Design",
+        "command": "/final-design",
+        "command_name": "final-design",
+        "skill": "final-design",
+        "skill_path": "skills/final-design/SKILL.md",
+        "contract": "final.design",
+        "contract_version": "1",
+        "contract_file": "design/1.design.md",
+        "primary_artifact": "final.design-record/1",
+        "stage_record": "final.stage-record/1",
+        "dependencies": ["final.architecture"],
+        "applicability": "required-unless-satisfied-or-not-applicable",
+        "required_evidence": ["design-record", "flow-coverage", "schema-validation"],
+        "approval_policy": { "output": ["A1"], "transition": ["A2"], "security": ["A5"] }
+      },
+      "final.planning": {
+        "stage_id": "final.planning",
+        "description": "Produce the executable plan: milestones, tasks, dependencies, test mapping, rollout and rollback.",
+        "script": "planning_stage.py",
+        "order": 5,
+        "display_name": "Planning",
+        "command": "/final-planning",
+        "command_name": "final-planning",
+        "skill": "final-planning",
+        "skill_path": "skills/final-planning/SKILL.md",
+        "contract": "final.planning",
+        "contract_version": "1",
+        "contract_file": "planning/1.planning.md",
+        "primary_artifact": "final.plan/1",
+        "stage_record": "final.stage-record/1",
+        "dependencies": ["final.design"],
+        "applicability": "required-unless-satisfied-or-not-applicable",
+        "required_evidence": ["plan", "coverage-matrix", "dag-validation"],
+        "approval_policy": { "output": ["A1"], "transition": ["A2"] }
+      },
+      "final.development": {
+        "stage_id": "final.development",
+        "description": "Implement the approved plan behind a pre-read credential gate and record a hash-pinned change manifest.",
+        "script": "development_stage.py",
+        "order": 6,
+        "display_name": "Development",
+        "command": "/final-development",
+        "command_name": "final-development",
+        "skill": "final-development",
+        "skill_path": "skills/final-development/SKILL.md",
+        "contract": "final.development",
+        "contract_version": "1",
+        "contract_file": "development/1.development.md",
+        "primary_artifact": "final.change-manifest/1",
+        "stage_record": "final.stage-record/1",
+        "dependencies": ["final.planning"],
+        "applicability": "required-unless-satisfied-or-not-applicable",
+        "required_evidence": ["change-manifest", "test-results", "pre-read-gate"],
+        "approval_policy": { "output": ["A1"], "transition": ["A2"], "writes": ["A3"], "destructive": ["A4"], "security": ["A5"] }
+      },
+      "final.verification": {
+        "stage_id": "final.verification",
+        "description": "Run deterministic verification engines and produce the verdict artifact plus the acceptance matrix.",
+        "script": "verification_stage.py",
+        "order": 7,
+        "display_name": "Verification",
+        "command": "/final-verification",
+        "command_name": "final-verification",
+        "skill": "final-verification",
+        "skill_path": "skills/final-verification/SKILL.md",
+        "contract": "final.verification",
+        "contract_version": "1",
+        "contract_file": "verification/1.verification.md",
+        "primary_artifact": "final.verification-report/1",
+        "stage_record": "final.stage-record/1",
+        "dependencies": ["final.development"],
+        "applicability": "required-unless-satisfied-or-not-applicable",
+        "required_evidence": ["verification-report", "verdict-artifact", "security-proof", "replay", "review", "acceptance-matrix"],
+        "approval_policy": { "output": ["A1"], "transition": ["A2"], "decision": ["A6"] }
+      },
+      "final.delivery": {
+        "stage_id": "final.delivery",
+        "description": "Prepare and validate the release manifest, rollback plan, release notes and final delivery approval.",
+        "script": "delivery_stage.py",
+        "order": 8,
+        "display_name": "Delivery",
+        "command": "/final-delivery",
+        "command_name": "final-delivery",
+        "skill": "final-delivery",
+        "skill_path": "skills/final-delivery/SKILL.md",
+        "contract": "final.delivery",
+        "contract_version": "1",
+        "contract_file": "delivery/1.delivery.md",
+        "primary_artifact": "final.delivery-manifest/1",
+        "stage_record": "final.stage-record/1",
+        "dependencies": ["final.verification"],
+        "applicability": "required-unless-satisfied-or-not-applicable",
+        "required_evidence": ["delivery-manifest", "approval-revalidation", "version-sync", "rollback-plan"],
+        "approval_policy": { "output": ["A1"], "transition": ["A2"], "delivery": ["A7"], "destructive": ["A4"], "security": ["A5"] }
+      }
+    }
+  }
+}

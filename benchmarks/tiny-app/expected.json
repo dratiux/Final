@@ -1,0 +1,29 @@
+{
+  "fixture_version": "1.0.0",
+  "blessed_from": "Actual pipeline execution on 2026-12-18 (P23): scanner/health/verdict candidate scripts at the digests below, executed over source/ in a temp out-dir. manifest_files_digest is the pipeline normalization (SHA-256 over canonical scanner manifest file entries) because the scanner manifest_digest binds the absolute target path and is not portable. Update only by re-running the pipeline, reviewing the normalized diff, and recording the reason in this file's change history (never auto-refresh).",
+  "candidate_sha256": {
+    "scanner": "59f724b2cdff2bc8ee6c6b82a82164eea6985d4b5c5ccc85d792ddf77f07af99",
+    "health": "bb3e3d7c5594d603e3f5d8b837a49c520cfb72a1883077ca94145f0fe8437784",
+    "verdict": "282582cc20798da595546183e0a7c4776d98659821bf4ed863b8047e6b856152"
+  },
+  "expected": {
+    "scanner": {
+      "files_scanned": 3,
+      "observations": [],
+      "pattern_set_digest": "4d4c95e7726854068b98912c449b3e5bfff9807b97d692ecb962ecd7a94645b7",
+      "manifest_files_digest": "2ad35437e73b017736750cc1d228ae97f8eece88902f7ec589ff04824801310f"
+    },
+    "health": {
+      "score": 100.0,
+      "grade": "A+",
+      "classification": "Excellent",
+      "deduction_finding_ids": []
+    },
+    "verdict": {
+      "exit_code": 0,
+      "verdict": "READY TO SHIP",
+      "security_state": "BYPASSED",
+      "critical_security_blockers": []
+    }
+  }
+}

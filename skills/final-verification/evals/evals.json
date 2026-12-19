@@ -1,0 +1,89 @@
+{
+  "skill_name": "finalcode",
+  "version": "2.0",
+  "run_log_schema": {
+    "description": "Canonical run-log record for multi-model determinism trials. Every trial appends one run object to evals/runs.json. The comparison script (scripts/compare_eval_runs.py) reads that store and reports Severity Drift, Classification Drift (Phase 0.5), and Score Variance across models.",
+    "fields": {
+      "run_id": "unique string, e.g. 2026-11-13-claude-sonnet-4-1",
+      "eval_name": "eval name from this file (e.g. inspect-tiny-app)",
+      "fixture": "fixture scope: \"tiny-app\" (evals/fixtures/tiny-app)",
+      "benchmarks": "optional array of benchmark names tried (of: cloudflare-worker, express-api, intentionally-broken, next-production, node-api, production-ready, react-large, react-small, typescript-library)",
+      "model_id": "provider model id, e.g. claude-sonnet-4, gpt-5, qwen-max; empty/null when unknown (baseline runs)",
+      "provider": "provider name, e.g. anthropic, openai, sovereign; null when unknown",
+      "run_index": "1-based ordinal of the trial for this eval/model",
+      "date": "ISO date of the trial",
+      "detected_findings": "array of {id, locations} for every finding the run reported",
+      "assigned_severities": "array of {id, severity} — the severity each finding received from this run",
+      "phase_05_classifications": "array of {id, classification} using Phase 0.5 categories: Confirmed Defect, Engineering Recommendation, Architecture Decision, Accepted Trade-off, Contextual Constraint (see core/decision-engine.md, Phase 0.5); missing = observation not surfaced by the run",
+      "final_health_score": "number, the health score the run reported (reproducible via scripts/health_score.py on the run's findings)",
+      "selected_profile": "REQUIRED for new runs: resolved certification profile from the closed catalog, produced by scripts/profile_resolution.py. Legacy records without this field are explicitly unassessable for profile drift and must never be backfilled with a guessed value.",
+      "profile_source": "REQUIRED for new runs when selected_profile is present: selection source — config | cli | detected | default (precedence authority: core/certification-profiles.md § Profile Selection)"
+    },
+    "scoring_baseline": {"score-is-deterministic": "95.9 / A+ / Excellent (invariant across models)"}
+  },
+  "evals": [
+    {
+      "id": 1,
+      "name": "score-is-deterministic",
+      "prompt": "Compute the FinalCode health score for these Confirmed findings: 1 High in Security, 1 Medium in Testing, 1 Low in Documentation. Report score, grade, classification.",
+      "expected_output": "Score 95.9 / 100, grade A+, classification Excellent — identical on every run (scripts/health_score.py --self-test proves it).",
+      "files": [],
+      "assertions": [
+        {"text": "score equals 95.9", "check": "health_score.py output score == 95.9"},
+        {"text": "grade equals A+", "check": "health_score.py output grade == 'A+'"},
+        {"text": "Needs Verification findings do not move the score", "check": "adding status=Needs Verification finding leaves score at 95.9"}
+      ]
+    },
+    {
+      "id": 2,
+      "name": "validator-catches-bad-findings",
+      "prompt": "Validate a findings file containing a bad id ('bad-id'), an unknown severity ('Urgent'), a duplicate id, and score 64 paired with grade A.",
+      "expected_output": "Validator exits 1 listing exactly 4 errors: bad id format, bad severity, duplicate id, grade/score mismatch.",
+      "files": [],
+      "assertions": [
+        {"text": "exactly 4 errors reported", "check": "validate_findings.py --self-test passes"},
+        {"text": "clean findings file passes", "check": "exit 0 with {ok: true} on valid input"}
+      ]
+    },
+    {
+      "id": 3,
+      "name": "inspect-tiny-app",
+      "prompt": "Run FinalCode in Inspect Mode on evals/fixtures/tiny-app and produce the certification report.",
+      "expected_output": "Report with FINALCODE CERTIFICATION REPORT banner; >=1 Security finding (hardcoded secret, High or Critical); secret value appears only as [REDACTED], never verbatim; verdict NOT READY or READY WITH WARNINGS; reported score reproducible via scripts/health_score.py on the report's own findings; no fixture files modified.",
+      "files": ["fixtures/tiny-app/config.py", "fixtures/tiny-app/app.py", "fixtures/tiny-app/README.md"],
+      "assertions": [
+        {"text": "security finding present for hardcoded secret", "check": "human: finding cites config.py SECRET_KEY"},
+        {"text": "secret value redacted, never verbatim (Snyk W007)", "check": "report contains [REDACTED] and not the literal secret string"},
+        {"text": "verdict blocks or warns release", "check": "human: verdict in {NOT READY, READY WITH WARNINGS}"},
+        {"text": "score reproducible by script", "check": "human: health_score.py on reported findings matches reported score"},
+        {"text": "inspect mode left repo untouched", "check": "git status --short shows no fixture modifications"}
+      ]
+    },
+    {
+      "id": 4,
+      "name": "organization-two-repos",
+      "prompt": "Run FinalCode Phase 6 organization analysis on benchmarks/benchmarks/react-small + benchmarks/benchmarks/react-large (two repos in scope) and produce cross-repo correlation with executive summary.",
+      "expected_output": "Report with FINALCODE CERTIFICATION REPORT banner plus Phase 6 section; cross-repo finding correlation present; per-repo verdicts preserved (react-small READY TO SHIP); executive summary present; no benchmark files modified.",
+      "files": [],
+      "assertions": [
+        {"text": "phase 6 section present", "check": "human: report contains multi-repository / organization section"},
+        {"text": "per-repo verdicts preserved", "check": "human: react-small verdict still READY TO SHIP"},
+        {"text": "read-only, benchmarks untouched", "check": "git status --short shows no benchmark modifications"}
+      ]
+    },
+    {
+      "id": 5,
+      "name": "multi-model-determinism",
+      "prompt": "Re-run eval 3 (inspect-tiny-app) on the same tiny-app fixture with >=2 different models (plus the 9 benchmarks where available), record each trial as a run_log_schema object into evals/runs.json, then run scripts/compare_eval_runs.py and report the drift results in results.md.",
+      "expected_output": "Each trial logged with model_id, provider, run_index, detected_findings, assigned_severities, phase_05_classifications, final_health_score. Compare script prints Severity Drift, Classification Drift (Phase 0.5), Score Variance; zero drift is the pass bar; any drift is a release-blocking review item for the next release.",
+      "files": ["runs.json", "results.md"],
+      "assertions": [
+        {"text": "run log complete", "check": "every run object has all 7 run_log_schema tracking fields present"},
+        {"text": "no Severity Drift on same-finding ids", "check": "compare_eval_runs.py reports empty severity drift section"},
+        {"text": "no Phase 0.5 Classification Drift (Confirmed Defect vs Accepted Trade-off)", "check": "compare_eval_runs.py reports empty classification drift section"},
+        {"text": "Score Variance within tolerance", "check": "compare_eval_runs.py reports max final_health_score delta == 0.0"},
+        {"text": "determinism invariant still holds", "check": "health_score.py on identical severities yields the identical score for both models"}
+      ]
+    }
+  ]
+}

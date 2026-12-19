@@ -1,0 +1,705 @@
+{
+  "schema_version": 1,
+  "criteria_version": "1.0.0",
+  "derived_from": [
+    "references/gates.md",
+    "core/certification-profiles.md",
+    "references/security-gate.md"
+  ],
+  "shadow_only": true,
+  "authority": "none_shadow_only",
+  "applicability_values": [
+    "mandatory",
+    "optional",
+    "not_applicable",
+    "unknown"
+  ],
+  "statuses": [
+    "PASS",
+    "WARN",
+    "FAIL",
+    "NOT_APPLICABLE",
+    "MISSING_EVIDENCE",
+    "INVALID_EVIDENCE"
+  ],
+  "gates": [
+    {
+      "id": "architecture",
+      "name": "Architecture",
+      "aliases": [
+        "Architecture Gate"
+      ],
+      "categories": [
+        "Architecture"
+      ],
+      "fail_at": "Critical",
+      "warn_at": "High",
+      "blocking": {
+        "blocking": false,
+        "severities": [],
+        "statuses": [],
+        "security_only": false
+      },
+      "profile_applicability": {
+        "Default Certification": "mandatory",
+        "Brand Website": "mandatory",
+        "Portfolio": "optional",
+        "SaaS": "mandatory",
+        "Enterprise": "mandatory",
+        "API": "mandatory",
+        "Browser Extension": "mandatory",
+        "Library": "optional",
+        "CLI": "optional",
+        "Open Source": "optional",
+        "Internal Tool": "optional",
+        "Experimental": "optional"
+      },
+      "required_evidence": [
+        "findings"
+      ],
+      "checks": [
+        {
+          "type": "judgment",
+          "ref": "references/gates.md"
+        }
+      ]
+    },
+    {
+      "id": "code-quality",
+      "name": "Code Quality",
+      "aliases": [
+        "Code Quality Gate"
+      ],
+      "categories": [
+        "Code Quality"
+      ],
+      "fail_at": "Critical",
+      "warn_at": "High",
+      "blocking": {
+        "blocking": false,
+        "severities": [],
+        "statuses": [],
+        "security_only": false
+      },
+      "profile_applicability": {
+        "Default Certification": "mandatory",
+        "Brand Website": "mandatory",
+        "Portfolio": "mandatory",
+        "SaaS": "mandatory",
+        "Enterprise": "mandatory",
+        "API": "mandatory",
+        "Browser Extension": "mandatory",
+        "Library": "mandatory",
+        "CLI": "mandatory",
+        "Open Source": "mandatory",
+        "Internal Tool": "mandatory",
+        "Experimental": "mandatory"
+      },
+      "required_evidence": [
+        "findings"
+      ],
+      "checks": [
+        {
+          "type": "judgment",
+          "ref": "references/gates.md"
+        }
+      ]
+    },
+    {
+      "id": "dead-code",
+      "name": "Dead Code",
+      "aliases": [
+        "Dead Code Gate"
+      ],
+      "categories": [
+        "Dead Code"
+      ],
+      "fail_at": "Critical",
+      "warn_at": "High",
+      "blocking": {
+        "blocking": false,
+        "severities": [],
+        "statuses": [],
+        "security_only": false
+      },
+      "profile_applicability": {
+        "Default Certification": "mandatory",
+        "Brand Website": "unknown",
+        "Portfolio": "unknown",
+        "SaaS": "mandatory",
+        "Enterprise": "mandatory",
+        "API": "unknown",
+        "Browser Extension": "unknown",
+        "Library": "unknown",
+        "CLI": "unknown",
+        "Open Source": "unknown",
+        "Internal Tool": "unknown",
+        "Experimental": "unknown"
+      },
+      "required_evidence": [
+        "findings"
+      ],
+      "checks": [
+        {
+          "type": "judgment",
+          "ref": "references/gates.md"
+        }
+      ]
+    },
+    {
+      "id": "dependency",
+      "name": "Dependency",
+      "aliases": [
+        "Dependency Gate",
+        "Dependencies"
+      ],
+      "categories": [
+        "Dependency",
+        "Dependencies"
+      ],
+      "fail_at": "Critical",
+      "warn_at": "High",
+      "blocking": {
+        "blocking": false,
+        "severities": [],
+        "statuses": [],
+        "security_only": false
+      },
+      "profile_applicability": {
+        "Default Certification": "mandatory",
+        "Brand Website": "mandatory",
+        "Portfolio": "mandatory",
+        "SaaS": "mandatory",
+        "Enterprise": "mandatory",
+        "API": "mandatory",
+        "Browser Extension": "mandatory",
+        "Library": "mandatory",
+        "CLI": "mandatory",
+        "Open Source": "mandatory",
+        "Internal Tool": "mandatory",
+        "Experimental": "mandatory"
+      },
+      "required_evidence": [
+        "findings"
+      ],
+      "checks": [
+        {
+          "type": "judgment",
+          "ref": "references/gates.md"
+        }
+      ]
+    },
+    {
+      "id": "type-safety",
+      "name": "Type Safety",
+      "aliases": [
+        "Type Safety Gate"
+      ],
+      "categories": [
+        "Type Safety"
+      ],
+      "fail_at": "Critical",
+      "warn_at": "High",
+      "blocking": {
+        "blocking": false,
+        "severities": [],
+        "statuses": [],
+        "security_only": false
+      },
+      "profile_applicability": {
+        "Default Certification": "mandatory",
+        "Brand Website": "unknown",
+        "Portfolio": "unknown",
+        "SaaS": "mandatory",
+        "Enterprise": "mandatory",
+        "API": "mandatory",
+        "Browser Extension": "unknown",
+        "Library": "mandatory",
+        "CLI": "mandatory",
+        "Open Source": "mandatory",
+        "Internal Tool": "optional",
+        "Experimental": "unknown"
+      },
+      "required_evidence": [
+        "findings"
+      ],
+      "checks": [
+        {
+          "type": "judgment",
+          "ref": "references/gates.md"
+        }
+      ]
+    },
+    {
+      "id": "error-handling",
+      "name": "Error Handling",
+      "aliases": [
+        "Error Handling Gate"
+      ],
+      "categories": [
+        "Error Handling"
+      ],
+      "fail_at": "Critical",
+      "warn_at": "High",
+      "blocking": {
+        "blocking": false,
+        "severities": [],
+        "statuses": [],
+        "security_only": false
+      },
+      "profile_applicability": {
+        "Default Certification": "mandatory",
+        "Brand Website": "unknown",
+        "Portfolio": "unknown",
+        "SaaS": "mandatory",
+        "Enterprise": "mandatory",
+        "API": "mandatory",
+        "Browser Extension": "unknown",
+        "Library": "unknown",
+        "CLI": "mandatory",
+        "Open Source": "optional",
+        "Internal Tool": "mandatory",
+        "Experimental": "unknown"
+      },
+      "required_evidence": [
+        "findings"
+      ],
+      "checks": [
+        {
+          "type": "judgment",
+          "ref": "references/gates.md"
+        }
+      ]
+    },
+    {
+      "id": "testing",
+      "name": "Testing",
+      "aliases": [
+        "Testing Gate"
+      ],
+      "categories": [
+        "Testing"
+      ],
+      "fail_at": "Critical",
+      "warn_at": "High",
+      "blocking": {
+        "blocking": false,
+        "severities": [],
+        "statuses": [],
+        "security_only": false
+      },
+      "profile_applicability": {
+        "Default Certification": "mandatory",
+        "Brand Website": "not_applicable",
+        "Portfolio": "not_applicable",
+        "SaaS": "mandatory",
+        "Enterprise": "mandatory",
+        "API": "mandatory",
+        "Browser Extension": "unknown",
+        "Library": "mandatory",
+        "CLI": "mandatory",
+        "Open Source": "mandatory",
+        "Internal Tool": "optional",
+        "Experimental": "not_applicable"
+      },
+      "required_evidence": [
+        "findings"
+      ],
+      "checks": [
+        {
+          "type": "judgment",
+          "ref": "references/gates.md"
+        }
+      ]
+    },
+    {
+      "id": "performance",
+      "name": "Performance",
+      "aliases": [
+        "Performance Gate"
+      ],
+      "categories": [
+        "Performance"
+      ],
+      "fail_at": "Critical",
+      "warn_at": "High",
+      "blocking": {
+        "blocking": false,
+        "severities": [],
+        "statuses": [],
+        "security_only": false
+      },
+      "profile_applicability": {
+        "Default Certification": "mandatory",
+        "Brand Website": "optional",
+        "Portfolio": "optional",
+        "SaaS": "mandatory",
+        "Enterprise": "mandatory",
+        "API": "mandatory",
+        "Browser Extension": "optional",
+        "Library": "optional",
+        "CLI": "optional",
+        "Open Source": "optional",
+        "Internal Tool": "optional",
+        "Experimental": "not_applicable"
+      },
+      "required_evidence": [
+        "findings"
+      ],
+      "checks": [
+        {
+          "type": "judgment",
+          "ref": "references/gates.md"
+        }
+      ]
+    },
+    {
+      "id": "security",
+      "name": "Security",
+      "aliases": [
+        "Security Gate",
+        "Security Gate 2.0"
+      ],
+      "categories": [
+        "Security",
+        "Sec"
+      ],
+      "fail_at": "Critical",
+      "warn_at": "High",
+      "blocking": {
+        "blocking": true,
+        "severities": [
+          "Critical"
+        ],
+        "statuses": [
+          "Confirmed"
+        ],
+        "security_only": true
+      },
+      "profile_applicability": {
+        "Default Certification": "mandatory",
+        "Brand Website": "unknown",
+        "Portfolio": "unknown",
+        "SaaS": "mandatory",
+        "Enterprise": "mandatory",
+        "API": "mandatory",
+        "Browser Extension": "mandatory",
+        "Library": "optional",
+        "CLI": "optional",
+        "Open Source": "optional",
+        "Internal Tool": "optional",
+        "Experimental": "optional"
+      },
+      "required_evidence": [
+        "findings",
+        "security_proof"
+      ],
+      "checks": [
+        {
+          "type": "judgment",
+          "ref": "references/security-gate.md"
+        },
+        {
+          "type": "judgment",
+          "ref": "references/gates.md"
+        }
+      ]
+    },
+    {
+      "id": "accessibility",
+      "name": "Accessibility",
+      "aliases": [
+        "Accessibility Gate"
+      ],
+      "categories": [
+        "Accessibility"
+      ],
+      "fail_at": "Critical",
+      "warn_at": "High",
+      "blocking": {
+        "blocking": false,
+        "severities": [],
+        "statuses": [],
+        "security_only": false
+      },
+      "profile_applicability": {
+        "Default Certification": "mandatory",
+        "Brand Website": "optional",
+        "Portfolio": "optional",
+        "SaaS": "mandatory",
+        "Enterprise": "mandatory",
+        "API": "optional",
+        "Browser Extension": "optional",
+        "Library": "not_applicable",
+        "CLI": "not_applicable",
+        "Open Source": "unknown",
+        "Internal Tool": "not_applicable",
+        "Experimental": "not_applicable"
+      },
+      "required_evidence": [
+        "findings"
+      ],
+      "checks": [
+        {
+          "type": "judgment",
+          "ref": "references/gates.md"
+        }
+      ]
+    },
+    {
+      "id": "ui-consistency",
+      "name": "UI Consistency",
+      "aliases": [
+        "UI Consistency Gate"
+      ],
+      "categories": [
+        "UI Consistency"
+      ],
+      "fail_at": "Critical",
+      "warn_at": "High",
+      "blocking": {
+        "blocking": false,
+        "severities": [],
+        "statuses": [],
+        "security_only": false
+      },
+      "profile_applicability": {
+        "Default Certification": "mandatory",
+        "Brand Website": "optional",
+        "Portfolio": "mandatory",
+        "SaaS": "mandatory",
+        "Enterprise": "mandatory",
+        "API": "optional",
+        "Browser Extension": "optional",
+        "Library": "not_applicable",
+        "CLI": "not_applicable",
+        "Open Source": "unknown",
+        "Internal Tool": "not_applicable",
+        "Experimental": "not_applicable"
+      },
+      "required_evidence": [
+        "findings"
+      ],
+      "checks": [
+        {
+          "type": "judgment",
+          "ref": "references/gates.md"
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "name": "Documentation",
+      "aliases": [
+        "Documentation Gate"
+      ],
+      "categories": [
+        "Documentation"
+      ],
+      "fail_at": "Critical",
+      "warn_at": "High",
+      "blocking": {
+        "blocking": false,
+        "severities": [],
+        "statuses": [],
+        "security_only": false
+      },
+      "profile_applicability": {
+        "Default Certification": "mandatory",
+        "Brand Website": "mandatory",
+        "Portfolio": "mandatory",
+        "SaaS": "mandatory",
+        "Enterprise": "mandatory",
+        "API": "mandatory",
+        "Browser Extension": "mandatory",
+        "Library": "mandatory",
+        "CLI": "mandatory",
+        "Open Source": "mandatory",
+        "Internal Tool": "mandatory",
+        "Experimental": "optional"
+      },
+      "required_evidence": [
+        "findings"
+      ],
+      "checks": [
+        {
+          "type": "judgment",
+          "ref": "references/gates.md"
+        }
+      ]
+    },
+    {
+      "id": "github-readiness",
+      "name": "GitHub Readiness",
+      "aliases": [
+        "GitHub Readiness Gate"
+      ],
+      "categories": [
+        "GitHub Readiness"
+      ],
+      "fail_at": "Critical",
+      "warn_at": "High",
+      "blocking": {
+        "blocking": false,
+        "severities": [],
+        "statuses": [],
+        "security_only": false
+      },
+      "profile_applicability": {
+        "Default Certification": "mandatory",
+        "Brand Website": "unknown",
+        "Portfolio": "not_applicable",
+        "SaaS": "mandatory",
+        "Enterprise": "mandatory",
+        "API": "unknown",
+        "Browser Extension": "not_applicable",
+        "Library": "not_applicable",
+        "CLI": "unknown",
+        "Open Source": "mandatory",
+        "Internal Tool": "not_applicable",
+        "Experimental": "not_applicable"
+      },
+      "required_evidence": [
+        "findings"
+      ],
+      "checks": [
+        {
+          "type": "judgment",
+          "ref": "references/gates.md"
+        }
+      ]
+    }
+  ],
+  "unresolved_applicability": [
+    {
+      "profile": "Brand Website",
+      "gate_id": "dead-code",
+      "reason": "Not listed as Mandatory, Optional, or Ignored for this profile in core/certification-profiles.md; applicability is unresolved and requires an owner policy decision. Never treated as PASS or NOT_APPLICABLE."
+    },
+    {
+      "profile": "Brand Website",
+      "gate_id": "type-safety",
+      "reason": "Listed as Ignored only conditionally ('Type Safety (if no Type Safety)' with no TypeScript in the profile table) in core/certification-profiles.md; a conditional exclusion is not an explicit unconditional exclusion, so applicability remains unresolved pending owner policy resolution."
+    },
+    {
+      "profile": "Brand Website",
+      "gate_id": "error-handling",
+      "reason": "Not listed as Mandatory, Optional, or Ignored for this profile in core/certification-profiles.md; applicability is unresolved and requires an owner policy decision. Never treated as PASS or NOT_APPLICABLE."
+    },
+    {
+      "profile": "Brand Website",
+      "gate_id": "security",
+      "reason": "Not listed as Mandatory, Optional, or Ignored for this profile in core/certification-profiles.md; applicability is unresolved and requires an owner policy decision. Never treated as PASS or NOT_APPLICABLE."
+    },
+    {
+      "profile": "Brand Website",
+      "gate_id": "github-readiness",
+      "reason": "Not listed as Mandatory, Optional, or Ignored for this profile in core/certification-profiles.md; applicability is unresolved and requires an owner policy decision. Never treated as PASS or NOT_APPLICABLE."
+    },
+    {
+      "profile": "Portfolio",
+      "gate_id": "dead-code",
+      "reason": "Not listed as Mandatory, Optional, or Ignored for this profile in core/certification-profiles.md; applicability is unresolved and requires an owner policy decision. Never treated as PASS or NOT_APPLICABLE."
+    },
+    {
+      "profile": "Portfolio",
+      "gate_id": "type-safety",
+      "reason": "Not listed as Mandatory, Optional, or Ignored for this profile in core/certification-profiles.md; applicability is unresolved and requires an owner policy decision. Never treated as PASS or NOT_APPLICABLE."
+    },
+    {
+      "profile": "Portfolio",
+      "gate_id": "error-handling",
+      "reason": "Not listed as Mandatory, Optional, or Ignored for this profile in core/certification-profiles.md; applicability is unresolved and requires an owner policy decision. Never treated as PASS or NOT_APPLICABLE."
+    },
+    {
+      "profile": "Portfolio",
+      "gate_id": "security",
+      "reason": "Not listed as Mandatory, Optional, or Ignored for this profile in core/certification-profiles.md; applicability is unresolved and requires an owner policy decision. Never treated as PASS or NOT_APPLICABLE."
+    },
+    {
+      "profile": "API",
+      "gate_id": "dead-code",
+      "reason": "Not listed as Mandatory, Optional, or Ignored for this profile in core/certification-profiles.md; applicability is unresolved and requires an owner policy decision. Never treated as PASS or NOT_APPLICABLE."
+    },
+    {
+      "profile": "API",
+      "gate_id": "github-readiness",
+      "reason": "Not listed as Mandatory, Optional, or Ignored for this profile in core/certification-profiles.md; applicability is unresolved and requires an owner policy decision. Never treated as PASS or NOT_APPLICABLE."
+    },
+    {
+      "profile": "Browser Extension",
+      "gate_id": "dead-code",
+      "reason": "Not listed as Mandatory, Optional, or Ignored for this profile in core/certification-profiles.md; applicability is unresolved and requires an owner policy decision. Never treated as PASS or NOT_APPLICABLE."
+    },
+    {
+      "profile": "Browser Extension",
+      "gate_id": "type-safety",
+      "reason": "Not listed as Mandatory, Optional, or Ignored for this profile in core/certification-profiles.md; applicability is unresolved and requires an owner policy decision. Never treated as PASS or NOT_APPLICABLE."
+    },
+    {
+      "profile": "Browser Extension",
+      "gate_id": "error-handling",
+      "reason": "Not listed as Mandatory, Optional, or Ignored for this profile in core/certification-profiles.md; applicability is unresolved and requires an owner policy decision. Never treated as PASS or NOT_APPLICABLE."
+    },
+    {
+      "profile": "Browser Extension",
+      "gate_id": "testing",
+      "reason": "Not listed as Mandatory, Optional, or Ignored for this profile in core/certification-profiles.md; applicability is unresolved and requires an owner policy decision. Never treated as PASS or NOT_APPLICABLE."
+    },
+    {
+      "profile": "Library",
+      "gate_id": "dead-code",
+      "reason": "Not listed as Mandatory, Optional, or Ignored for this profile in core/certification-profiles.md; applicability is unresolved and requires an owner policy decision. Never treated as PASS or NOT_APPLICABLE."
+    },
+    {
+      "profile": "Library",
+      "gate_id": "error-handling",
+      "reason": "Not listed as Mandatory, Optional, or Ignored for this profile in core/certification-profiles.md; applicability is unresolved and requires an owner policy decision. Never treated as PASS or NOT_APPLICABLE."
+    },
+    {
+      "profile": "CLI",
+      "gate_id": "dead-code",
+      "reason": "Not listed as Mandatory, Optional, or Ignored for this profile in core/certification-profiles.md; applicability is unresolved and requires an owner policy decision. Never treated as PASS or NOT_APPLICABLE."
+    },
+    {
+      "profile": "CLI",
+      "gate_id": "github-readiness",
+      "reason": "Not listed as Mandatory, Optional, or Ignored for this profile in core/certification-profiles.md; applicability is unresolved and requires an owner policy decision. Never treated as PASS or NOT_APPLICABLE."
+    },
+    {
+      "profile": "Open Source",
+      "gate_id": "dead-code",
+      "reason": "Not listed as Mandatory, Optional, or Ignored for this profile in core/certification-profiles.md; applicability is unresolved and requires an owner policy decision. Never treated as PASS or NOT_APPLICABLE."
+    },
+    {
+      "profile": "Open Source",
+      "gate_id": "accessibility",
+      "reason": "Not listed as Mandatory, Optional, or Ignored for this profile in core/certification-profiles.md; applicability is unresolved and requires an owner policy decision. Never treated as PASS or NOT_APPLICABLE."
+    },
+    {
+      "profile": "Open Source",
+      "gate_id": "ui-consistency",
+      "reason": "Not listed as Mandatory, Optional, or Ignored for this profile in core/certification-profiles.md; applicability is unresolved and requires an owner policy decision. Never treated as PASS or NOT_APPLICABLE."
+    },
+    {
+      "profile": "Internal Tool",
+      "gate_id": "dead-code",
+      "reason": "Not listed as Mandatory, Optional, or Ignored for this profile in core/certification-profiles.md; applicability is unresolved and requires an owner policy decision. Never treated as PASS or NOT_APPLICABLE."
+    },
+    {
+      "profile": "Experimental",
+      "gate_id": "dead-code",
+      "reason": "Not listed as Mandatory, Optional, or Ignored for this profile in core/certification-profiles.md; applicability is unresolved and requires an owner policy decision. Never treated as PASS or NOT_APPLICABLE."
+    },
+    {
+      "profile": "Experimental",
+      "gate_id": "type-safety",
+      "reason": "Not listed as Mandatory, Optional, or Ignored for this profile in core/certification-profiles.md; applicability is unresolved and requires an owner policy decision. Never treated as PASS or NOT_APPLICABLE."
+    },
+    {
+      "profile": "Experimental",
+      "gate_id": "error-handling",
+      "reason": "Not listed as Mandatory, Optional, or Ignored for this profile in core/certification-profiles.md; applicability is unresolved and requires an owner policy decision. Never treated as PASS or NOT_APPLICABLE."
+    }
+  ]
+}

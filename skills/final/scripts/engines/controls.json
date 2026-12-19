@@ -1,0 +1,30 @@
+{
+  "registry": "finalharness-controls",
+  "schema": 1,
+  "controls": [
+    {
+      "id": "CTRL-SEC-001",
+      "area": "SEC",
+      "title": "Security gate evidence present and hash-consistent",
+      "state": "active"
+    },
+    {
+      "id": "CTRL-REL-001",
+      "area": "REL",
+      "title": "Release artifact recorded with SHA-256 provenance",
+      "state": "active"
+    },
+    {
+      "id": "CTRL-ENV-001",
+      "area": "ENV",
+      "title": "Environment boundary declared for the evaluated operation",
+      "state": "active"
+    },
+    {
+      "id": "CTRL-LEG-001",
+      "area": "LEG",
+      "title": "Legacy manual sign-off (superseded by approval records)",
+      "state": "retired"
+    }
+  ]
+}
