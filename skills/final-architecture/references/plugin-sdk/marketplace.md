@@ -152,16 +152,14 @@ Uploads to:
 
 ### Step 5: Install Plugin
 
-Install from marketplace:
+**No plugin installation command is implemented by Final.** Installing a
+plugin is an owner operation performed outside the Final skill; the paths
+below are context only and nothing is downloaded or executed automatically.
 
-```bash
-finalcode install-plugin finalcode-plugin-<name>@<version>
-```
-
-Downloads and installs:
-- Plugin files to `~/.config/opencode/plugins/`
-- Plugin metadata to plugin registry
-- Plugin documentation to local cache
+A marketplace client, if one existed, would place:
+- Plugin files under `~/.config/opencode/plugins/`
+- Plugin metadata in the plugin registry
+- Plugin documentation in a local cache
 
 ## Validation Requirements
 
@@ -277,7 +275,7 @@ If plugin fails:
 
 For local plugins:
 
-1. Copy plugin to `~/.config/opencode/plugins/`
+1. Copy plugin to `~/.config/opencode/plugins/` (owner operation, never by Final)
 2. Register in local plugin registry
 3. Activate plugin
 

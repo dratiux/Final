@@ -1,0 +1,120 @@
+{
+  "phase": "P68-additional",
+  "date": "2026-12-19",
+  "classification": "P68_COMPLETE_WITH_EXTERNAL_OWNER_ACTION_REQUIRED",
+  "git": {
+    "branch": "maintenance/p68-external-closure",
+    "entry_main": "651d5b9aa60be979cc4a79d13f0c05d9fad6f506",
+    "p67_evidence_commit": "058fdf0eca43e638af203dcf670d5bb8590aef7c",
+    "p67_evidence_merge": "bd661a6",
+    "pull_request": null,
+    "merge_commit": null
+  },
+  "user_authorized_operations": {
+    "skills_update_global": true,
+    "obsolete_removal_approved": true,
+    "independently_verified": true
+  },
+  "global_installation": {
+    "total_global_skills": 20,
+    "final_ecosystem": {
+      "final": "installed",
+      "final-discovery": "installed",
+      "final-requirements": "installed",
+      "final-architecture": "installed",
+      "final-design": "installed",
+      "final-planning": "INSTALLED_P68",
+      "final-development": "INSTALLED_P68",
+      "final-verification": "installed",
+      "final-delivery": "INSTALLED_P68"
+    },
+    "obsolete_present": [],
+    "all_skill_md_identical_to_repository": true,
+    "registry_stages": 8,
+    "installed_stage_skills": 8,
+    "duplicates": [],
+    "unrelated_skills_modified": []
+  },
+  "security_review": {
+    "final-architecture": {
+      "audit_url": "https://skills.sh/dratiux/Final/final-architecture/security/snyk",
+      "audit_timestamp": "2026-12-18T23:56",
+      "risk_level": "MEDIUM",
+      "findings": [
+        {"id": "W013", "severity": "MEDIUM", "classification": "HEURISTIC_NOT_VULNERABILITY",
+         "remediation": "stale finalcode install-plugin command corrected in marketplace.md",
+         "fresh_audit": "NOT_AVAILABLE"}
+      ]
+    },
+    "final-verification": {
+      "audit_url": "https://skills.sh/dratiux/Final/final-verification/security/snyk",
+      "audit_timestamp": "2026-12-18T23:56",
+      "risk_level": "HIGH",
+      "findings": [
+        {"id": "W007", "severity": "HIGH", "classification": "HEURISTIC_NO_CREDENTIAL_HANDLING",
+         "remediation": "none warranted at source; output rules forbid credential values", "fresh_audit": "NOT_AVAILABLE"},
+        {"id": "W011", "severity": "MEDIUM", "classification": "INHERENT_MITIGATED_DOCUMENTED",
+         "remediation": "trust-boundary rules already present", "fresh_audit": "NOT_AVAILABLE"}
+      ]
+    },
+    "parent_final": {
+      "findings": [
+        {"id": "W007", "severity": "HIGH", "classification": "SOURCE_REMEDIATED_AUDIT_NOT_RERUN"},
+        {"id": "W011", "severity": "MEDIUM", "classification": "INHERENT_MITIGATED_DOCUMENTED"},
+        {"id": "W013", "severity": "MEDIUM", "classification": "HEURISTIC_NOT_APPLICABLE"}
+      ]
+    },
+    "any_skill_claimed_clean": false,
+    "any_finding_suppressed": false
+  },
+  "parent_runtime": {
+    "packaged_registry_identical": true,
+    "w007_correction_present": true,
+    "standalone_plan_outside_repo": "PASS"
+  },
+  "public_catalog": {
+    "url": "https://skills.sh/dratiux/final",
+    "observed": "2026-12-19",
+    "entries": 15,
+    "installs": 34,
+    "nine_current_present": true,
+    "six_obsolete_present": true,
+    "local_removal_affects_public": false,
+    "removal_request_sent": false
+  },
+  "hosts": {
+    "opencode": {"version": "2.5.1", "agent_discovery": "PASS", "skill_discovery": "PASS"},
+    "tui": "NOT_RUN_NO_TTY",
+    "claude_code": {"version": "2.1.352", "live_session": "NOT_RUN"},
+    "codex": {"version": "0.178.0", "live_session": "NOT_RUN"},
+    "cursor": "NOT_INSTALLED",
+    "gemini": "NOT_INSTALLED"
+  },
+  "tcb": "BLOCKED_BY_ENVIRONMENT",
+  "governance": {
+    "environment_id": 31361253121,
+    "tag_ruleset_id": 29955500,
+    "verified_live": true,
+    "release_gate_negative_path": "PASS",
+    "release_gate_positive_path": "NOT_RUN"
+  },
+  "regression": {
+    "deterministic_self_tests": {"status": "PASS", "count": 43},
+    "plugin": {"status": "PASS", "count": 14},
+    "integrity": "PASS",
+    "identity_scan": "PASS",
+    "branding": "PASS",
+    "documentation_links": "PASS",
+    "version_sync": "PASS",
+    "stage_registry": "PASS",
+    "spec_drift": "PASS"
+  },
+  "remaining_external_actions": [
+    {"id": "EXT-01", "action": "Snyk reindex/re-audit for all skills", "owner": "platform"},
+    {"id": "EXT-02", "action": "Remove six obsolete public catalog entries", "owner": "platform/owner"},
+    {"id": "EXT-03", "action": "Privileged TCB reinstall/verify", "owner": "administrator"},
+    {"id": "EXT-04", "action": "TUI and Claude Code/Codex live sessions", "owner": "owner environment"},
+    {"id": "EXT-05", "action": "Action major-version upgrades", "owner": "future maintenance"}
+  ],
+  "new_tag_or_release_created": false
+}

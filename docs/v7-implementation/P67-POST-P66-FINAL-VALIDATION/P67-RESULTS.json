@@ -8,8 +8,18 @@
     "p66_report_commit": "26a37581d3a92aa0fdf7b0ce7e1bc7d05650120f",
     "p66_report_merge": "914eb25",
     "p66_report_commit_in_main_before_p67": false,
-    "pull_request": null,
-    "merge_commit": null
+    "pull_request": {
+      "number": 8,
+      "url": "https://github.com/dratiux/Final/pull/8",
+      "state": "MERGED"
+    },
+    "merge_commit": "651d5b9aa60be979cc4a79d13f0c05d9fad6f506",
+    "ci_run": {
+      "id": 50430563117,
+      "result": "PASS",
+      "url": "https://github.com/dratiux/Final/actions/runs/50430563117"
+    },
+    "final_main": "651d5b9aa60be979cc4a79d13f0c05d9fad6f506"
   },
   "published_releases_unchanged": {
     "v7.0.1": "872e39334f3f93a78ed7e028a43bfcbc36f22b7f",
@@ -23,9 +33,21 @@
     "fresh_result_available": false,
     "risk_level": "HIGH",
     "issues": [
-      {"id": "W007", "severity": "HIGH", "status": "SOURCE_REMEDIATED_AUDIT_NOT_RERUN"},
-      {"id": "W011", "severity": "MEDIUM", "status": "INHERENT_MITIGATED_DOCUMENTED"},
-      {"id": "W013", "severity": "MEDIUM", "status": "HEURISTIC_NOT_APPLICABLE_DOCUMENTED"}
+      {
+        "id": "W007",
+        "severity": "HIGH",
+        "status": "SOURCE_REMEDIATED_AUDIT_NOT_RERUN"
+      },
+      {
+        "id": "W011",
+        "severity": "MEDIUM",
+        "status": "INHERENT_MITIGATED_DOCUMENTED"
+      },
+      {
+        "id": "W013",
+        "severity": "MEDIUM",
+        "status": "HEURISTIC_NOT_APPLICABLE_DOCUMENTED"
+      }
     ],
     "critical_observed": 0,
     "earlier_2_critical_report": "UNVERIFIED_NOT_REPRODUCIBLE",
@@ -61,9 +83,23 @@
     "maintenance_is_ninth_stage": false
   },
   "environment": {
-    "opencode": {"version": "2.5.1", "agent_discovery_repo_context": "PASS", "skill_discovery": "PASS", "tui": "NOT_RUN_NO_TTY", "commands": "STRUCTURAL PASS"},
-    "claude_code": {"version": "2.1.352", "live_session": "NOT_RUN", "adapter": "STRUCTURAL PASS"},
-    "codex_cli": {"version": "0.178.0", "live_session": "NOT_RUN", "adapter": "STRUCTURAL PASS"},
+    "opencode": {
+      "version": "2.5.1",
+      "agent_discovery_repo_context": "PASS",
+      "skill_discovery": "PASS",
+      "tui": "NOT_RUN_NO_TTY",
+      "commands": "STRUCTURAL PASS"
+    },
+    "claude_code": {
+      "version": "2.1.352",
+      "live_session": "NOT_RUN",
+      "adapter": "STRUCTURAL PASS"
+    },
+    "codex_cli": {
+      "version": "0.178.0",
+      "live_session": "NOT_RUN",
+      "adapter": "STRUCTURAL PASS"
+    },
     "cursor": "NOT_INSTALLED",
     "gemini_cli": "NOT_INSTALLED",
     "hosted_protected_integration": "SKIPPED_ENVIRONMENT_NOT_QUALIFIED",
@@ -71,27 +107,77 @@
     "privileged_tcb_reinstall": "BLOCKED_BY_ENVIRONMENT"
   },
   "governance": {
-    "environment": {"id": 31361253121, "reviewers": ["dratiux"], "can_admins_bypass": false, "deployment_policies": ["main", "v*"]},
-    "tag_ruleset": {"id": 29955500, "name": "release-tags-immutable", "target": "tag", "refs": "refs/tags/v*", "rules": ["deletion", "update", "non_fast_forward"], "bypass_actors": []},
+    "environment": {
+      "id": 31361253121,
+      "reviewers": [
+        "dratiux"
+      ],
+      "can_admins_bypass": false,
+      "deployment_policies": [
+        "main",
+        "v*"
+      ]
+    },
+    "tag_ruleset": {
+      "id": 29955500,
+      "name": "release-tags-immutable",
+      "target": "tag",
+      "refs": "refs/tags/v*",
+      "rules": [
+        "deletion",
+        "update",
+        "non_fast_forward"
+      ],
+      "bypass_actors": []
+    },
     "release_gate_negative_path": "PASS (self-test 13 cases; hosted evidence run 50423601633)",
     "release_gate_positive_path": "NOT_RUN"
   },
   "catalog": {
     "url": "https://skills.sh/dratiux/final",
     "entries": 15,
-    "current_present": ["final", "final-discovery", "final-requirements", "final-architecture", "final-design", "final-planning", "final-development", "final-verification", "final-delivery"],
-    "obsolete_present": ["finalcode", "finaldeploy", "finalharness", "finalreview", "finalverify", "finalsecurity"],
+    "current_present": [
+      "final",
+      "final-discovery",
+      "final-requirements",
+      "final-architecture",
+      "final-design",
+      "final-planning",
+      "final-development",
+      "final-verification",
+      "final-delivery"
+    ],
+    "obsolete_present": [
+      "finalcode",
+      "finaldeploy",
+      "finalharness",
+      "finalreview",
+      "finalverify",
+      "finalsecurity"
+    ],
     "removal_mechanism_documented": false,
     "removal_request_sent": false
   },
   "regression": {
-    "deterministic_self_tests": {"status": "PASS", "count": 43},
-    "plugin": {"status": "PASS", "count": 14},
+    "deterministic_self_tests": {
+      "status": "PASS",
+      "count": 43
+    },
+    "plugin": {
+      "status": "PASS",
+      "count": 14
+    },
     "integrity": "PASS",
     "identity_scan": "PASS",
     "branding": "PASS",
-    "documentation_links": {"status": "PASS", "count": 65},
-    "version_sync": {"status": "PASS", "version": "7.0.1"},
+    "documentation_links": {
+      "status": "PASS",
+      "count": 65
+    },
+    "version_sync": {
+      "status": "PASS",
+      "version": "7.0.1"
+    },
     "stage_registry": "PASS",
     "spec_drift": "PASS",
     "benchmarks": "PASS",
@@ -104,11 +190,31 @@
     "reason": "existing full-SHA pins are immutable and pass hosted CI; newer upstream majors need dedicated compatibility validation"
   },
   "remaining_external_actions": [
-    {"id": "EXT-01", "action": "Snyk re-audit after platform reindex", "owner": "platform"},
-    {"id": "EXT-02", "action": "Remove six obsolete skills.sh entries", "owner": "platform/owner"},
-    {"id": "EXT-03", "action": "Privileged TCB reinstall/verify", "owner": "administrator"},
-    {"id": "EXT-04", "action": "Interactive TUI and Claude Code/Codex live sessions", "owner": "owner environment"},
-    {"id": "EXT-05", "action": "Action major-version upgrades", "owner": "future maintenance"}
+    {
+      "id": "EXT-01",
+      "action": "Snyk re-audit after platform reindex",
+      "owner": "platform"
+    },
+    {
+      "id": "EXT-02",
+      "action": "Remove six obsolete skills.sh entries",
+      "owner": "platform/owner"
+    },
+    {
+      "id": "EXT-03",
+      "action": "Privileged TCB reinstall/verify",
+      "owner": "administrator"
+    },
+    {
+      "id": "EXT-04",
+      "action": "Interactive TUI and Claude Code/Codex live sessions",
+      "owner": "owner environment"
+    },
+    {
+      "id": "EXT-05",
+      "action": "Action major-version upgrades",
+      "owner": "future maintenance"
+    }
   ],
   "new_tag_or_release_created": false
 }
