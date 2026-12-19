@@ -4,6 +4,27 @@ All notable changes to Final are documented in this file.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.0.3] - Unreleased
+
+Consolidation and presentation release. No 7.0.2 release was ever published; this release contains the 7.0.2 changes plus the updates below.
+
+### Changed
+
+- **Official brand assets**: the Final dark and light logo variants are the approved visual identity. The README selects the dark variant for dark color schemes and the light variant for light ones.
+- **README presentation**: refined product positioning, a governed-lifecycle introduction, a concise MIT license section, and a structured copyright, ownership and attribution notice.
+- **Repository consolidation**: all maintenance work is integrated into `main`; no open pull requests remain.
+
+### Compatibility
+
+Backward compatible. Existing Project State and artifacts remain valid. Runtime namespace remains `final`.
+
+### Limitations
+
+- The public Snyk audit has not been re-run after the recent corrections; no clean audit is claimed.
+- Six obsolete entries remain in the public skills.sh catalog until the platform or owner removes them.
+- Privileged protected-installation reinstall remains an administrator action.
+- Interactive TUI and non-OpenCode host sessions are not live-verified.
+
 ## [7.0.2] - Unreleased
 
 Corrective and hardening patch on the v7.0.1 line. No breaking user-facing changes.
