@@ -13,9 +13,10 @@ user-facing products and are never presented as separate capabilities.
 | `validate_findings.py` | Findings schema validation |
 | `report_scaffold.py` | Timestamped certification report skeleton in the external output root |
 | `artifact_policy.py` | Canonical artifact-output policy and output-root validation |
-| `profile_resolution.py` | Certification profile catalog and resolver |
+| `profile_resolution.py` | Certification profile catalog, evidence-based repository detection and resolver |
+| `approval_auth.py` | Owner-authentication evidence validation for `final.approval/1` records (local TTY gate, not a cryptographic identity proof) |
 | `envelope_writer.py` | B-7 envelope sidecar writer |
-| `gate_evaluator.py` | Non-authoritative shadow Gate evaluation (`final.gate-criteria/1`) |
+| `gate_evaluator.py` | Advisory (non-authoritative, non-blocking) Gate evaluation (`final.gate-criteria/1`) consumed by the verdict path |
 | `security_proof.py` | Trusted Security execution proof invocation and verification |
 | `final_security.py` | Read-only credential-pattern scanner with redacted observations |
 | `final_verify.py` | Envelope replay verification |

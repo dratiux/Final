@@ -8,7 +8,7 @@ results.
 
 - **Project tests** for the change set.
 - **Audit gates** across the engineering quality dimensions (the long-standing 13-gate audit engine, including the security gate).
-- **Gate criteria** in shadow mode: a non-authoritative evaluation that never changes the verdict.
+- **Gate criteria** as advisory evaluation embedded in the verdict: Testing and Documentation warnings are recorded, but only the Security blocker can change the verdict.
 - **Security proof**: trusted execution evidence for the security scan; invalid proof fails closed.
 - **Envelope replay**: independent revalidation of producer envelopes and referenced artifacts (hashes, provenance, lifecycle, contract major compatibility).
 - **Change-set review**: deterministic per-file dispositions.

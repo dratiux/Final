@@ -159,10 +159,10 @@ def self_test():
     for profile in sorted(v.OPTIONAL_SECURITY_PROFILES):
         must_raise(f"{profile} without attestation", lambda p=profile: v.compute_verdict(
             [], proposed="READY TO SHIP", profile=p))
-        r = v.compute_verdict([], proposed="READY TO SHIP", profile=profile,
-                              gate_attestation={"gates_executed": ["architecture"],
-                                                "security_exception": "no auth surface"})
-        assert r["verdict"] == "READY TO SHIP" and r["limitations"], (p, r)
+        must_raise(f"{profile} free-text exception", lambda p=profile: v.compute_verdict(
+            [], proposed="READY TO SHIP", profile=p,
+            gate_attestation={"gates_executed": ["architecture"],
+                              "security_exception": "no auth surface"}))
     must_raise("exception on API profile", lambda: v.compute_verdict(
         [], proposed="READY TO SHIP", profile="API",
         gate_attestation={"gates_executed": ["architecture"], "security_exception": "x"}))
@@ -178,14 +178,14 @@ def self_test():
         code, out, _ = cli([F("FC-SEC-010", status="Needs Verification")],
                            "--proposed", "READY WITH WARNINGS", "--gate-attestation", attest)
         assert code == 3 and out["verdict"] is None, (code, out)
-        # Authorized bypass via exception carrier still authorizes READY (BYPASSED).
+        # Free-text exception carrier is not authorization: fail closed.
         exc_file = Path(tmp) / "exc.json"
         exc_file.write_text(json.dumps(
             {"gates_executed": ["architecture"],
              "security_exception": "no auth surface"}), encoding="utf-8")
         code, out, _ = cli([], "--proposed", "READY TO SHIP", "--profile", "Library",
                            "--gate-attestation", str(exc_file))
-        assert code == 0 and out["security_state"] == "BYPASSED" and out["security_gate_attested"] is False, (code, out)
+        assert code == 3 and out["verdict"] is None, (code, out)
         # No attestation -> READY refused, exit 3.
         code, out, _ = cli([], "--proposed", "READY TO SHIP")
         assert code == 3 and out["verdict"] is None, (code, out)

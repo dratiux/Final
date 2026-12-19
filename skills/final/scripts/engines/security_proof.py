@@ -52,6 +52,14 @@ TCB_FILES = (
     "final_security.py",
     "validate_findings.py",
     "profile_resolution.py",
+    "approval_auth.py",
+    "gate_evaluator.py",
+)
+# Supporting files the TCB reads at runtime (criteria + judgment references).
+TCB_EXTRAS = (
+    "rules/gate-criteria.json",
+    "references/gates.md",
+    "references/security-gate.md",
 )
 
 
@@ -114,7 +122,7 @@ def classify_installation(root, euid=None):
     except (OSError, ValueError) as exc:
         return "unprotected", reasons + [f"install metadata unreadable: {exc}"], None
     files = metadata.get("files") or {}
-    for rel in TCB_FILES:
+    for rel in TCB_FILES + TCB_EXTRAS:
         if rel not in files:
             reasons.append(f"metadata missing TCB component: {rel}")
             continue

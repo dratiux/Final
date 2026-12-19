@@ -6,8 +6,8 @@
     "core/certification-profiles.md",
     "references/security-gate.md"
   ],
-  "shadow_only": true,
-  "authority": "none_shadow_only",
+  "shadow_only": false,
+  "authority": "advisory_non_blocking",
   "applicability_values": [
     "mandatory",
     "optional",
@@ -62,7 +62,8 @@
           "type": "judgment",
           "ref": "references/gates.md"
         }
-      ]
+      ],
+      "repository_checks": []
     },
     {
       "id": "code-quality",
@@ -103,7 +104,8 @@
           "type": "judgment",
           "ref": "references/gates.md"
         }
-      ]
+      ],
+      "repository_checks": []
     },
     {
       "id": "dead-code",
@@ -144,7 +146,8 @@
           "type": "judgment",
           "ref": "references/gates.md"
         }
-      ]
+      ],
+      "repository_checks": []
     },
     {
       "id": "dependency",
@@ -187,7 +190,8 @@
           "type": "judgment",
           "ref": "references/gates.md"
         }
-      ]
+      ],
+      "repository_checks": []
     },
     {
       "id": "type-safety",
@@ -228,7 +232,8 @@
           "type": "judgment",
           "ref": "references/gates.md"
         }
-      ]
+      ],
+      "repository_checks": []
     },
     {
       "id": "error-handling",
@@ -269,7 +274,8 @@
           "type": "judgment",
           "ref": "references/gates.md"
         }
-      ]
+      ],
+      "repository_checks": []
     },
     {
       "id": "testing",
@@ -310,6 +316,9 @@
           "type": "judgment",
           "ref": "references/gates.md"
         }
+      ],
+      "repository_checks": [
+        "tests_present"
       ]
     },
     {
@@ -351,7 +360,8 @@
           "type": "judgment",
           "ref": "references/gates.md"
         }
-      ]
+      ],
+      "repository_checks": []
     },
     {
       "id": "security",
@@ -403,7 +413,8 @@
           "type": "judgment",
           "ref": "references/gates.md"
         }
-      ]
+      ],
+      "repository_checks": []
     },
     {
       "id": "accessibility",
@@ -444,7 +455,8 @@
           "type": "judgment",
           "ref": "references/gates.md"
         }
-      ]
+      ],
+      "repository_checks": []
     },
     {
       "id": "ui-consistency",
@@ -485,7 +497,8 @@
           "type": "judgment",
           "ref": "references/gates.md"
         }
-      ]
+      ],
+      "repository_checks": []
     },
     {
       "id": "documentation",
@@ -526,6 +539,10 @@
           "type": "judgment",
           "ref": "references/gates.md"
         }
+      ],
+      "repository_checks": [
+        "readme_present",
+        "docs_present"
       ]
     },
     {
@@ -567,7 +584,8 @@
           "type": "judgment",
           "ref": "references/gates.md"
         }
-      ]
+      ],
+      "repository_checks": []
     }
   ],
   "unresolved_applicability": [
