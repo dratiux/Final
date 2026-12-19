@@ -12,7 +12,7 @@ ADVISORY INTEGRATION (non-authoritative)
 ``final.gate-evaluation/1`` artifact in the verdict output
 (``gate_evaluation``) plus a compact ``gate_warnings`` list. The evaluator
 remains non-authoritative (``authority: advisory_non_blocking``): it cannot
-change READY/NOT READY decisions, exit codes, or Security PASS/BYPASSED
+change READY/NOT READY decisions, exit codes, or Security PASS/UNTRUSTED
 semantics, and it never replaces ``verdict.py`` as the verdict authority.
 A FAIL or WARN on a non-blocking Gate is a recorded warning only. The one
 blocking condition remains the existing rule: a Confirmed Critical
@@ -53,13 +53,11 @@ fields are ignored. For the Security Gate, a PASS additionally requires
 a verified trusted security-proof result (the shape produced by
 ``security_proof.verify_bundle``/``run_scan``; via the CLI the proof
 bundle is re-verified against the target instead of trusting a claim).
-An owner-authenticated ``security_exception`` bypass for an
-optional-Security profile surfaces as WARN
-(``security_exception_bypassed``) — the advisory vocabulary has no
-BYPASSED status and a bypass is never PASS. Free text without a validated
-owner approval is INVALID_EVIDENCE. Invalid proof plus bypass is
-INVALID_EVIDENCE (owner-approved fail-closed rule P20.5/D-05, mirrored
-here).
+A ``security_exception`` is never a bypass: owner identity cannot be
+verified from a written record in this architecture, so an exception is
+INVALID_EVIDENCE (never PASS and never WARN-as-authorized). Invalid proof
+alongside an exception is likewise INVALID_EVIDENCE (owner-approved
+fail-closed rule P20.5/D-05, mirrored here).
 
 Result shape (per Gate): ``gate_id``, ``name``, ``status``,
 ``applicability`` + ``applicability_reason``, ``profile``,
@@ -486,12 +484,12 @@ def _attribute(finding, lookup):
 
 
 def _security_proof_state(proof_result, exception, profile,
-                          security_applicability, exception_authorized=False):
+                          security_applicability):
     """Classify Security proof evidence. Returns (kind, reason_codes).
 
-    kind is one of trusted_valid / invalid / untrusted / bypass / missing.
-    A free-text exception is never a bypass: ``exception_authorized`` may only
-    be true when the caller validated an owner approval (verdict.py does).
+    kind is one of trusted_valid / invalid / untrusted / missing.
+    No exception is ever a bypass: owner identity cannot be verified from a
+    written record in this architecture, so an exception is INVALID_EVIDENCE.
     A caller-claimed result must be internally consistent to be trusted:
     valid+trusted requires trust_class 'protected', a 64-hex
     manifest_digest and a non-empty run_id; trusted with valid=false or
@@ -525,22 +523,14 @@ def _security_proof_state(proof_result, exception, profile,
     if exception is not None:
         if not isinstance(exception, str) or not exception.strip():
             return "invalid", ["security_exception_malformed"]
-        if not exception_authorized:
-            return "invalid", ["security_exception_not_owner_authorized"]
-        if security_applicability.get(profile) == "optional" \
-                and profile is not None:
-            return "bypass", ["security_exception_bypassed",
-                              "security_proof_missing_bypassed_by_exception"]
-        return "missing", ["security_exception_not_authorized_for_profile",
-                           "security_proof_missing"]
+        return "invalid", ["security_exception_not_owner_authorized"]
     return "missing", ["security_proof_missing"]
 
 
 def evaluate(findings=None, profile=None, criteria=None,
              security_proof_result=None, security_exception=None,
              evaluated_at=None, findings_load_error=None, target=None,
-             candidate_digest=None, findings_digest=None,
-             security_exception_authorized=False):
+             candidate_digest=None, findings_digest=None):
     """Deterministically evaluate every Gate in advisory mode.
 
     ``findings`` is None (evidence missing), a findings list, or any
@@ -603,7 +593,7 @@ def evaluate(findings=None, profile=None, criteria=None,
     else:
         proof_kind, proof_reasons = _security_proof_state(
             security_proof_result, security_exception, canonical,
-            security_applicability, exception_authorized=security_exception_authorized)
+            security_applicability)
 
     repository_results = {}
     if target is not None:
@@ -807,11 +797,6 @@ def _evaluate_gate(gate, gate_findings, fstate, conflicting_ids, is_security,
         if proof_kind == "untrusted":
             reasons += proof_reasons
             return "INVALID_EVIDENCE"
-        if proof_kind == "bypass":
-            reasons.append("security_exception_bypassed_warn_never_pass")
-            reasons.append("security_proof_missing_bypassed_by_exception")
-            evidence_missing.append("security_proof")
-            return "WARN"
         if proof_kind == "missing":
             reasons += proof_reasons
             evidence_missing.append("security_proof")
@@ -951,9 +936,7 @@ def main(argv):
     parser.add_argument("--target", default=None,
                         help="target repo for proof T4 reconciliation")
     parser.add_argument("--security-exception", default=None,
-                        help="security exception text (bypass only with --security-exception-approved)")
-    parser.add_argument("--security-exception-approved", action="store_true",
-                        help="the caller validated an owner approval for the exception")
+                        help="security exception text (always INVALID_EVIDENCE: not owner authorization)")
     parser.add_argument("--criteria", default=None,
                         help="gate criteria JSON path (default: shipped file)")
     parser.add_argument("--out", default=None,
@@ -984,7 +967,6 @@ def main(argv):
             findings, profile=args.profile, criteria=criteria,
             security_proof_result=proof_result,
             security_exception=args.security_exception,
-            security_exception_authorized=args.security_exception_approved,
             evaluated_at=args.evaluated_at or _ts(),
             findings_load_error=load_error,
         )
