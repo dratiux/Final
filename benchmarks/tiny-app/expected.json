@@ -1,10 +1,10 @@
 {
   "fixture_version": "1.0.0",
-  "blessed_from": "Actual pipeline execution (P75 re-cut, 2026-12-19): scanner/health/verdict candidate scripts at the digests below, executed over source/ in a temp out-dir. Previous golden encoded a hardcoded security exception and security_state BYPASSED with a clean health score; SECRET_KEY detection now observes the committed fixture credential and the verdict is NOT READY (exit 2) with a Confirmed Critical blocker. manifest_files_digest is the pipeline normalization (SHA-256 over canonical scanner manifest file entries) because the scanner manifest_digest binds the absolute target path and is not portable. Update only by re-running the pipeline, reviewing the normalized diff, and recording the reason in this file's change history (never auto-refresh).",
+  "blessed_from": "Actual pipeline execution (P75 re-cut, 2026-12-19): scanner/health/verdict candidate scripts at the digests below, executed over source/ in a temp out-dir. Previous golden encoded a hardcoded security exception and security_state BYPASSED with a clean health score; SECRET_KEY detection now observes the committed fixture credential and the verdict is NOT READY (exit 2) with a Confirmed Critical blocker. manifest_files_digest is the pipeline normalization (SHA-256 over canonical scanner manifest file entries) because the scanner manifest_digest binds the absolute target path and is not portable. Update only by re-running the pipeline, reviewing the normalized diff, and recording the reason in this file's change history (never auto-refresh). P77 (2026-12-19): verdict candidate digest re-pinned after the trust-boundary remediation; the normalized scanner/health/verdict results are unchanged.",
   "candidate_sha256": {
     "scanner": "193db8fea048d12d04423f2195d13dc49de5cd399bfc1a376c336e9028f10a68",
     "health": "c7b7ed606333b0a8b3c98770aa4cf10345c3f83b41414c016f378823cd11a0fc",
-    "verdict": "1ba01d4bd755e2f5878592ae881fb51920303b2f879257056b69655192580733"
+    "verdict": "fac97ee4fe112693d9d06b9e686362e065af5f1ee3412d580cf384da972a14fb"
   },
   "expected": {
     "scanner": {
