@@ -1,0 +1,152 @@
+name: Release Gate
+
+# Governed publication path for Final releases.
+# The verify job is read-only and fail-closed. The publish job can only run
+# after it succeeds, in the protected "release" environment (owner-configured
+# with required reviewers), with contents: write.
+#
+# Owner-configured platform settings required for full enforcement:
+#   * environment "release" with required reviewers and a deployment tag/branch
+#     policy;
+#   * a tag ruleset restricting who may create v* tags.
+# Without those settings the workflow documents and checks the gate, but a
+# repository owner could still create a tag or release directly. That boundary
+# is documented in docs/v7-implementation/P62-MAINTENANCE-INTEGRATION/.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version, e.g. 7.0.1"
+        required: true
+      release_commit:
+        description: "40-hex release commit bound by the owner approvals"
+        required: true
+      evidence_dir:
+        description: "Repo-relative directory with manifest.json, evidence.json, decision.json, approvals/"
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  verify-release-gate:
+    name: Verify release decision (fail closed)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.x"
+
+      - name: Validate inputs
+        env:
+          VERSION: ${{ inputs.version }}
+          RELEASE_COMMIT: ${{ inputs.release_commit }}
+          EVIDENCE_DIR: ${{ inputs.evidence_dir }}
+        run: |
+          python3 - "$VERSION" "$RELEASE_COMMIT" "$EVIDENCE_DIR" <<'PY'
+          import re, sys
+          from pathlib import Path
+          version, commit, evidence = sys.argv[1:4]
+          problems = []
+          if not re.fullmatch(r"\d+\.\d+\.\d+", version): problems.append("version is not X.Y.Z")
+          if not re.fullmatch(r"[0-9a-f]{40}", commit.lower()): problems.append("release commit is not 40 hex")
+          p = Path(evidence)
+          if p.is_absolute() or ".." in p.parts: problems.append("evidence dir must be repo-relative")
+          if not (p / "manifest.json").is_file(): problems.append("manifest.json missing")
+          if not (p / "evidence.json").is_file(): problems.append("evidence.json missing")
+          if not (p / "decision.json").is_file(): problems.append("decision.json missing")
+          if not (p / "approvals").is_dir(): problems.append("approvals/ missing")
+          if problems:
+              print("invalid release-gate inputs:", "; ".join(problems)); sys.exit(1)
+          print("inputs valid")
+          PY
+
+      - name: Enforce release gate
+        env:
+          VERSION: ${{ inputs.version }}
+          RELEASE_COMMIT: ${{ inputs.release_commit }}
+          EVIDENCE_DIR: ${{ inputs.evidence_dir }}
+        run: |
+          python3 skills/final/scripts/release_gate.py \
+            --manifest "$EVIDENCE_DIR/manifest.json" \
+            --evidence "$EVIDENCE_DIR/evidence.json" \
+            --approvals "$EVIDENCE_DIR/approvals" \
+            --decision "$EVIDENCE_DIR/decision.json" \
+            --commit "$RELEASE_COMMIT" \
+            --version "$VERSION" \
+            --root .
+
+  publish:
+    name: Publish release (protected environment)
+    needs: verify-release-gate
+    if: needs.verify-release-gate.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.x"
+
+      - name: Revalidate immediately before publication
+        env:
+          VERSION: ${{ inputs.version }}
+          RELEASE_COMMIT: ${{ inputs.release_commit }}
+          EVIDENCE_DIR: ${{ inputs.evidence_dir }}
+        run: |
+          python3 skills/final/scripts/release_gate.py \
+            --manifest "$EVIDENCE_DIR/manifest.json" \
+            --evidence "$EVIDENCE_DIR/evidence.json" \
+            --approvals "$EVIDENCE_DIR/approvals" \
+            --decision "$EVIDENCE_DIR/decision.json" \
+            --commit "$RELEASE_COMMIT" \
+            --version "$VERSION" \
+            --root .
+
+      - name: Create and push annotated tag
+        env:
+          VERSION: ${{ inputs.version }}
+          RELEASE_COMMIT: ${{ inputs.release_commit }}
+        run: |
+          set -e
+          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
+            echo "tag v$VERSION already exists locally; refusing to move it"; exit 1
+          fi
+          if [ -n "$(git ls-remote --tags origin "refs/tags/v$VERSION")" ]; then
+            echo "tag v$VERSION already exists remotely; refusing to move it"; exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "v$VERSION" "$RELEASE_COMMIT" -m "Final v$VERSION"
+          git cat-file -t "v$VERSION"
+          git rev-parse "v$VERSION^{}"
+          git push origin "v$VERSION"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -e
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "release v$VERSION already exists; refusing to overwrite"; exit 1
+          fi
+          gh release create "v$VERSION" \
+            --title "Final v$VERSION" \
+            --notes-file "docs/releases/v$VERSION.md" \
+            --latest
