@@ -168,7 +168,7 @@ def validate_approval(approval, state=None, stage_ids=None, now=None,
     if cls in OWNER_ONLY:
         try:
             policy = (owner_policy if isinstance(owner_policy, dict)
-                      else load_owner_policy(owner_policy))
+                      else load_owner_policy(owner_policy, allow_env=False))
         except OwnerAuthError:
             policy = None  # reported by validate_authentication
         errs.extend(validate_authentication(approval, policy=policy, now=now))

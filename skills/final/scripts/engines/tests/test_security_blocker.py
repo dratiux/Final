@@ -30,7 +30,10 @@ ATTEST = {"gates": [{"name": "security", "result": "pass", "evidence": "run-1"}]
 # verification are covered by test_security_proof.py).
 PROOF_PASS = {"valid": True, "trusted": True, "trust_class": "protected",
               "reasons": [], "run_id": "test-run",
-              "manifest_digest": "0" * 64}
+              "manifest_digest": "0" * 64,
+              "scan_evidence": {"observations": [], "manifest_digest": "0" * 64,
+                                "run_id": "test-run", "report_path": None,
+                                "report_sha256": None}}
 
 
 def F(fid, severity="Critical", status="Confirmed", category="Security",
@@ -89,7 +92,8 @@ def self_test():
         must_raise(f"unknown profile {profile!r}", lambda p=profile: v.compute_verdict(
             [sec], proposed="READY TO SHIP", profile=p, security_proof_result=PROOF_PASS))
     # Case canonicalization matches the resolver.
-    r = v.compute_verdict([], proposed="READY TO SHIP", profile="sAaS", security_proof_result=PROOF_PASS)
+    r = v.compute_verdict([], proposed="READY TO SHIP", profile="sAaS", security_proof_result=PROOF_PASS,
+                          proof_authenticated=True)
     assert r["profile"] == "SaaS" and r["verdict"] == "READY TO SHIP", r
 
     # 2. Override files cannot downgrade/reclassify a blocker.
@@ -120,7 +124,8 @@ def self_test():
 
     # 5. Correctly labeled non-security Critical passes to the policy layer.
     perf = F("FC-PERF-001", category="Performance", classification="Confirmed Defect")
-    r = v.compute_verdict([perf], proposed="READY WITH WARNINGS", security_proof_result=PROOF_PASS)
+    r = v.compute_verdict([perf], proposed="READY WITH WARNINGS", security_proof_result=PROOF_PASS,
+                          proof_authenticated=True)
     assert r["verdict"] == "READY WITH WARNINGS" and r["non_security_critical"], r
 
     # 6. Multiple blockers named; unconfirmed candidates neither block nor confirm.
@@ -130,7 +135,8 @@ def self_test():
     assert r["unconfirmed_critical_candidates"] == ["FC-SEC-003"]
     for status in ("Needs Verification", "Not Verified"):
         r = v.compute_verdict([F("FC-SEC-010", status=status)],
-                              proposed="READY WITH WARNINGS", security_proof_result=PROOF_PASS)
+                              proposed="READY WITH WARNINGS", security_proof_result=PROOF_PASS,
+                              proof_authenticated=True)
         assert (r["verdict"], r["exit_code"]) == ("READY WITH WARNINGS", 1), (status, r)
 
     # 7. Schema validation fail-closed: duplicates, bad enum values, malformed records.

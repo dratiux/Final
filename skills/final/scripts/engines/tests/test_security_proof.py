@@ -1,5 +1,5 @@
 """P21 tests: Security Proof generation/verification, trust classification,
-snapshot reconciliation, and PASS/BYPASSED/INVALID verdict branches.
+snapshot reconciliation, and PASS/UNTRUSTED/INVALID verdict branches.
 
 Real scans run in temp dirs (Class 0 diagnostic in this environment);
 Class 1 positive paths are exercised through classify_installation with an
@@ -94,9 +94,13 @@ def self_test():
             [], proposed="READY TO SHIP", profile="API",
             gate_attestation={"gates": [{"name": "security", "result": "pass"}]}))
         trusted = {"valid": True, "trusted": True, "trust_class": "protected",
-                   "reasons": [], "run_id": "t1", "manifest_digest": "0" * 64}
+                   "reasons": [], "run_id": "t1", "manifest_digest": "0" * 64,
+                   "scan_evidence": {"observations": [], "manifest_digest": "0" * 64,
+                                     "run_id": "t1", "report_path": None,
+                                     "report_sha256": None}}
         r = v.compute_verdict([], proposed="READY TO SHIP", profile="API",
-                              security_proof_result=trusted)
+                              security_proof_result=trusted,
+                              proof_authenticated=True)
         assert (r["verdict"], r["security_state"]) == ("READY TO SHIP", "PASS"), r
         # Free text is not authorization; the owner-authenticated bypass
         # branch is covered by verdict.py + the P75 regression tests.

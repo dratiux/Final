@@ -50,12 +50,16 @@ is rejected.
 
 This is a local interactive-owner gate, not a cryptographic identity proof.
 Any process running as the same OS user with a terminal could satisfy it; no
-non-repudiation is claimed.
+non-repudiation is claimed. Validation of a written record can only check its
+shape and its claimed OS user against the owner policy; it cannot prove that
+the interactive event happened. At consumption the owner policy is therefore
+read from a fixed owner-controlled location, never from `FINAL_OWNER_POLICY`
+or another caller-selected path.
 
-A security exception is not free text. It requires an A5 owner approval
-bound to the repository, the exception scope, the reason, the policy version
-and the evaluated candidate inputs. A bypass is never a clean ship: the
-verdict is capped at `READY WITH WARNINGS` (non-zero exit).
+Because a written approval cannot be authenticated, the verdict does not
+accept `security_exception` or scanner dispositions as authorization, even
+with a well-formed A5 record. Findings are remediated or evidenced; they are
+not downgraded by a JSON authentication block.
 
 ## Invalidation
 

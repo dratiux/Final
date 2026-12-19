@@ -16,6 +16,10 @@ Authentication prerequisites (all required):
 Limits (documented, not hidden): this is a local interactive-owner gate, not a
 cryptographic identity proof. Any process running as the same OS user with a
 terminal could satisfy it. No credential, token or secret is read or stored.
+A written approval record cannot prove that the interactive event happened:
+the verdict therefore refuses security exceptions and scanner dispositions
+even when their JSON block is well formed. The --security-exception mode
+creates an auditable A5 request record; it is not verdict authorization.
 
 Each approval binds: project, stage, action class, release commit, release
 subject, evidence set, controls, checklist and policy version.

@@ -10,11 +10,11 @@ carries consistent timestamps, and is bound to the operation it authorizes.
 What it cannot verify is that the human at the terminal was the owner; that
 limit is reported, never hidden.
 
-Security exceptions additionally bind:
-  - repository identity (resolved root, recorded commit),
-  - exception scope (finding id, observation identity, or profile mismatch),
-  - the reason text and the applicable policy,
-  - the candidate inputs (findings digest, scan manifest digest, profile).
+Security exception records additionally bind repository identity, exception
+scope, reason, policy version and candidate inputs. That binding is an audit
+aid: because the interactive owner event cannot be verified from the record,
+the verdict does not accept such a record as authorization. There is no
+cryptographic owner identity in this architecture.
 
 Usage (library; also runnable for policy inspection):
     python3 approval_auth.py --check-environment [--policy PATH]
@@ -46,21 +46,26 @@ class OwnerAuthError(Exception):
     """Owner policy unavailable or unusable (fail closed)."""
 
 
-def resolve_policy_path(explicit=None):
-    """Explicit > $FINAL_OWNER_POLICY > ~/.config/final/owner-policy.json > shipped."""
+def resolve_policy_path(explicit=None, allow_env=True):
+    """Explicit > $FINAL_OWNER_POLICY > ~/.config/final/owner-policy.json > shipped.
+
+    ``allow_env=False`` is used by security-critical consumers: an environment
+    variable is caller-controlled and must not define the owner identity.
+    """
     if explicit:
         return Path(explicit)
-    env = os.environ.get(ENV_POLICY, "").strip()
-    if env:
-        return Path(env)
+    if allow_env:
+        env = os.environ.get(ENV_POLICY, "").strip()
+        if env:
+            return Path(env)
     external = Path.home() / ".config" / "final" / "owner-policy.json"
     if external.is_file():
         return external
     return Path(__file__).resolve().parents[2] / "references" / "owner-policy.json"
 
 
-def load_policy(path=None):
-    policy_path = resolve_policy_path(path)
+def load_policy(path=None, allow_env=True):
+    policy_path = resolve_policy_path(path, allow_env=allow_env)
     try:
         policy = json.loads(Path(policy_path).read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
