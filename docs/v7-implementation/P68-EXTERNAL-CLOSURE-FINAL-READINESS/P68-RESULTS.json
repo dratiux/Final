@@ -7,8 +7,18 @@
     "branch": "maintenance/p68-external-closure",
     "p67_evidence_commit": "058fdf0eca43e638af203dcf670d5bb8590aef7c",
     "p67_evidence_merge": "bd661a6",
-    "pull_request": null,
-    "merge_commit": null
+    "pull_request": {
+      "number": 9,
+      "url": "https://github.com/dratiux/Final/pull/9",
+      "state": "MERGED"
+    },
+    "merge_commit": "ecdc2bca9a353b2556e0ac1d488c10f28b44ebbf",
+    "ci_run": {
+      "id": 50434870124,
+      "result": "PASS",
+      "url": "https://github.com/dratiux/Final/actions/runs/50434870124"
+    },
+    "final_main": "ecdc2bca9a353b2556e0ac1d488c10f28b44ebbf"
   },
   "published_releases_unchanged": {
     "v7.0.1": "872e39334f3f93a78ed7e028a43bfcbc36f22b7f",
