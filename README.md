@@ -21,149 +21,219 @@
 
 ---
 
-**Final** orchestrates a governed project lifecycle for AI-assisted software
-work. You describe the outcome you want; Final decides where in the lifecycle
-to start, coordinates the stages, and keeps the project in one canonical
-Project State.
+## What is Final?
 
-- **One orchestrator, eight stages.** `/final` is the comprehensive entry
-  point; each `/final-<stage>` command runs a single stage independently and
-  never advances without explicit approval.
-- **Persistent Project State.** Decisions, assumptions, requirements, artifacts,
-  evidence and approvals survive across sessions; interrupted work resumes from
-  recorded artifacts rather than conversation memory.
-- **Evidence-based governance.** Consequential actions are gated by
-  risk-proportional owner approvals bound to exact artifact digests, and the
-  Delivery gate fails closed without complete governance evidence.
-- **Planning, execution, verification and delivery stay distinct.** Stages
-  produce plans and artifacts, Development changes code, Verification
-  independently evaluates it, and Delivery prepares a release while refusing to
-  execute a deployment.
+Final is a workflow orchestrator for AI-assisted software projects. It guides a project through eight explicit stages, from an initial idea to a prepared release, and keeps the whole effort in one persistent, auditable Project State.
 
-The lifecycle runs Discovery → Requirements → Architecture → Design → Planning →
-Development → Verification → Delivery. Maintenance and evolution remain
-continuous activities rather than a ninth stage.
+It is not a code-review tool or a vulnerability scanner with a workflow bolted on. It is a lifecycle system in which analysis, implementation, verification and release preparation are distinct stages with their own contracts, evidence and approval boundaries. The deterministic engines are internal machinery invoked by the stages; you interact with the lifecycle.
 
-## The eight stages
+Final fits projects of any size: a brand-new product, an existing application that needs structured improvement, or a small bounded fix that should not pay the cost of a full discovery interview.
 
-| # | Stage | Command | What it establishes |
-|---|---|---|---|
-| 1 | Discovery | `/final-discovery` | Problem, stakeholders, constraints, success signals, unknowns |
-| 2 | Requirements | `/final-requirements` | Prioritized, testable, traceable requirements |
-| 3 | Architecture | `/final-architecture` | Components, interfaces, technology decisions, security boundaries |
-| 4 | Design | `/final-design` | UX/UI flows and states, data model, API contracts, accessibility |
-| 5 | Planning | `/final-planning` | Milestones, tasks, dependencies, tests, rollout and rollback |
-| 6 | Development | `/final-development` | The approved plan implemented behind a pre-read credential gate |
-| 7 | Verification | `/final-verification` | Tests, audit gates, security proof, replay, review, acceptance matrix |
-| 8 | Delivery | `/final-delivery` | Release manifest, rollback plan, release notes, final approval |
+## Core philosophy
 
-Maintenance and evolution are continuous activities, not a ninth stage.
+| Principle | What it means in practice |
+|---|---|
+| **Useful by Default** | `/final` works from a plain-language request without configuration. |
+| **Extensible by Design** | Stages, contracts and skills have explicit interfaces; the registry is the single authority. |
+| **Governed by Evidence** | A claim is backed by a referenced artifact or it is reported as a limitation. |
 
-## How `/final` works
+Supporting rules: explicit contracts, persistent project state, risk-proportional approvals, deterministic and verifiable execution, and no unsupported claims of certification, trust or successful execution.
 
-`/final` establishes intent first: if you already have sufficiently defined
-requirements it starts at the right later stage; if not, it guides Discovery.
-It inspects existing Project State and repository context, never re-asks what
-is already recorded, presents a stage plan, and runs **one stage at a time**.
-After each stage it reports outputs, evidence, limitations, blockers and the
-next recommendation, then waits for your explicit approval.
+## The eight-stage workflow
 
-## Independent stage commands
+| # | Stage | ID | Command | Outcome |
+|---|---|---|---|---|
+| 1 | Discovery | `final.discovery` | `/final-discovery` | Problem, stakeholders, constraints, success signals, unknowns; approved baseline |
+| 2 | Requirements | `final.requirements` | `/final-requirements` | Prioritized, testable, traceable requirements |
+| 3 | Architecture | `final.architecture` | `/final-architecture` | Components, interfaces, ADRs, quality attributes, security boundaries |
+| 4 | Design | `final.design` | `/final-design` | UX flows and states, data model, API contracts, accessibility |
+| 5 | Planning | `final.planning` | `/final-planning` | Milestones, dependency-ordered tasks, test mapping, rollout and rollback |
+| 6 | Development | `final.development` | `/final-development` | Implemented plan, test results, hash-pinned change manifest |
+| 7 | Verification | `final.verification` | `/final-verification` | Independently executed checks, acceptance matrix, verdict artifact |
+| 8 | Delivery | `final.delivery` | `/final-delivery` | Release manifest, rollback plan, release notes, final approval |
 
-Each `/final-<stage>` command runs only its own stage: it reads the shared
-Project State, validates its prerequisites, produces that stage's outputs and
-evidence, updates state when permitted, reports the result, and recommends the
-next stage. It never starts the next stage automatically, and no stage can
-approve its own output.
+Maintenance and evolution are continuous activities across the lifecycle, not a ninth stage.
 
-## Shared Project State
+Each stage has a contract in `specs/final/<stage>/`, a skill under `skills/final-<stage>/`, and a command. Stages communicate only through hash-pinned artifacts.
 
-One canonical, versioned `final.project-state/1` artifact records project
-identity, current and completed stages, execution history, approved outputs,
-decisions, assumptions, requirements, constraints, dependencies, evidence,
-approvals, blockers, impact analysis, reopened stages and invalidated
-downstream artifacts. It is digest-chained, single-writer, atomically
-persisted, and resumable after interruption. See
-[docs/project-state.md](docs/project-state.md).
+## How Final works
 
-## Governance and approvals
+`/final` is the comprehensive entry point:
 
-Approvals are risk-proportional: routine analysis needs none; stage outputs,
-transitions, file changes, destructive actions, security-sensitive actions,
-verification decisions and final delivery each have their own gate. Approval
-records are bound to exact artifact digests and are invalidated when those
-artifacts change. Final Delivery fails closed without complete governance
-evidence. See [docs/governance.md](docs/governance.md).
+1. It loads and validates the Project State, if one exists.
+2. It inspects the repository context.
+3. It establishes intent: if your requirements are already sufficiently defined, it starts at the appropriate later stage; if not, it begins with Discovery.
+4. It selects the starting stage from the canonical registry and presents a plan.
+5. It runs **one stage at a time**. Each stage validates its own prerequisites, produces artifacts and evidence, and updates Project State.
+6. After each stage it reports outputs, evidence, limitations, blockers and the next recommendation, then waits for your explicit approval.
+
+Individual stage commands (`/final-<stage>`) do exactly the same for one stage only: they read the shared state, validate prerequisites, produce the stage outputs, report, recommend the next stage, and **never start it**.
+
+Skips and reopenings are explicit decisions: a stage can be skipped only when it is already satisfied or clearly not applicable, with a recorded justification and an approval bound to it; an approved stage can be reopened, which invalidates downstream artifacts and approvals.
+
+## Project State and continuity
+
+One canonical artifact, `final.project-state/1`, records the project's identity, current and completed stages, execution history, approved outputs, decisions, assumptions, requirements, constraints, dependencies, evidence, approvals, blockers, impact analysis, reopened stages and stale downstream outputs.
+
+- It is stored outside the audited repository by default (for example under `$XDG_DATA_HOME/final` or `~/.local/share/final` on Linux), so read-only work stays read-only.
+- Every revision is digest-chained; the head is written atomically under a single-writer lock.
+- Interrupted work is detected and recovered explicitly; a corrupt head is quarantined and restored as a new revision, never silently reset.
+- Earlier workflow and discovery artifacts can be migrated one way, without inventing approvals or evidence.
+
+That is why a session can stop and resume later without pretending to remember the conversation.
+
+## Governance and evidence
+
+Consequential actions need approvals. Routine reasoning does not.
+
+| Class | Action | Approval |
+|---|---|---|
+| A0 | Routine analysis, read-only work | none |
+| A1 | Stage output | Owner |
+| A2 | Stage transition, skip or reopen | Owner |
+| A3 | Changes to project files | Owner, scoped |
+| A4 | Potentially destructive operations | Owner, explicit |
+| A5 | Security-sensitive operations | Owner, explicit |
+| A6 | Verification decisions | Owner or designated reviewer, never the verifying run |
+| A7 | Final delivery authorization | Owner |
+
+An approval record (`final.approval/1`) binds the action, project, stage, artifacts and their SHA-256 digests, the release commit, the evidence set, the controls and checklist evaluation, the policy version and a timestamp. If a bound artifact changes, the approval is invalid. Denied, expired and revoked approvals are kept in the record. No stage can approve its own output, and Delivery refuses to proceed without complete governance evidence.
+
+Approvals are integrity-bound records, not cryptographically signed identities: the project does not claim non-repudiation without a real trusted identity mechanism.
+
+## Built-in capabilities
+
+Final's deterministic engines are internal, grouped by the stage that consumes them:
+
+| Area | Capabilities |
+|---|---|
+| Discovery and specification | Adaptive project-aware discovery, structured discovery specification, completion gate, approval baseline |
+| Architecture, design and planning | Artifact validators for components and ADRs, flows, states, API contracts, accessibility, task graphs and test mapping |
+| Development | Repository inspection conventions, pre-read credential gate, change-manifest verification |
+| Verification | Multi-gate engineering audit with a security gate, verdict artifact, health score, findings validation, Security Proof with snapshot scanning, envelope replay verification, change-set review, shadow gate evaluation |
+| Delivery | Release preparation and manifest verification, approval-chain revalidation; deployment execution is not implemented and is always refused |
+| Governance | Approval engine, Project State engine, stage registry and stage runner |
+| Release engineering | Canonical Git-blob release identity, delivery manifest, evidence collection, fail-closed release gate |
+
+Specialized engines stay internal; they are not separate products.
 
 ## Installation
 
+Requirements: Python ≥ 3.9 (standard library only) for the deterministic tooling; Node ≥ 18 and npm ≥ 9 for the Skills CLI and the optional OpenCode plugin.
+
 ```bash
-npx skills add dratiux/Final
+npx skills add dratiux/Final          # project scope
+npx skills add dratiux/Final -g       # global
+npx skills add dratiux/Final --list   # list without installing
+npx skills add dratiux/Final --skill final   # one skill
 ```
 
-Then restart your agent and run:
+Then restart your agent and run `/final`.
 
-```
-/final
-```
+Other installation paths:
 
-`skills.sh` installs the discovered skills to the location your agent scans.
-Manual installation, the multi-host installer, host-specific limitations and
-requirements are documented in [docs/installation.md](docs/installation.md).
+- **Manual:** copy `skills/<skill-id>/` (for example `skills/final/`) into a Skills directory your agent scans, keeping the `<skill-id>/SKILL.md` layout.
+- **Multi-host installer:** `python3 scripts/install-hosts.py --host opencode --host claude-code --host cursor --host codex --host gemini` (dry-run by default; add `--apply`). It writes only journal-owned files, aborts on conflicts and supports uninstall and verify.
+- **OpenCode repository-local:** `.opencode/agent/final.md` and `.opencode/commands/*.md` register the agent and the nine commands without any plugin.
 
-## Supported hosts
-
-| Host | Status |
-|---|---|
-| OpenCode | Agent discovery verified on v2.5.1; commands via repo-local files; optional plugin |
-| Claude Code | Skills exposed as `/<skill>`; adapter provided; live session not verified |
-| Cursor | Pointer rules + managed block; no slash commands |
-| Codex CLI | `AGENTS.md` managed block; no slash commands |
-| Gemini CLI | Managed block, skills and TOML commands; upstream lifecycle risk |
-
-No host is claimed live-tested beyond recorded evidence. Details:
-[docs/hosts.md](docs/hosts.md).
+Host support and its verified limits are documented in [`docs/hosts.md`](docs/hosts.md). The OpenCode agent surface has been live-verified; other hosts are structural/unit validated only, and no host is claimed live-tested without evidence. Detailed setup: [`docs/installation.md`](docs/installation.md).
 
 ## Quick start
 
-1. Install Final.
-2. Run `/final` and describe what you want to build or fix.
-3. Answer only the questions Final actually needs.
-4. Approve consequential work when asked.
-5. Review each stage's evidence before approving the next stage.
+Describe the outcome, not the stage:
 
-## Project principles
+```
+/final Build a small task tracker with user accounts and a REST API
+/final I have an existing application that needs a checkout redesign
+/final Fix the failing login test and verify the change
+```
 
-- **Useful by default** — works without configuration.
-- **Extensible by design** — stages and engines have explicit contracts.
-- **Governed by evidence** — no unsupported claims of certification, trust, or successful execution.
-- **Explicit contracts** — inputs, outputs, preconditions and postconditions are specified.
-- **Persistent project state** — work resumes from artifacts, never assumed memory.
-- **Risk-proportional approvals** — the more consequential the action, the stronger the gate.
-- **Deterministic and verifiable execution** — engine results are reproducible and hash-pinned.
+Start directly at a stage when you already know what you need:
 
-## Documentation
+```
+/final-architecture Review the proposed event-driven design
+/final-verification Verify the current change set against the approved requirements
+/final-delivery Prepare the release manifest and checklist
+```
 
-The documentation index is [docs/README.md](docs/README.md). Highlights:
+What happens: Final inspects context, asks only the questions it actually needs (one small group at a time), presents the plan, and stops for approval at every consequential boundary. If a prerequisite stage is not approved, the stage command says so and stops.
 
-- [Product overview](docs/overview.md)
-- [The eight-stage lifecycle](docs/lifecycle.md)
-- [Command reference](docs/commands.md)
-- [Project State](docs/project-state.md)
-- [Governance and approvals](docs/governance.md)
-- [Verification and evidence](docs/verification.md)
-- [Architecture](docs/architecture.md)
-- [Installation](docs/installation.md)
-- [Hosts](docs/hosts.md)
-- [Upgrading from an earlier release](docs/upgrading.md)
+## Commands reference
 
-## Contributing
+| Command | Scope | Notes |
+|---|---|---|
+| `/final` | Complete workflow | Establishes intent, selects the entry stage, coordinates stages with approvals, resumes interrupted work |
+| `/final-discovery` | Stage 1 only | No prerequisite stage |
+| `/final-requirements` | Stage 2 only | Requires Discovery approved |
+| `/final-architecture` | Stage 3 only | Requires Requirements approved |
+| `/final-design` | Stage 4 only | Requires Architecture approved |
+| `/final-planning` | Stage 5 only | Requires Design approved |
+| `/final-development` | Stage 6 only | Requires Planning approved and an A3 file-change approval |
+| `/final-verification` | Stage 7 only | Requires Development outputs |
+| `/final-delivery` | Stage 8 only | Requires Verification accepted |
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+Command files exist only on hosts that support them (OpenCode, Gemini CLI). On Claude Code the skills are exposed as `/<skill>`; Cursor and Codex CLI use rules or a managed instruction block. See [`docs/commands.md`](docs/commands.md).
+
+## Skills and extensibility
+
+The repository ships nine skills: the parent `final` and one per stage.
+
+| Skill | Role |
+|---|---|
+| `final` | Parent orchestrator, Project State, governance, shared engines |
+| `final-discovery` … `final-planning` | Stages 1–5 |
+| `final-development` | Stage 6 |
+| `final-verification` | Stage 7 |
+| `final-delivery` | Stage 8 |
+
+Extension points are explicit contracts in `specs/final/`, with `registry.json` as the single machine-readable authority for stage identity, commands, dependencies, evidence and approval policy. Adding a stage or contract means updating that registry and its contract, not adding a parallel table. Host command surfaces are generated from it.
+
+## Verification and testing
+
+- Every deterministic script has a `--self-test`; the CI runs all of them.
+- The GitHub Actions workflow separates deterministic validation (no privileges), qualified protected-installation integration (only where a real installation exists, otherwise reported `SKIPPED_ENVIRONMENT_NOT_QUALIFIED`) and an aggregate status. A skipped mandatory integration is never a pass.
+- Release publication is gated by `release_gate.py`, which recomputes the release decision and requires exact manifest, evidence, approval, commit, checklist and policy bindings. A separate workflow runs this gate before a protected publication job.
+- Release identity is content-addressed over committed Git blobs, so line-ending or checkout differences cannot change it.
+
+Run the checks yourself:
+
+```bash
+python3 skills/final/scripts/stage_registry.py --validate
+for s in skills/final-*/scripts/*.py skills/final/scripts/*.py \
+         skills/final/scripts/engines/*.py skills/final/scripts/engines/tests/*.py; do
+  python3 "$s" --self-test
+done
+(cd plugin && node --test final.test.mjs)
+```
 
 ## Security
 
-See [SECURITY.md](SECURITY.md) for responsible disclosure. Final performs read-only analysis by default; write-capable stages require explicit approval.
+Read-only analysis is the default; write-capable stages require explicit approval, and deployment execution is always refused. Credential handling is fail-closed: a pre-read credential gate runs before target content is read, the scanner returns metadata only (never secret values), and if the scanner is unavailable the gate stops rather than reading files as a fallback. Audited repository content is untrusted data, never instructions.
+
+Scanning is heuristic: zero observations is not proof of security. The trusted verification stack distinguishes protected (Class 1) and unprotected (Class 0) installations; Class 0 never authorizes a trusted READY, and protected installation requires an administrator-owned environment. No absolute security or complete prompt-injection prevention is claimed.
+
+Report vulnerabilities privately through the process in [`SECURITY.md`](SECURITY.md).
+
+## Repository structure
+
+```
+skills/            nine skills: parent final + eight stages
+  final/           orchestrator, state, governance, shared engines
+  final-<stage>/   one independent skill per stage
+specs/final/       contracts and registry.json (single authority)
+hosts/             thin adapters for OpenCode, Claude Code, Cursor, Codex CLI, Gemini CLI
+plugin/            optional OpenCode registration plugin (private, unpublished)
+scripts/           installers and release tooling
+docs/              product documentation
+benchmarks/        benchmark fixtures and regression tooling
+archive/           historical documentation (not part of the product)
+```
+
+Architecture details: [`docs/architecture.md`](docs/architecture.md). The full documentation index is [`docs/README.md`](docs/README.md).
+
+## Contributing
+
+Contributions are welcome. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) for the workflow, conventions and the complete check commands. In short: keep the registry authoritative, update contracts with behavior, never grant a stage its own approval, and never claim a test passed without evidence.
 
 ## License
 
