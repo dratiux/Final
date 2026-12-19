@@ -5,7 +5,7 @@ description: "Discovery stage of Final (stage 1 of 8). Frames the problem, stake
 
 # Final Discovery Stage
 
-Version: 7.0.1
+Version: 7.0.2
 Stage ID: `final.discovery` · Order 1 of 8 · Command `/final-discovery`
 Contract: `specs/final/discovery/1.discovery.md`
 

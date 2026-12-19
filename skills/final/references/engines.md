@@ -39,9 +39,10 @@ user-facing products and are never presented as separate capabilities.
 ## Tests
 
 `test_approval_contract.py` · `test_artifact_policy.py` ·
-`test_benchmark_pipeline.py` · `test_gate_evaluator.py` ·
-`test_install_hosts.py` · `test_profile_resolution.py` ·
-`test_security_blocker.py` · `test_security_proof.py`
+`test_benchmark_pipeline.py` · `test_end_to_end_workflow.py` ·
+`test_gate_evaluator.py` · `test_install_hosts.py` ·
+`test_profile_resolution.py` · `test_security_blocker.py` ·
+`test_security_proof.py`
 
 Run every engine and test self-test from the repository root:
 

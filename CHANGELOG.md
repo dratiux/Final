@@ -4,6 +4,35 @@ All notable changes to Final are documented in this file.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.0.2] - Unreleased
+
+Corrective and hardening patch on the v7.0.1 line. No breaking user-facing changes.
+
+### Added
+
+- End-to-end workflow acceptance test: drives a controlled fixture project through all eight stages using the real Project State, stage runner and governance engines, and verifies orchestration entry, stage independence, governance-bound transitions, fail-closed prerequisites, state continuity, downstream invalidation and corruption rejection.
+- Owner-authenticated approval interface (`owner_approval.py`, `final.owner-policy/1`) requiring a matching OS owner, an interactive terminal and an exact confirmation phrase.
+- Release-gate workflow with a read-only verification job and a publication job behind the protected `release` environment.
+
+### Fixed
+
+- Integrity validation in Git worktrees and submodules: a `.git` file now resolves the repository root.
+- Project State transition integrity: a refused approval no longer mutates the stage in memory.
+- Release manifest identity is canonical over committed Git blob content, with a single shared implementation; dirty shipped trees are refused.
+- Stale plugin-install command removed from a historical reference.
+
+### Changed
+
+- Single-brand identity: one canonical logo (`assets/final-logo-dark.png`); no stage logos and no `branding/` directory.
+- GitHub Actions pinned to full commit SHAs; CI split into deterministic, qualified-integration and aggregate jobs with explicit status semantics.
+
+### Limitations
+
+- The public Snyk audit has not been re-run after the corrections; no clean result is claimed.
+- Six obsolete entries remain in the public skills.sh catalog pending platform/owner removal.
+- Privileged protected-installation reinstall remains an administrator action.
+- Interactive TUI and non-OpenCode host sessions remain unverified.
+
 ## [7.0.1] - 2026-12-18
 
 Corrective patch for the v7.0.0 line. No feature or architecture changes.

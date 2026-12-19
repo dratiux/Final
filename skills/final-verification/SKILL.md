@@ -5,7 +5,7 @@ description: "Verification stage of Final (stage 7 of 8). Runs deterministic ver
 
 # Final Verification Stage
 
-Version: 7.0.1
+Version: 7.0.2
 Stage ID: `final.verification` · Order 7 of 8 · Command `/final-verification`
 Contract: `specs/final/verification/1.verification.md`
 
