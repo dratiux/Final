@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release version, e.g. 7.0.1"
+        description: "Release version, e.g. 0.1.0"
         required: true
       release_commit:
         description: "40-hex release commit bound by the owner approvals"
