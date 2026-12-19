@@ -1,0 +1,91 @@
+{
+  "phase": "P66",
+  "date": "2026-12-19",
+  "classification": "P66_COMPLETE_WITH_VALIDATION_LIMITATIONS",
+  "repository": {
+    "path": "/mnt/nubiria/Projects/Final/08_Code",
+    "entry_main": "dc0020a0998ea70f1e1abf9c7182c62cc1c2d0a1",
+    "final_main": "7e5e8a5937bb5d55d6d601f6c91d0d748974db74",
+    "branch": "maintenance/p66-security-runtime-hardening",
+    "implementation_commit": "6c8428d29bd923aca43fb3ce58275d69a2a892c9",
+    "pull_request": 7,
+    "pr_url": "https://github.com/dratiux/Final/pull/7",
+    "ci_run": 50428231715,
+    "ci_result": "PASS",
+    "merge_commit": "7e5e8a5937bb5d55d6d601f6c91d0d748974db74",
+    "p65_evidence_commit": "01903dc9890b32c27d709c260f1b7ac1b610fa40",
+    "p65_evidence_status": "PRESERVED_AS_ANCESTOR_AND_INTEGRATED"
+  },
+  "published_releases_unchanged": {
+    "v7.0.1": "872e39334f3f93a78ed7e028a43bfcbc36f22b7f",
+    "v7.0.0": "9cfcd8143585d8c0c8e4e7ff40c7138f399b59cb",
+    "v6.2.1": "2d234acbc83d4a6a7df2f608105b23c6f66e2bb2"
+  },
+  "security_audit": {
+    "url": "https://skills.sh/dratiux/Final/final/security/snyk",
+    "audited": "2026-12-19T01:41",
+    "risk_level": "HIGH",
+    "findings": [
+      {"id": "W007", "severity": "HIGH", "summary": "Insecure credential handling in skill instructions", "status": "REMEDIATED", "remediation": "content-reading fallback removed; scanner-unavailable now fails closed", "regression_test": "engines/tests/test_approval_contract.py"},
+      {"id": "W011", "severity": "MEDIUM", "summary": "Third-party content exposure (indirect prompt injection)", "status": "INHERENT_MITIGATED_DOCUMENTED"},
+      {"id": "W013", "severity": "MEDIUM", "summary": "Attempt to modify system services", "status": "HEURISTIC_NOT_APPLICABLE_DOCUMENTED"}
+    ],
+    "critical_findings_observed": 0,
+    "earlier_reported": "FAIL CRITICAL 2 issues (not reproducible from the live audit)",
+    "reaudit": "NOT_RUN (scanner not rerunnable); audit not claimed clean"
+  },
+  "standalone_runtime": {
+    "original_failure": "stage_runner --plan resolved ~/.agents/specs/final/registry.json (missing), exit 2; --repo had no effect",
+    "root_cause": "registry path derived from parents[3] (repository assumption); --repo not threaded",
+    "resolution": "--registry > --repo > $FINAL_STAGE_REGISTRY > detected repo layout > packaged references/stage-registry.json",
+    "packaged_registry": "skills/final/references/stage-registry.json (byte-identical to specs/final/registry.json, enforced by --validate)",
+    "installed_skill": "/home/dratiux/.agents/skills/final",
+    "installed_registry_verified": true,
+    "acceptance": {
+      "plan_outside_repo": "PASS",
+      "explicit_repo_override": "PASS",
+      "eight_stage_registry": "PASS",
+      "project_state_init_validate": "PASS",
+      "missing_registry": "PASS_FAIL_CLOSED",
+      "invalid_manifest": "PASS_FAIL_CLOSED",
+      "no_unintended_execution": "PASS",
+      "no_repository_dependency": "PASS",
+      "governance_boundary": "OWNER_TTY_REQUIRED (exit 3)"
+    }
+  },
+  "installation": {
+    "removed": "final (1 skill; 25 others untouched)",
+    "installed": "final from dratiux/final",
+    "path": "/home/dratiux/.agents/skills/final",
+    "runtime_discovery": "PASS (skill discovered by OpenCode v2.5.1)"
+  },
+  "supply_chain": {
+    "pins": [
+      {"action": "actions/checkout", "sha": "11d5960a326750d5838078e36cf38b85af677262", "version": "v4", "latest_upstream": "v7.0.1", "decision": "RETAINED"},
+      {"action": "actions/setup-python", "sha": "a26af69be951a213d495a4c3e4e4022e16d87065", "version": "v5", "latest_upstream": "v7.1.0", "decision": "RETAINED"},
+      {"action": "actions/setup-node", "sha": "49933ea5288caeca8642d1e84afbd3f7d6820020", "version": "v4", "latest_upstream": "v7.2.0", "decision": "RETAINED"}
+    ],
+    "reason": "major upgrades need dedicated compatibility validation; current pins are immutable and pass hosted CI"
+  },
+  "environment_validation": {
+    "interactive_tui": "NOT_RUN",
+    "non_opencode_hosts": "NOT_RUN",
+    "privileged_tcb_reinstall": "BLOCKED_BY_ENVIRONMENT",
+    "hosted_protected_integration": "SKIPPED",
+    "qualified_protected_integration": "PASS"
+  },
+  "evidence_references": [
+    "docs/v7-implementation/P66-SECURITY-RUNTIME-HARDENING/P66-EXECUTION-REPORT.md",
+    "docs/v7-implementation/P66-SECURITY-RUNTIME-HARDENING/P66-SECURITY-REVIEW.md",
+    "docs/v7-implementation/P66-SECURITY-RUNTIME-HARDENING/P66-STANDALONE-RUNTIME.md",
+    "docs/v7-implementation/P66-SECURITY-RUNTIME-HARDENING/P66-VALIDATION-MATRIX.md",
+    "docs/v7-implementation/P66-SECURITY-RUNTIME-HARDENING/P66-FINAL-READINESS.md"
+  ],
+  "remaining_external_actions": [
+    "Snyk re-audit after the platform reindexes the corrected skill (platform)",
+    "Privileged TCB reinstall/rollback (administrator, optional)",
+    "Interactive TUI and non-OpenCode host sessions (owner environment)",
+    "Dependency major upgrades for pinned actions (future maintenance)"
+  ],
+  "new_tag_or_release_created": false
+}
