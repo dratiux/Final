@@ -76,7 +76,8 @@ class RegressionValidator:
             "code_files": code_files,
             "execution_status": "quarantined-unverified",
             "verified": False,
-            "status": "valid",
+            # Structural load only: never reported as an executed benchmark.
+            "status": "structurally-valid" if not code_files else "valid",
             "issues": []
         }
 
@@ -116,7 +117,11 @@ class RegressionValidator:
 
         summary = {
             "total_benchmarks": len(benchmarks),
+            # "valid" is reserved for benchmarks with executable evidence;
+            # structural-only loads are counted separately and never as pass.
             "valid": sum(1 for r in results if r["status"] == "valid"),
+            "structurally_valid": sum(
+                1 for r in results if r["status"] in ("valid", "structurally-valid")),
             "invalid": sum(1 for r in results if r["status"] == "invalid"),
             # Structural loads are not execution evidence: verified_executable
             # stays 0 in default mode; quarantined definitions are reported,
@@ -129,6 +134,60 @@ class RegressionValidator:
 
         return summary
 
+    def validate_dashboard_data(self, dashboard: Dict[str, Any],
+                                benchmarks_base: Optional[Path] = None) -> List[str]:
+        """Cross-check dashboard claims against actual benchmark inventory.
+
+        A verdict, health score or finding count may only be reported for a
+        benchmark that has executable code under test. Entries for
+        directories without code must be explicitly quarantined-unverified,
+        and the summary counts must be derived from the entries.
+        """
+        issues: List[str] = []
+        if "summary" not in dashboard:
+            issues.append("Missing summary section")
+        if "benchmarks" not in dashboard:
+            issues.append("Missing benchmarks section")
+            return issues
+        entries = dashboard.get("benchmarks")
+        if not isinstance(entries, dict):
+            return issues + ["benchmarks must be an object"]
+        base = Path(benchmarks_base) if benchmarks_base else self.benchmarks_dir / "benchmarks"
+        claim_fields = ("currentVerdict", "previousVerdict", "currentHealthScore",
+                        "previousHealthScore", "currentFindings", "previousFindings")
+        for name, record in sorted(entries.items()):
+            if not isinstance(record, dict):
+                issues.append(f"{name}: entry must be an object")
+                continue
+            bench_dir = base / name
+            code_files = sorted(
+                p for p in bench_dir.rglob("*")
+                if p.is_file() and p.suffix in (".py", ".js", ".ts", ".tsx", ".jsx", ".rs", ".go")
+            ) if bench_dir.is_dir() else []
+            if not code_files:
+                for field in claim_fields:
+                    if record.get(field) is not None:
+                        issues.append(f"{name}: {field} reported without executable code under test")
+                if record.get("status") != "quarantined-unverified":
+                    issues.append(f"{name}: no code under test but status is "
+                                  f"{record.get('status')!r}, expected 'quarantined-unverified'")
+        summary = dashboard.get("summary") or {}
+        if summary.get("totalBenchmarks") != len(entries):
+            issues.append("summary.totalBenchmarks is not derived from the benchmark entries")
+        passed = sum(1 for r in entries.values() if isinstance(r, dict)
+                     and r.get("currentVerdict") in ("READY TO SHIP", "READY WITH WARNINGS"))
+        failed = sum(1 for r in entries.values() if isinstance(r, dict)
+                     and r.get("currentVerdict") == "NOT READY")
+        if summary.get("passed") != passed:
+            issues.append(f"summary.passed ({summary.get('passed')}) != derived {passed}")
+        if summary.get("failed") != failed:
+            issues.append(f"summary.failed ({summary.get('failed')}) != derived {failed}")
+        verified = passed + failed
+        if summary.get("verifiedExecutable", 0) != verified:
+            issues.append(f"summary.verifiedExecutable ({summary.get('verifiedExecutable')}) "
+                          f"!= derived {verified}")
+        return issues
+
     def validate_regression_dashboard(self) -> Dict[str, Any]:
         """Validate regression dashboard exists and is valid."""
         dashboard_path = self.benchmarks_dir / "regression-dashboard.json"
@@ -138,17 +197,42 @@ class RegressionValidator:
         with open(dashboard_path, "r") as f:
             dashboard = json.load(f)
 
-        issues = []
-        if "summary" not in dashboard:
-            issues.append("Missing summary section")
-        if "benchmarks" not in dashboard:
-            issues.append("Missing benchmarks section")
+        issues = self.validate_dashboard_data(dashboard)
 
         return {
             "status": "valid" if not issues else "invalid",
             "issues": issues,
             "summary": dashboard.get("summary", {})
         }
+
+    def validate_tracked_results(self) -> Dict[str, Any]:
+        """Reject stale/fabricated claims in the tracked validation results."""
+        path = self.benchmarks_dir / "validation-results.json"
+        if not path.exists():
+            return {"status": "missing", "issues": ["validation-results.json not found"]}
+        try:
+            data = json.loads(path.read_text())
+        except (OSError, ValueError) as exc:
+            return {"status": "invalid", "issues": [f"unreadable: {exc}"]}
+        issues = []
+        summary = data.get("benchmarks") or {}
+        results = summary.get("results") or []
+        for record in results:
+            if not isinstance(record, dict):
+                issues.append("benchmark result is not an object")
+                continue
+            if record.get("execution_status") == "quarantined-unverified" \
+                    and (record.get("verified") or record.get("status") == "valid"):
+                issues.append(f"{record.get('benchmark')}: quarantined benchmark "
+                              "reported as verified/valid")
+        verified = sum(1 for r in results if isinstance(r, dict) and r.get("verified"))
+        if summary.get("verified_executable", 0) != verified:
+            issues.append("verified_executable is not derived from the results")
+        quarantined = sum(1 for r in results if isinstance(r, dict)
+                          and r.get("execution_status") == "quarantined-unverified")
+        if summary.get("quarantined_unverified") != quarantined:
+            issues.append("quarantined_unverified is not derived from the results")
+        return {"status": "valid" if not issues else "invalid", "issues": issues}
 
     def validate_coverage(self) -> Dict[str, Any]:
         """Validate coverage tracking exists and is valid."""
@@ -318,6 +402,13 @@ class RegressionValidator:
         for issue in registry_result.get("issues", []):
             print(f"   - {issue}")
 
+        # Validate the tracked results themselves (no stale/fabricated claims).
+        print("\n7. Validating tracked validation results...")
+        tracked_result = self.validate_tracked_results()
+        print(f"   Status: {tracked_result['status']}")
+        for issue in tracked_result.get("issues", []):
+            print(f"   - {issue}")
+
         # Summary
         print("\n" + "=" * 60)
         print("VALIDATION SUMMARY")
@@ -330,6 +421,7 @@ class RegressionValidator:
             and stability_result["status"] == "valid"
             and matrix_result["status"] == "valid"
             and registry_result["status"] == "valid"
+            and tracked_result["status"] == "valid"
         )
 
         print(f"Overall Status: {'PASS' if all_valid else 'FAIL'}")
@@ -341,6 +433,7 @@ class RegressionValidator:
             "stability": stability_result,
             "matrix": matrix_result,
             "ruleRegistrySync": registry_result,
+            "trackedResults": tracked_result,
             "overallStatus": "PASS" if all_valid else "FAIL"
         }
 
@@ -436,7 +529,7 @@ def _derive_findings(observations):
             "category": "Security",
             "classification": "Security Vulnerability",
             "evidence": (f"FinalSecurity observation {obs.get('pattern')} at "
-                         f"{path}:{line} (line hash {obs.get('line_hash')})"),
+                         f"{path}:{line} (line hash {obs.get('line_sha256')})"),
             "affected_files": [f"{path}:{line}"],
             "impact": "Credential-shaped material present in fixture source (pipeline-derived).",
             "root_cause": "Deterministic scanner observation mapped by the benchmark pipeline.",
@@ -517,12 +610,12 @@ def _execute_once(fixture_dir, candidate_paths, config, timeout, workdir):
     if drift:
         return None, steps, drift
 
+    # No exception is ever passed: the benchmark must exercise the real
+    # blocker path. A bypass-dependent READY is not a successful benchmark.
     raw_v = _run_step("verdict",
                       [sys.executable, candidate_paths["verdict"], str(findings_path),
                        "--proposed", "READY TO SHIP",
-                       "--profile", config.get("verdict_profile", "Library"),
-                       "--security-exception",
-                       config.get("verdict_exception", "tiny-app pipeline fixture")],
+                       "--profile", config.get("verdict_profile", "API")],
                       workdir, timeout)
     steps.append(raw_v)
     if raw_v["timed_out"]:
@@ -553,7 +646,7 @@ def _execute_once(fixture_dir, candidate_paths, config, timeout, workdir):
             "files_scanned": report.get("files_scanned"),
             "observations": sorted(
                 [{"pattern": o.get("pattern"), "path": o.get("path"),
-                  "line": o.get("line"), "line_hash": o.get("line_hash")}
+                  "line": o.get("line"), "line_hash": o.get("line_sha256")}
                  for o in observations if isinstance(o, dict)],
                 key=lambda o: (o["path"] or "", o["line"] or 0, o["pattern"] or "")),
             "pattern_set_digest": report.get("pattern_set_digest"),
