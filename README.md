@@ -1,12 +1,19 @@
 <div align="center">
 
 <a href="https://github.com/dratiux/Final">
-  <img src="assets/final-logo-dark.png" alt="Final" width="468" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/final-logo-dark.png" />
+    <img src="assets/final-logo-light.png" alt="Final" width="468" />
+  </picture>
 </a>
 
 <p>&nbsp;</p>
 
-**Useful by default. Extensible by design. Governed by evidence.**
+**Final — The AI-Powered Project Workflow Orchestrator**
+
+*Governed by Evidence.*
+
+Useful by Default. Extensible by Design. Governed by Evidence.
 
 [![Release](https://img.shields.io/github/v/release/dratiux/Final?style=flat)](https://github.com/dratiux/Final/releases)
 [![License](https://img.shields.io/badge/License-MIT-1A2332?style=flat)](https://github.com/dratiux/Final/blob/main/LICENSE)
@@ -19,10 +26,10 @@
 ---
 
 **Final** is the parent product and workflow orchestrator for the complete
-project lifecycle. It coordinates eight official stages — Discovery,
-Requirements, Architecture, Design, Planning, Development, Verification and
-Delivery — with one canonical Project State, evidence-bound approvals, and
-deterministic verification.
+project lifecycle. It orchestrates a governed lifecycle across eight official
+stages — Discovery, Requirements, Architecture, Design, Planning, Development,
+Verification and Delivery — with one canonical Project State, evidence-bound
+approvals, and deterministic verification.
 
 Final is built for people and teams who want an AI-assisted workflow that
 keeps its promises checkable: every stage produces artifacts, every
@@ -152,7 +159,42 @@ See [SECURITY.md](SECURITY.md) for responsible disclosure. Final performs read-o
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+Software components in this repository are distributed under the MIT License.
+See [LICENSE](LICENSE) for the complete terms.
+
+## Copyright and Attribution
+
+Copyright © 2026 Abdullah K. All rights reserved for original Final project
+materials, including project documentation, original branding, visual identity,
+and first-party assets, except where otherwise stated.
+
+This repository distinguishes the following categories:
+
+- **Original Final project materials.** The lifecycle architecture, stage
+  contracts, orchestration and governance engines, release tooling and
+  documentation were created for this project by its author.
+- **Original branding and visual identity.** The Final name and the logo
+  variants (`assets/final-logo-dark.png`, `assets/final-logo-light.png`) are
+  original project branding. Including them does not grant trademark rights
+  beyond the terms in [LICENSE](LICENSE).
+- **First-party documentation and assets.** Text, diagrams and reference
+  material authored for this project.
+- **Software distributed under the repository license.** First-party source
+  code under `skills/`, `scripts/`, `plugin/` and `hosts/` is distributed under
+  the MIT License in [LICENSE](LICENSE).
+- **Third-party software, libraries, trademarks and externally sourced
+  materials.** These remain the property of their respective owners and are
+  subject to their own licenses and attribution requirements. This repository
+  has no third-party runtime dependencies: the Python tooling uses only the
+  standard library, and the OpenCode plugin declares no npm dependencies.
+  References to other products, agents, platforms or frameworks are for
+  identification and compatibility only and do not imply affiliation or
+  endorsement.
+
+This section records provenance and attribution. It does not modify, extend or
+override the [MIT License](LICENSE); where it and the license differ, the
+license governs. Any upstream notices introduced with third-party material must
+be preserved.
 
 ---
 
