@@ -1,0 +1,80 @@
+{
+  "phase": "P62",
+  "date": "2026-12-19",
+  "classification": "P62_REPOSITORY_INTEGRATED_CATALOG_PENDING",
+  "git": {
+    "entry": {
+      "branch": "maintenance/p61-post-release-audit",
+      "head": "600805bc74e1117ad433b602060bbf9ccb84abdd",
+      "origin_main": "488d7eaf708e6a75ec0cf6fc1ac500c62fdfffc4"
+    },
+    "final": {
+      "main": "b11943aee3ed74cb7d7b0e051f348f55a6dc58da",
+      "implementation_commit": "92d3ebf918b9e11c5c6d4360dfbba83402f70bfc",
+      "pull_request": 3,
+      "pr_url": "https://github.com/dratiux/Final/pull/3",
+      "merged_at": "2026-12-19T00:24:33Z"
+    },
+    "published_tags_unchanged": {
+      "v7.0.1": "872e39334f3f93a78ed7e028a43bfcbc36f22b7f",
+      "v7.0.0": "9cfcd8143585d8c0c8e4e7ff40c7138f399b59cb",
+      "v6.2.1": "2d234acbc83d4a6a7df2f608105b23c6f66e2bb2"
+    }
+  },
+  "findings": [
+    {"id": "F-01", "status": "VERIFIED_REMEDIATED"},
+    {"id": "F-02", "status": "VERIFIED_REMEDIATED"},
+    {"id": "F-03", "status": "VERIFIED_REMEDIATED"},
+    {"id": "F-04", "status": "VERIFIED_REMEDIATED"},
+    {"id": "F-05", "status": "PARTIALLY_RESOLVED", "detail": "release_gate.py + release-gate.yml implemented; platform environment/tag ruleset owner-configured", "owner_action": "configure release environment and tag ruleset"},
+    {"id": "F-06", "status": "REMEDIATED", "detail": "actions pinned to verified commit SHAs"},
+    {"id": "F-14", "status": "VERIFIED_REMEDIATED", "detail": "skills CLI reports 9 skills"},
+    {"id": "F-15", "status": "VERIFIED_REMEDIATED"},
+    {"id": "F-16", "status": "EXTERNAL_ACTION_REQUIRED", "detail": "live catalog unchanged: 12 entries"}
+  ],
+  "tests": {
+    "deterministic_self_tests": {"status": "PASS", "count": 43},
+    "plugin": {"status": "PASS", "count": 14},
+    "installer_suite": {"status": "PASS"},
+    "skills_cli_discovery": {"status": "PASS", "detail": "Found 9 skills"},
+    "integrity_validator": {"status": "PASS"},
+    "spec_drift": {"status": "PASS"},
+    "spec_drift_adversarial": {"status": "PASS", "detail": "25/25"},
+    "identity_scan": {"status": "PASS"},
+    "branding": {"status": "PASS"},
+    "documentation_links": {"status": "PASS", "count": 65},
+    "version_sync": {"status": "PASS", "version": "7.0.1"},
+    "benchmarks": {"status": "PASS"},
+    "tiny_app_pipeline": {"status": "PASS"},
+    "pr_ci_run": {"id": 50417549137, "status": "PASS", "aggregate": "PASS_WITH_INTEGRATION_SKIPPED"},
+    "post_merge_ci_run": {"id": 50417800692, "status": "PASS"},
+    "hosted_protected_integration": {"status": "SKIPPED", "reason": "SKIPPED_ENVIRONMENT_NOT_QUALIFIED"},
+    "interactive_tui": {"status": "NOT RUN"},
+    "non_opencode_hosts": {"status": "NOT RUN"},
+    "privileged_tcb_reinstall": {"status": "NOT RUN", "reason": "administrator access"},
+    "release_gate_workflow_dispatch": {"status": "NOT RUN", "reason": "no release being published; protected environment not configured"}
+  },
+  "catalog": {
+    "url": "https://skills.sh/dratiux/final",
+    "observed": "2026-12-19",
+    "entries": 12,
+    "installs": 24,
+    "current_entries": ["final", "final-design", "final-verification", "final-requirements", "final-architecture", "final-discovery"],
+    "missing_current": ["final-planning", "final-development", "final-delivery"],
+    "obsolete_entries": ["finalcode", "finaldeploy", "finalharness", "finalreview", "finalverify", "finalsecurity"],
+    "repository_corrected": true,
+    "changes_pushed": true,
+    "changes_merged": true,
+    "catalog_reindexed": false,
+    "obsolete_entries_removed": false,
+    "external_action_pending": true
+  },
+  "limitations": [
+    "skills.sh catalog reindex and removal require platform/owner action; no documented self-service mechanism",
+    "release environment and tag ruleset are owner-configured GitHub settings",
+    "protected TCB privileged reinstall pending administrator",
+    "interactive TUI and non-OpenCode host sessions unavailable",
+    "GitHub repository description/topics owner-applied"
+  ],
+  "release": {"new_release_published": false, "published_release_modified": false}
+}

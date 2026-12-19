@@ -1,0 +1,55 @@
+{
+  "artifact": "final.release-verification/1",
+  "schema_version": 1,
+  "project_id": "prj_final_repository_release",
+  "release": {
+    "product": "Final",
+    "version": "7.0.1",
+    "tag": "v7.0.1"
+  },
+  "commit": "b11943aee3ed74cb7d7b0e051f348f55a6dc58da",
+  "manifest_digest": "sha256:a1d9330e557aa00d4359b6a6856fed27a39001aaf73a4806048930a5c48df6d6",
+  "status": "complete",
+  "environment": {
+    "boundary": "release-gate operational test fixture; no owner approvals exist; it cannot authorize a release"
+  },
+  "checks": [
+    {
+      "id": "T-TEST",
+      "command": "test fixture - not a real check",
+      "exit_code": 0,
+      "output_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "result": "pass",
+      "mandatory": true
+    }
+  ],
+  "controls": [
+    {
+      "control_id": "CTRL-SEC-001",
+      "applicability": "applicable",
+      "result": "pass",
+      "justification": null
+    },
+    {
+      "control_id": "CTRL-REL-001",
+      "applicability": "applicable",
+      "result": "pass",
+      "justification": null
+    },
+    {
+      "control_id": "CTRL-ENV-001",
+      "applicability": "applicable",
+      "result": "pass",
+      "justification": null
+    },
+    {
+      "control_id": "CTRL-LEG-001",
+      "applicability": "retired",
+      "justification": "retired control",
+      "result": "not-evaluated"
+    }
+  ],
+  "limitations": [
+    "TEST FIXTURE - never a release candidate"
+  ]
+}
