@@ -41,11 +41,13 @@ No product artifact was changed.
 |---|---|
 | P64 branch | `maintenance/p64-public-identity-closure` |
 | P63 evidence merge | `a0ffb34` |
-| Pull Request | Opened and merged through normal governance (see `P64-RESULTS.json` for exact IDs) |
+| Pull Request | **#5** — https://github.com/dratiux/Final/pull/5 |
+| PR CI | Run **50425504013**: success |
+| Merge commit | **`4a2b33bc72a9005f532f63397e2961e17f832be3`** |
 
 ## 5. CI and validation
 
-Hosted CI on the P64 pull request: recorded in `P64-VALIDATION-MATRIX.md`. Local regression: all applicable suites pass. No skipped or unavailable test is reported as passed.
+Hosted CI on the P64 pull request: run `50425504013` succeeded on head `bb65de7`. Local regression: all applicable suites pass. No skipped or unavailable test is reported as passed.
 
 ## 6. External limitations
 
@@ -55,4 +57,4 @@ Hosted CI on the P64 pull request: recorded in `P64-VALIDATION-MATRIX.md`. Local
 
 ## 7. Final repository state
 
-`main` contains the P64 evidence after merge. Published tags and releases are unchanged. No new tag or release was created.
+`main` contains the P64 evidence after the merge of PR #5 (`4a2b33b`). Published tags and releases are unchanged. No new tag or release was created.
