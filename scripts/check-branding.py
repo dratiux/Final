@@ -25,6 +25,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CANONICAL = "assets/final-logo-dark.png"
+APPROVED_VARIANTS = ("assets/final-logo-dark.png", "assets/final-logo-light.png")
 OBSOLETE = re.compile(r"assets/branding|finalcode-logo\.svg|branding/")
 PUBLIC_FILES = ("README.md", "CONTRIBUTING.md", "SECURITY.md", "SUPPORT.md",
                 "SUPPORTED.md", "CODE_OF_CONDUCT.md")
@@ -85,9 +86,9 @@ def check(root):
     assets = root / "assets"
     if assets.is_dir():
         extra = sorted(p.relative_to(root).as_posix() for p in assets.rglob("*")
-                       if p.is_file() and p.relative_to(root).as_posix() != CANONICAL)
+                       if p.is_file() and p.relative_to(root).as_posix() not in APPROVED_VARIANTS)
         if extra:
-            errors.append(f"assets/ contains files other than the canonical logo: {extra}")
+            errors.append(f"assets/ contains files other than the approved logo variants: {extra}")
     else:
         errors.append("assets/ directory is missing")
     for branding in root.rglob("branding"):
@@ -98,8 +99,11 @@ def check(root):
             errors.append(f"stage-specific logo asset: {stage_logo.relative_to(root)}")
     readme = root / "README.md"
     readme_text = readme.read_text(encoding="utf-8") if readme.is_file() else ""
-    if CANONICAL not in readme_text:
-        errors.append(f"README does not reference {CANONICAL}")
+    for variant in APPROVED_VARIANTS:
+        if variant not in readme_text:
+            errors.append(f"README does not reference {variant}")
+        elif not (root / variant).is_file():
+            errors.append(f"README references a missing asset: {variant}")
     for path in _public_files(root):
         text = path.read_text(encoding="utf-8", errors="replace")
         for lineno, line in enumerate(text.splitlines(), start=1):
@@ -116,8 +120,17 @@ def self_test():
         png = (b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + b"IHDR"
                + struct.pack(">II", 2, 1) + b"\x08\x06\x00\x00\x00" + b"\x00" * 4)
         (tmp / "assets" / "final-logo-dark.png").write_bytes(png)
-        (tmp / "README.md").write_text("<img src=\"assets/final-logo-dark.png\" />\n", encoding="utf-8")
+        (tmp / "assets" / "final-logo-light.png").write_bytes(png)
+        (tmp / "README.md").write_text(
+            "<picture><source srcset=\"assets/final-logo-dark.png\" />"
+            "<img src=\"assets/final-logo-light.png\" /></picture>\n", encoding="utf-8")
         assert check(tmp) == [], check(tmp)
+        # Missing one approved variant reference is a violation.
+        (tmp / "README.md").write_text("<img src=\"assets/final-logo-dark.png\" />\n", encoding="utf-8")
+        assert any("final-logo-light.png" in e for e in check(tmp))
+        (tmp / "README.md").write_text(
+            "<picture><source srcset=\"assets/final-logo-dark.png\" />"
+            "<img src=\"assets/final-logo-light.png\" /></picture>\n", encoding="utf-8")
         # A second logo file violates the single-logo rule.
         (tmp / "assets" / "other.png").write_bytes(png)
         assert any("other.png" in e for e in check(tmp))
