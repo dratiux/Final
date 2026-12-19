@@ -409,10 +409,13 @@ def _unicode_scan_targets(skill_root):
     (no sibling ``final`` package) scans only its own package."""
     pkg = os.path.abspath(skill_root)
     parent = os.path.dirname(pkg)
+    # An ecosystem exists only when the package lives in an actual skills
+    # root (a directory named "skills"). Otherwise an unrelated sibling tree
+    # elsewhere on the machine (e.g. /tmp) would leak into the scan.
     siblings = [d for d in os.listdir(parent)
                 if os.path.isdir(os.path.join(parent, d))
                 and os.path.isfile(os.path.join(parent, d, "SKILL.md"))]
-    ecosystem = len(siblings) > 1
+    ecosystem = os.path.basename(parent) == "skills" and len(siblings) > 1
     if ecosystem:
         roots = [
             os.path.join(parent, d)
@@ -462,6 +465,41 @@ def check_unicode_hygiene(skill_root):
     return hits, scanned
 
 
+def check_frontmatter(skill_root):
+    """SKILL.md frontmatter must be valid simple YAML (the skills CLI parses it).
+
+    Catches the real defect where an unquoted colon-space in a description makes
+    the whole skill unparseable and silently uninstallable.
+    """
+    issues = []
+    skill_md = os.path.join(skill_root, "SKILL.md")
+    try:
+        lines = open(skill_md, encoding="utf-8", errors="replace").read().splitlines()
+    except OSError:
+        return []
+    if not lines or lines[0].strip() != "---":
+        return [{"type": "missing_frontmatter", "file": "SKILL.md"}]
+    try:
+        end = lines.index("---", 1)
+    except ValueError:
+        return [{"type": "unterminated_frontmatter", "file": "SKILL.md"}]
+    own = os.path.basename(os.path.abspath(skill_root))
+    for lineno, line in enumerate(lines[1:end], start=2):
+        if not line.strip() or line.strip().startswith("#"):
+            continue
+        if ":" not in line:
+            issues.append({"type": "invalid_frontmatter_line", "line": lineno, "content": line[:90]})
+            continue
+        key, value = line.split(":", 1)
+        value = value.strip()
+        quoted = len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'"
+        if not quoted and ": " in value:
+            issues.append({"type": "unquoted_colon", "line": lineno, "key": key, "content": line[:90]})
+        if key == "name" and value.strip("\"'") != own:
+            issues.append({"type": "name_mismatch", "line": lineno, "expected": own, "actual": value})
+    return issues
+
+
 def validate(skill_root):
     md_files = [p for p in all_md_files(skill_root)
                 if not any(part in HISTORICAL_DIRS for part in Path(p).parts)]
@@ -478,9 +516,11 @@ def validate(skill_root):
     broken = check_broken_references(md_files, skill_root)
     outdated = check_outdated_versions(md_files, skill_root, current_ver)
     orphans = check_orphans(md_files, skill_root)
+    frontmatter = check_frontmatter(skill_root)
     unicode_hits, unicode_scanned = check_unicode_hygiene(skill_root)
     result["broken_references"] = broken
     result["orphaned_files"] = orphans
+    result["frontmatter_issues"] = frontmatter
     # Outdated version strings are warnings, not errors: a version inside a
     # behavioral note ("identical to v1.9.0 behavior") is legitimate, and the
     # script cannot tell that context from a stale declaration. Report every
@@ -497,10 +537,11 @@ def validate(skill_root):
     result["errors"] = {
         "broken_references": len(broken),
         "orphaned_files": len(orphans),
+        "frontmatter": len(frontmatter),
         "unicode_hygiene": len(unicode_hits),
     }
     result["warnings"] = {"outdated_versions": len(outdated)}
-    result["total_errors"] = len(broken) + len(orphans) + len(unicode_hits)
+    result["total_errors"] = len(broken) + len(orphans) + len(frontmatter) + len(unicode_hits)
     result["total_warnings"] = len(outdated)
     result["ok"] = result["total_errors"] == 0
     return result
@@ -528,7 +569,12 @@ def self_test():
         os.makedirs(os.path.join(tmp, "core", "archive"))
         os.makedirs(os.path.join(tmp, "references"))
         good = os.path.join(tmp, "SKILL.md")
+        # The skills CLI parses this frontmatter as YAML: quote colon-bearing values.
         open(good, "w", encoding="utf-8").write(
+            "---\n"
+            "name: " + os.path.basename(tmp) + "\n"
+            "description: \"Fixture: valid frontmatter\"\n"
+            "---\n"
             "# Test\n\nVersion: 5.2.0\n\n"
             "Use `core/decision-engine.md`, `references/*.md`, "
             "and `core/archive/old.md`.\n")
@@ -570,6 +616,8 @@ def self_test():
         tmp2 = tmp + "_clean"
         os.makedirs(tmp2)
         open(os.path.join(tmp2, "SKILL.md"), "w", encoding="utf-8").write(
+            "---\nname: " + os.path.basename(tmp2) + "\n"
+            "description: \"Clean fixture\"\n---\n"
             "# Test\n\nVersion: 5.2.0\n\nSee `a.md`.\n")
         open(os.path.join(tmp2, "a.md"), "w", encoding="utf-8").write(
             "ok; identical to v1.9.0 behavior — § → ✓ visible unicode\n"
@@ -584,11 +632,13 @@ def self_test():
         for d in ("finalcode", "final"):
             os.makedirs(os.path.join(eco, d))
         open(os.path.join(eco, "finalcode", "SKILL.md"), "w", encoding="utf-8").write(
+            "---\nname: finalcode\ndescription: \"Eco fixture\"\n---\n"
             "# T\n\nVersion: 5.2.0\n\nSee `b.md`.\n")
         open(os.path.join(eco, "finalcode", "b.md"), "w", encoding="utf-8").write("ok — §\n")
         bad_lines = "".join("bad%sx\n" % c for c in
                             ("\u00ad", "\u200b", "\u200c", "\u200d", "\u2060", "\ufeff", "\u202e"))
         open(os.path.join(eco, "final", "SKILL.md"), "w", encoding="utf-8").write(
+            "---\nname: final\ndescription: \"Eco sibling\"\n---\n"
             "# F\n\n" + bad_lines)
         r3 = validate(os.path.join(eco, "finalcode"))
         found = {h["codepoint"] for h in r3["unicode_hygiene"]["prohibited_characters"]}
@@ -598,11 +648,22 @@ def self_test():
         solo = os.path.join(tmp, "solo")
         os.makedirs(solo)
         open(os.path.join(solo, "SKILL.md"), "w", encoding="utf-8").write(
+            "---\nname: solo\ndescription: \"Solo fixture\"\n---\n"
             "# T\n\nVersion: 5.2.0\n\nSee `b.md`.\n")
         open(os.path.join(solo, "b.md"), "w", encoding="utf-8").write("bad\u00adx\n")
         r4 = validate(solo)
         assert {h["codepoint"] for h in r4["unicode_hygiene"]["prohibited_characters"]} == {"U+00AD"}, r4["unicode_hygiene"]
         assert len(r2["outdated_version_warnings"]) == 1, r2  # warning, not error
+        # Unquoted colon-space in a description makes the skill uninstallable.
+        bad_fm = os.path.join(tmp, "badfm")
+        os.makedirs(bad_fm)
+        open(os.path.join(bad_fm, "SKILL.md"), "w", encoding="utf-8").write(
+            "---\nname: badfm\ndescription: has a colon: right here\n---\n"
+            "# B\n\nVersion: 5.2.0\n\nSee `x.md`.\n")
+        open(os.path.join(bad_fm, "x.md"), "w", encoding="utf-8").write("x\n")
+        r5 = validate(bad_fm)
+        assert any(i["type"] == "unquoted_colon" for i in r5["frontmatter_issues"]), r5["frontmatter_issues"]
+        assert not r5["ok"]
         shutil.rmtree(tmp2)
         # A Git worktree marks the repo root with a .git *file*, not a directory.
         wt = os.path.join(tmp2, "worktree")

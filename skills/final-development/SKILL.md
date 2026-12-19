@@ -1,6 +1,6 @@
 ---
 name: final-development
-description: Development stage of Final (stage 6 of 8). Implements the approved plan: repository inspection, code and artifact changes, tests, refactoring, build/type checks and a hash-pinned change manifest (`final.change-manifest/1`, `final.development-record/1`) behind a pre-read credential gate. Invoked by /final or independently by /final-development; it never advances to Verification on its own.
+description: "Development stage of Final (stage 6 of 8). Implements the approved plan: repository inspection, code and artifact changes, tests, refactoring, build/type checks and a hash-pinned change manifest (`final.change-manifest/1`, `final.development-record/1`) behind a pre-read credential gate. Invoked by /final or independently by /final-development; it never advances to Verification on its own."
 ---
 
 # Final Development Stage

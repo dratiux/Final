@@ -1,6 +1,6 @@
 ---
 name: final-discovery
-description: Discovery stage of Final (stage 1 of 8). Frames the problem, stakeholders, constraints, success signals and unknowns, and produces the approved discovery baseline (`final.discovery-spec/1`). Invoked by /final or independently by /final-discovery; it never advances to Requirements on its own.
+description: "Discovery stage of Final (stage 1 of 8). Frames the problem, stakeholders, constraints, success signals and unknowns, and produces the approved discovery baseline (`final.discovery-spec/1`). Invoked by /final or independently by /final-discovery; it never advances to Requirements on its own."
 ---
 
 # Final Discovery Stage

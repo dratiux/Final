@@ -1,6 +1,6 @@
 ---
 name: final
-description: Final - the parent product and workflow orchestrator. Runs the eight-stage project lifecycle (Discovery, Requirements, Architecture, Design, Planning, Development, Verification, Delivery) from a natural-language request, keeps persistent Project State, and gates consequential work on evidence-bound approvals. /final is the main entry point; /final-<stage> runs one stage independently.
+description: "Final - the parent product and workflow orchestrator. Runs the eight-stage project lifecycle (Discovery, Requirements, Architecture, Design, Planning, Development, Verification, Delivery) from a natural-language request, keeps persistent Project State, and gates consequential work on evidence-bound approvals. /final is the main entry point; /final-<stage> runs one stage independently."
 ---
 
 # Final — Parent Product and Workflow Orchestrator

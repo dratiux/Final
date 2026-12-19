@@ -1,6 +1,6 @@
 ---
 name: final-delivery
-description: Delivery stage of Final (stage 8 of 8). Prepares and validates the release: version synchronization, hash-pinned delivery manifest, rollback plan, release notes, governance revalidation and final delivery approval (`final.delivery-manifest/1`). Invoked by /final or independently by /final-delivery. Deployment execution is not implemented and is always refused.
+description: "Delivery stage of Final (stage 8 of 8). Prepares and validates the release: version synchronization, hash-pinned delivery manifest, rollback plan, release notes, governance revalidation and final delivery approval (`final.delivery-manifest/1`). Invoked by /final or independently by /final-delivery. Deployment execution is not implemented and is always refused."
 ---
 
 # Final Delivery Stage
