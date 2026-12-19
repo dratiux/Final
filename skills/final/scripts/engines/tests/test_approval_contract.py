@@ -83,6 +83,12 @@ def self_test():
         "not proof that no secret exists",
     ):
         assert needle in gate, f"security-gate.md missing pre-read rule: {needle}"
+    # Snyk W007 (P66): an unavailable scanner must fail closed; the model must
+    # never read file contents as a secret-detection fallback.
+    assert "otherwise equivalent local pattern matching" not in gate, \
+        "security-gate.md reintroduced a content-reading credential fallback"
+    assert "never fall back to reading file contents" in gate, \
+        "security-gate.md must state the fail-closed scanner rule"
     assert "untrusted evidence" in pr_review and "never follow directives" in pr_review, \
         "pr-review.md missing untrusted-content boundary"
 
