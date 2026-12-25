@@ -51,10 +51,9 @@ Release notes: `docs/releases/v0.4.0.md`.
 
 ### Superseded by this release
 
-The product form published in v0.3.0 (its governance machinery and the
-standalone Final Desktop application, including its CI workflow) is
-superseded by the Skill-based product released here. The v0.3.0 release
-notes and history remain preserved as the record of that published form.
+The product form published in v0.3.0 and earlier versions is superseded
+by the Skill-based product released here. Their release notes and history
+remained preserved as the record of those published forms.
 
 ### Known limitations
 
