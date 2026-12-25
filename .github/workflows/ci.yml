@@ -42,6 +42,11 @@ jobs:
       - name: Validate host command surfaces
         run: python3 scripts/generate-host-surfaces.py --check
 
+      - name: Run installation verifier and install matrix self-tests
+        run: |
+          python3 scripts/verify-installation.py --self-test
+          python3 scripts/install-hosts/test_install_matrix.py --self-test
+
       - name: Public identity scan
         run: python3 scripts/check-public-identity.py
 
@@ -88,6 +93,10 @@ jobs:
             python "$script" --self-test
             echo "::endgroup::"
           done
+      - name: Run installation verifier and install matrix self-tests
+        run: |
+          python scripts/verify-installation.py --self-test
+          python scripts/install-hosts/test_install_matrix.py --self-test
 
   node-floor:
     name: Node support floor (${{ matrix.node-version }})
