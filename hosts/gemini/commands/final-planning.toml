@@ -1,0 +1,2 @@
+description = "Final Planning stage (5/8): run only this stage"
+prompt = "Run only the Final Planning stage for this request. Follow skills/final-planning/SKILL.md. Do the planning process as written there. Report the result and the outputs; the recommended next stage is **Development**. Then stop without starting the next stage. Request: {{args}}"

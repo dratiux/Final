@@ -1,0 +1,2 @@
+description = "Final Discovery stage (1/8): run only this stage"
+prompt = "Run only the Final Discovery stage for this request. Follow skills/final-discovery/SKILL.md. Do the discovery process as written there. Report the result and the outputs; the recommended next stage is **Requirements**. Then stop without starting the next stage. Request: {{args}}"

@@ -1,0 +1,2 @@
+description = "Final Delivery stage (8/8): run only this stage"
+prompt = "Run only the Final Delivery stage for this request. Follow skills/final-delivery/SKILL.md. Do the delivery process as written there. Report the result and the outputs; this is the end of the eight stages. Then stop without starting the next stage. Request: {{args}}"
