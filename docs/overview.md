@@ -2,20 +2,18 @@
 
 ## What Final is
 
-Final is a Skill for working on projects. It takes a natural-language
-request — "build me X", "improve this system", "investigate this question" —
-and walks the work through eight stages so that it stays understood,
-specified, planned, built, checked, and explained.
-
-Final is **not** an application, and it is **not** a governance framework.
-There is no Final desktop application, web product, or runtime. There are no
-approval classes, authority hierarchies, evidence registries, or compliance
-ceremonies. The agent in the current
-environment (OpenCode, Codex, Claude Code, Gemini CLI, or any other agent)
-is the runtime: it follows the stage instructions, uses the tools the
-environment provides, and talks to the owner in plain language. When a
-capability the stage would like (a test runner, a browser, a CI service) is
-not available, Final says so explicitly and records the limitation.
+Final is a practical AI Skill and optional plugin that guides projects
+through a structured eight-stage lifecycle. It works with any AI coding
+agent: the agent in your current environment (OpenCode, Codex, Claude
+Code, Gemini CLI, or any other host) is the runtime. You give Final a
+natural-language request — "build me X", "improve this system", "investigate
+this question" — and it walks the work from initial discovery to final
+delivery, staying understood, specified, planned, built, checked, and
+explained. The agent follows the stage instructions as natural-language
+rules, uses the tools the environment provides, and talks to the owner in
+plain language. When a capability a stage would like (a test runner, a
+browser, a CI service) is not available, Final says so explicitly and
+records the limitation.
 
 ## Who it is for
 

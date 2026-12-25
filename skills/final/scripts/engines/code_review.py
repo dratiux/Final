@@ -851,7 +851,7 @@ def review(root, base, *, target=None, working_tree=False, merge_base=False,
                     "reviewed_source_files": analyzed_python,
                     "clean": (status == "complete" and not deduped
                               and analyzed_python > 0),
-                    "approval": "none (Governance is the approval authority)"},
+                    "approval": "none (review findings never approve lifecycle work)"},
         "digest": None,
     }
     artifact["digest"] = review_digest(artifact)
