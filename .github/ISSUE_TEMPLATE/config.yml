@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions & Discussions
+    url: https://github.com/dratiux/Final/discussions
+    about: Ask questions, share ideas, and discuss Final
+  - name: Security reports
+    url: https://github.com/dratiux/Final/security/advisories/new
+    about: Report a vulnerability privately (never in a public issue)

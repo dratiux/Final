@@ -1,0 +1,132 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  deterministic:
+    name: Deterministic validation (no privileges)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.x"
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "20"
+
+      - name: Validate skill integrity (all nine skills)
+        run: python3 skills/final/scripts/engines/validate_skill_integrity.py
+
+      - name: Run deterministic script self-tests
+        run: |
+          for script in skills/final-*/scripts/*.py \
+                        skills/final/scripts/engines/*.py \
+                        skills/final/scripts/engines/tests/*.py; do
+            echo "::group::$script --self-test"
+            python3 "$script" --self-test
+            echo "::endgroup::"
+          done
+
+      - name: Validate host command surfaces
+        run: python3 scripts/generate-host-surfaces.py --check
+
+      - name: Public identity scan
+        run: python3 scripts/check-public-identity.py
+
+      - name: Single-brand identity check
+        run: python3 scripts/check-branding.py
+
+      - name: Documentation link check
+        run: python3 scripts/check-doc-links.py
+
+      - name: Validate version synchronization
+        run: python3 scripts/validate-version-sync.py
+
+      - name: Plugin registration tests
+        working-directory: plugin
+        run: node --test final.test.mjs
+
+  python-floor:
+    name: Python support floor (${{ matrix.python-version }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python-version: "3.9"
+            runner: ubuntu-22.04
+          - python-version: "3.x"
+            runner: ubuntu-latest
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Compile all Python sources
+        run: python -m compileall -q skills scripts
+      - name: Run the full deterministic inventory
+        run: |
+          for script in skills/final-*/scripts/*.py \
+                        skills/final/scripts/engines/*.py \
+                        skills/final/scripts/engines/tests/*.py; do
+            echo "::group::$script --self-test"
+            python "$script" --self-test
+            echo "::endgroup::"
+          done
+
+  node-floor:
+    name: Node support floor (${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ["18", "20"]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Plugin registration tests
+        working-directory: plugin
+        run: node --test final.test.mjs
+
+  aggregate:
+    name: Aggregate result
+    needs: [deterministic, python-floor, node-floor]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Summarize statuses
+        env:
+          DETERMINISTIC: ${{ needs.deterministic.result }}
+          PYTHON_FLOOR: ${{ needs.python-floor.result }}
+          NODE_FLOOR: ${{ needs.node-floor.result }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          def status(v):
+              return "PASS" if v == "success" else "FAIL"
+          det = status(os.environ.get("DETERMINISTIC", ""))
+          py = status(os.environ.get("PYTHON_FLOOR", ""))
+          node = status(os.environ.get("NODE_FLOOR", ""))
+          overall = "PASS" if det == "PASS" and py == "PASS" and node == "PASS" else "FAIL"
+          summary = {"deterministic": det, "python_floor": py, "node_floor": node, "overall": overall}
+          print(json.dumps(summary, indent=2))
+          sys.exit(0 if overall == "PASS" else 1)
+          PY
