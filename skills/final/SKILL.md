@@ -11,12 +11,11 @@ natural-language request — "build me X", "improve this system", "investigate
 this question" — and walks it through eight stages so the work stays
 understood, specified, planned, built, checked, and explained.
 
-Final is **not** an application, a state machine, or a governance framework.
-There is no engine that runs the stages, no approval authority, and no
-mandatory file format. The agent in the current environment (OpenCode, Codex,
-Claude Code, or any other agent) is the runtime; it follows the stage
-instructions below, uses whatever tools it has, and talks to the owner in
-plain language.
+Final is a way of working, not a piece of software to operate. There is no
+mandatory file format. The agent in the current environment (OpenCode,
+Codex, Claude Code, Gemini CLI, or any other agent) is the runtime; it
+follows the stage instructions below, uses whatever tools it has, and talks
+to the owner in plain language.
 
 ## The eight stages
 
@@ -160,17 +159,15 @@ docs/                          # human documentation
 The helper scripts are standard-library-only Python 3. They are optional
 cross-checks, never the source of truth for project state.
 
-## What Final deliberately is not
+## Invariants
 
-- Not an app. There is no Final desktop application or web product.
-- Not an orchestrator. Nothing schedules stages automatically; the agent and
-  the owner do.
-- Not a compliance system. There are no approval classes, signature
-  chains, evidence registries, or audit ceremonies. The owner's judgment,
-  expressed in the conversation, is the decision mechanism.
-- Not a single-purpose assistant. It is a lifecycle: eight named stages with
-  named outputs, whether the project is six months of engineering or a
-  weekend website.
+- Final is a lifecycle: eight named stages with named outputs, whether the
+  project is six months of engineering or a weekend website.
+- Stages are never scheduled and never advanced automatically: the agent and
+  the owner drive the work, one stage at a time.
+- Any decision Final cannot make on its own is an ask to the owner; the
+  answer, expressed in the conversation, is recorded and stands until
+  changed.
 
 If a request fits a single small action ("fix this typo", "rename this
 file"), Final is overkill; do the action directly. Final earns its length

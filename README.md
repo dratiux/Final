@@ -23,21 +23,22 @@
 
 ## 1. What Final is
 
-Final is a Skill for working on projects. It takes a natural-language request —
-"build me X", "improve this system", "investigate this question" — and walks
-the work through eight stages so that it stays understood, specified, planned,
-built, checked, and explained.
+Final is a practical AI Skill and optional plugin that guides projects
+through a structured eight-stage lifecycle. It works with any AI coding
+agent: you give Final a natural-language request — "build me X", "improve
+this system", "investigate this question" — and it walks the work from
+initial discovery to final delivery, keeping it understood, specified,
+planned, built, checked, and explained.
 
-Final is **not** an application: there is no Final desktop application,
-web product, or runtime. Final is **not** a governance framework: there are no
-approval classes, authority hierarchies, evidence registries, or
-compliance ceremonies. The agent in the current
-environment (OpenCode, Codex, Claude Code, Gemini CLI, or any other agent)
-is the runtime: it follows the stage instructions, uses the tools the
-environment provides, and talks to the owner in plain language.
+Final ships as nine Skills that the agent in your current environment
+(OpenCode, Codex, Claude Code, Gemini CLI, or any other host) follows
+directly, using the tools the environment provides and talking to you in
+plain language. The agent is the runtime: it reads each stage's
+instructions, uses its own tools, and reports to the owner after every
+stage.
 
-The eight stages are never removed, merged, or renamed. A stage may be run
-with less depth for a tiny project, but the stage itself is still named.
+The eight stages are fixed. A stage may be run with less depth for a tiny
+project, but the stage itself is always named and its output recorded.
 
 ## 2. The eight stages
 
@@ -215,11 +216,12 @@ done
 
 ```
 skills/            nine skills: parent final + eight stages
-hosts/            per-host registration notes (opencode, gemini, claude-code, cursor, codex)
-plugin/           optional OpenCode registration plugin (private, unpublished)
-scripts/          repo hygiene and install scripts
-docs/            product documentation
-assets/          logo variants
+hosts/             per-host integration surfaces (opencode, gemini, claude-code, cursor, codex)
+.opencode/         repo-local OpenCode agent and command files
+plugin/            optional OpenCode plugin (independently versioned)
+scripts/           deterministic tooling: installers, generators, validators
+docs/              product documentation
+assets/            logo variants
 ```
 
 Architecture details: [Architecture](docs/architecture.md). The full
