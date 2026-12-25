@@ -1,0 +1,21 @@
+{
+  "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
+  "notGrouped": "bottom",
+  "groupings": [
+    {
+      "title": "Current skills",
+      "description": "The parent orchestrator and the eight stage skills.",
+      "skills": [
+        "final",
+        "final-discovery",
+        "final-requirements",
+        "final-architecture",
+        "final-design",
+        "final-planning",
+        "final-development",
+        "final-verification",
+        "final-delivery"
+      ]
+    }
+  ]
+}
