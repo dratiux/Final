@@ -4,12 +4,14 @@ All notable changes to Final are documented in this file.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.4.0] - Unreleased
+## [0.4.0] - 2026-12-25
 
-Final is now a practical eight-stage Skill: the original eight-stage
-project lifecycle (Discovery → Requirements → Architecture → Design →
-Planning → Development → Verification → Delivery) is preserved exactly,
-each stage keeping its purpose, activities, outputs, and relationships.
+Final is a practical AI Skill and optional plugin that guides projects
+through a structured eight-stage lifecycle (Discovery → Requirements →
+Architecture → Design → Planning → Development → Verification →
+Delivery), from initial discovery to final delivery. The current product:
+the nine Skills below, host command surfaces, the optional OpenCode
+plugin, and the deterministic helper tools.
 Release notes: `docs/releases/v0.4.0.md`.
 
 ### Changed
@@ -47,14 +49,12 @@ Release notes: `docs/releases/v0.4.0.md`.
   review, semantic map, artifact identity, findings validation, skill
   integrity validation), each with a `--self-test` entry point.
 
-### Removed
+### Superseded by this release
 
-- The governance machinery retired in this line: approval chains,
-  authority hierarchies, evidence registries, a persistent project-state
-  model, the stage runner, the orchestrator engine, and the specs contract
-  set (as shipped in `v0.3.0`).
-- The standalone Final Desktop application and its CI workflow (as shipped
-  in `v0.3.0`).
+The product form published in v0.3.0 (its governance machinery and the
+standalone Final Desktop application, including its CI workflow) is
+superseded by the Skill-based product released here. The v0.3.0 release
+notes and history remain preserved as the record of that published form.
 
 ### Known limitations
 
