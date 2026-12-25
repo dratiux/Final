@@ -8,7 +8,8 @@ eight-stage workflow expressed as Skills.
 | [Overview](overview.md) | What Final is, who it is for, what makes it different. |
 | [The eight-stage lifecycle](lifecycle.md) | The eight stages in order, how they relate, and how to move between them. |
 | [Commands](commands.md) | The command surface: `/final` and the eight stage commands. |
-| [Installation](installation.md) | Requirements and installation paths. |
+| [Installation](installation.md) | Requirements and installation paths (human-facing). |
+| [AI agent installation guide](installation/AI-INSTALLATION.md) | The authoritative environment-detection, install, verification, and removal procedure an AI agent follows; the README's copy-ready prompt points here. |
 | [Hosts](hosts.md) | Host support and its verified limits. |
 | [Architecture](architecture.md) | The repository as implemented. |
 | [Verification](verification.md) | What the Verification stage checks and reports. |
