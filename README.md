@@ -153,6 +153,63 @@ npx skills add dratiux/Final --list   # list without installing
 
 Manual installation: copy the skill directories (`skills/`) into a Skills
 directory your agent scans. Details in [Installation](docs/installation.md).
+Or let your AI agent do the install — copy-ready prompt in
+[§8.5](#85-install-final-with-your-ai-agent); the authoritative procedure
+lives in [docs/installation/AI-INSTALLATION.md](docs/installation/AI-INSTALLATION.md).
+
+## 8.5 Install Final with Your AI Agent
+
+If your AI agent can read and write files and run commands, open a session
+inside your project — or any clone of this repository — and paste the prompt
+below. The agent follows
+[docs/installation/AI-INSTALLATION.md](docs/installation/AI-INSTALLATION.md);
+the README deliberately keeps no copy of that logic.
+
+```text
+Install the Final AI skills for the owner of this environment.
+
+1. Detect the environment: which AI host this agent is (OpenCode, Claude
+   Code, Cursor, Codex CLI, Gemini CLI, or other), whether it runs in a
+   Final checkout, the requested scope (project or global), and any
+   existing Final artifacts (skills directories,
+   .final-host-install.json, managed blocks, .opencode/ plugin files).
+2. Read docs/installation/AI-INSTALLATION.md in full and follow it
+   exactly. It is the source of truth; do not invent commands, paths, or
+   flags it does not contain.
+3. Choose the install scope using the detection rules in that document;
+   ask the owner at most one question, and only if the scope is still
+   genuinely ambiguous.
+4. Inspect the existing installation state before writing anything.
+5. Install the complete nine-skill unit: final (parent) and
+   final-discovery, final-requirements, final-architecture,
+   final-design, final-planning, final-development, final-verification,
+   final-delivery. Never omit or skip a stage.
+6. Install optional integrations (for example the OpenCode plugin) only
+   when the detected host supports them and this repository documents the
+   method. Never modify or remove unrelated existing plugins.
+7. Verify before reporting, exactly as documented:
+   python3 scripts/verify-installation.py --skills-dir <dir>
+     --version <version> --repo <checkout>
+   for the skills tree, and scripts/install-hosts.py --verify for
+   adapter-style installs. All nine skills must be present with valid
+   metadata, references must resolve, and the version must match.
+   Without a passing verification there is no success to report.
+8. Report per skill and per integration using exactly these status
+   labels: "Installed", "Already installed and verified", "Not
+   supported", "Not installed", or "Failed" — each with a one-line
+   reason and the commands actually run.
+
+Safety rules: never delete or overwrite user files, configuration, or
+plugins; never change a configuration file without explicit approval;
+no sudo or privilege escalation; never handle, print, or store
+credentials; never claim success without step 7 passing. Before any
+overwrite, conflict, removal, or privileged operation, ask the owner
+first.
+```
+
+Human-only details (authentication, per-host quirks, uninstall) stay in
+[Installation](docs/installation.md) and
+[docs/installation/AI-INSTALLATION.md](docs/installation/AI-INSTALLATION.md).
 
 ## 9. Hosts
 
@@ -193,6 +250,9 @@ create any workflow state by themselves.
 | `artifact_identity.py` | `skills/final/scripts/engines/` | Canonical, bounded hashing used for release artifacts and change-manifest verification. |
 | `validate_findings.py` | `skills/final/scripts/engines/` | Finding schema, IDs, severities, and optional score/grade agreement. |
 | `validate_skill_integrity.py` | `skills/final/scripts/engines/` | Checks every skill's SKILL.md: name/description frontmatter, Version line, and broken/orphaned file references. |
+| `verify-installation.py` | `scripts/` | Method-agnostic verifier for an installed nine-skill unit: presence of all nine skills, frontmatter metadata, version coherence, byte drift vs the checkout, reference resolution, hidden Unicode. Exit 0/1/2. |
+| `install-hosts.py` | `scripts/` | Multi-host adapter installer (OpenCode, Claude Code, Cursor, Codex CLI, Gemini CLI): dry-run by default, conflict preflight, ownership journal, managed-block preservation, `--verify` and `--uninstall`. |
+| `test_install_matrix.py` | `scripts/install-hosts/` | Deterministic install matrix (core install, detection, optional plugin, safety, verification failure modes) in temporary directories. |
 | Stage helpers (e.g. `requirements_stage.py`, `verification_stage.py`, `delivery_stage.py`) | `skills/final-*/scripts/` | Structural validation of stage artifacts (baseline, record, report, manifest). |
 
 Each tool has a `--self-test`. Details: [Code review](docs/code-review.md) and [Semantic map](docs/semantic-map.md).
@@ -210,6 +270,8 @@ python3 skills/final/scripts/engines/validate_skill_integrity.py
 for s in skills/final-*/scripts/*.py skills/final/scripts/engines/*.py skills/final/scripts/engines/tests/*.py; do
   python3 "$s" --self-test
 done
+python3 scripts/verify-installation.py --self-test
+python3 scripts/install-hosts/test_install_matrix.py --self-test
 ```
 
 ## 12. Repository structure
