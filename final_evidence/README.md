@@ -16,11 +16,11 @@ evidence commit). PR stays unmerged.
 - After (`after_suite.txt`): **17 passed, 4 failed** (21 self-test scripts —
   the same 18-script baseline inventory plus 3 new stdlib scripts:
   `final_config.py`, `final_review.py`, `tests/install_smoke.py`). The
-  `test_code_review.py` Windows failures were
-  fixed by pinning `core.autocrlf=false`/`core.eol=lf` in `_repo()` and
-  guarding symlink sub-assertions on a capability check (`_can_symlink`),
-  without loosening any assertion. The remaining Windows-only artifacts are
-  documented here; Linux CI is the real gate.
+  `test_code_review.py` Windows failures were fixed by pinning
+  `core.autocrlf=false`/`core.eol=lf` in `_repo()` and guarding symlink
+  sub-assertions on a capability check (`_can_symlink`), without loosening
+  any assertion. The remaining Windows-only artifacts are documented here;
+  Linux CI is the real gate.
 
 ## Item 1 — Skill-relative documented command paths
 
@@ -40,7 +40,7 @@ evidence commit). PR stays unmerged.
 - **Clean-temp install acceptance** (`item1_install.log`,
   `item1_install_smoke.txt`, `item1_all_skill_commands.txt`):
   `npx skills add https://github.com/dratiux/Final/tree/feat%2Ffinal-review-workflow
-   --agent claude-code -y` → 9 skills; `install_smoke.py --skills-dir ... --execute`
+  --agent claude-code -y` → 9 skills; `install_smoke.py --skills-dir ... --execute`
   → `50 documented commands, 16 unique scripts, 0 CWD-relative`; all **25**
   documented `SKILL.md` command lines executed verbatim (with only the
   documented `<...>`/`[...]` placeholders substituted) from a CWD outside
@@ -115,10 +115,14 @@ evidence commit). PR stays unmerged.
   `validate`/`replay` remain consistent.
 - **New tests**: `final_config.py --self-test` (each key, absent, 13
   malformed cases incl. bad indent, duplicate key, invalid severity/cap,
-  unknown key), and `_config_cases` in `tests/test_code_review.py` (5
+  unknown key), `_config_cases` in `tests/test_code_review.py` (5
   real-repo cases: ignore with baseline comparison, rules on/off,
   max_findings cap, fail_on_severity CLI exit 1 vs 0, malformed fallback;
-  each run/validate/replay).
+  each run/validate/replay), and `_con_rule_off_case` in
+  `tests/test_code_review.py` (the impact rule `WU08-CON-001` is
+  suppressed by `rules: WU08-CON-001: off`, recorded in
+  `run.config.final_yml.disabled_rules`; local rules are also gated by
+  the disabled set).
 
 ## Item 5 — Honest finding vocabulary
 
@@ -140,11 +144,11 @@ evidence commit). PR stays unmerged.
 
 - **Failing before / after** (`item6_changelog_before_after.txt`):
   `v0.1.0`, `v0.1.1`, `v0.3.0` release-tag links → HTTP 404; `v0.4.0` → 200.
-  0.1.0–0.3.0 detailed claims had no surviving tags/files in this repo.
+  0.1.0-0.3.0 detailed claims had no surviving tags/files in this repo.
 - **Fix**: 0.4.0 claims annotated with `v0.4.0` (`4f42117`) and concrete
   paths; 0.3.0 claims attributed solely to surviving
   `docs/releases/v0.3.0.md` with explicit no-tag/no-source-tree note;
-  0.1.0–0.2.0 condensed honestly; dead links removed.
+  0.1.0-0.2.0 condensed honestly; dead links removed.
   `scripts/check-doc-links.py` → 79 relative links OK, 0 dead links.
 
 ## Item 7 — Real README example + "Uses Final" badge
@@ -167,3 +171,5 @@ evidence commit). PR stays unmerged.
 This directory is committed to the branch for the unmerged PR; all
 per-item evidence above includes failing-before output, new test names,
 real workflow logs/comment, and before/after suite counts.
+
+Leave this PR unmerged.

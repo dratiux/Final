@@ -428,10 +428,11 @@ def _finding(rule, path, side, start, end, evidence, root_cause, source_lines,
 
 
 def _run_local_rules(tree, path, side, lines, source_lines, file_sha, target,
-                     change_digest, map_digest, findings, effective_cap=MAX_FINDINGS):
+                     change_digest, map_digest, disabled,
+                     effective_cap=MAX_FINDINGS):
     local_findings = []
     for rule in RULES:
-        if rule["rule_id"] == "WU08-CON-001" or rule["rule_id"] in _disabled:
+        if rule["rule_id"] == "WU08-CON-001" or rule["rule_id"] in disabled:
             continue
         if rule["rule_id"] == "WU08-COR-001":
             for start, end, evidence, cause in _unreachable(tree, lines):
@@ -536,10 +537,11 @@ def _module_reference(map_data, caller_file, old_path):
 
 def _removed_symbol_findings(map_data, root, target_commit, old_path, removed_names,
                              target_identity, change_digest, map_digest,
-                             changed_lines_by_file):
+                             changed_lines_by_file, disabled=frozenset()):
     """Impact findings for removed definitions referenced by mapped callers.
 
-    Returns (findings, truncated).
+    Returns (findings, truncated). WU08-CON-001 is skipped when its rule id
+    is in `disabled` (a .final.yml `rules: off` entry).
     """
     out = []
     truncated = False
@@ -589,6 +591,8 @@ def _removed_symbol_findings(map_data, root, target_commit, old_path, removed_na
             finding["confidence"] = (
                 "Moderate" if caller.get("status") in
                 ("resolved-internal", "ambiguous") else "Weak")
+            if finding["rule_id"] in disabled:
+                continue
             out.append(finding)
     return out, truncated
 
@@ -746,7 +750,8 @@ def review(root, base, *, target=None, working_tree=False, merge_base=False,
                 removed_findings, removed_truncated = _removed_symbol_findings(
                     map_data, root, target_commit, old_path,
                     set(_module_symbols(base_tree)), target_identity,
-                    change_digest, map_digest, changed_lines_by_file)
+                    change_digest, map_digest, changed_lines_by_file,
+                    _disabled)
                 findings.extend(removed_findings)
                 if removed_truncated:
                     limitations.append("removed-symbol caller list truncated")
@@ -822,7 +827,7 @@ def review(root, base, *, target=None, working_tree=False, merge_base=False,
         findings.extend(_run_local_rules(
             target_tree, path, "target", set(ranges["added_lines"]), source_lines,
             record["new_sha256"], target_identity, change_digest, map_digest,
-            findings, effective_cap=effective_cap))
+            _disabled, effective_cap=effective_cap))
         # Change-consistency rule against the semantic map.
         changed_lines_by_file[path] = set(ranges["added_lines"])
         if map_usable:
@@ -831,7 +836,8 @@ def review(root, base, *, target=None, working_tree=False, merge_base=False,
             removed_findings, removed_truncated = _removed_symbol_findings(
                 map_data, root, target_commit, old_path,
                 set(base_symbols) - set(target_symbols), target_identity,
-                change_digest, map_digest, changed_lines_by_file)
+                change_digest, map_digest, changed_lines_by_file,
+                _disabled)
             findings.extend(removed_findings)
             if removed_truncated:
                 limitations.append("removed-symbol caller list truncated")

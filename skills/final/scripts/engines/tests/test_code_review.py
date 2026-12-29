@@ -137,6 +137,25 @@ def _impact_rule_case(tmp):
     assert impact[0]["confidence"] in ("Moderate", "Weak")
 
 
+def _con_rule_off_case(tmp):
+    # rules: off must also suppress the impact rule WU08-CON-001.
+    repo, base = _repo(tmp, {"app.py": "def helper():\n    return 1\n",
+                             "caller.py": "from app import helper\n\ndef use():\n    return helper()\n"})
+    _write(repo, "app.py", "def other():\n    return 2\n")
+    artifact = cr.review(repo, base, working_tree=True)
+    impact = [f for f in artifact["findings"] if f["rule_id"] == "WU08-CON-001"]
+    assert impact, artifact["findings"]
+    _write(repo, ".final.yml", "rules:\n  WU08-CON-001: off\n")
+    artifact = cr.review(repo, base, working_tree=True)
+    ids = {f["rule_id"] for f in artifact["findings"]}
+    assert "WU08-CON-001" not in ids, ids
+    recorded = artifact["run"]["config"]["final_yml"]
+    assert recorded["present"] is True
+    assert recorded["disabled_rules"] == ["WU08-CON-001"], recorded
+    assert cr.validate_review(artifact, repo) == [], cr.validate_review(artifact, repo)
+    assert cr.replay_review(artifact, repo)["match"] is True
+
+
 def _change_modes(tmp):
     repo, base = _repo(tmp, {"old.py": "def old():\n    return 1\n",
                             "keep.py": "def keep():\n    return 2\n"})
@@ -547,6 +566,7 @@ def self_test():
         tmp = Path(tmpdir)
         _rule_cases(tmp)
         _impact_rule_case(tmp)
+        _con_rule_off_case(tmp)
         _change_modes(tmp)
         _semantic_cases(tmp)
         _docs_only_cases(tmp)
