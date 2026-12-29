@@ -14,6 +14,10 @@
 [![Release](https://img.shields.io/github/v/release/dratiux/Final?style=flat)](https://github.com/dratiux/Final/releases)
 [![License](https://img.shields.io/badge/License-MIT-1A2332?style=flat)](https://github.com/dratiux/Final/blob/main/LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/dratiux/Final/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/dratiux/Final/actions/workflows/ci.yml)
+[![Uses Final](https://img.shields.io/badge/Uses-Final-2E6B5E?style=flat)](https://github.com/dratiux/final-review-scratch)
+
+Uses Final: the linked public repository runs Final's deterministic review.
+Using Final does not mean Final audited, approved, or certified that repository.
 
 [Repository](https://github.com/dratiux/Final) · [Releases](https://github.com/dratiux/Final/releases) · [Documentation](docs/README.md) · [Security](SECURITY.md)
 
@@ -256,6 +260,50 @@ create any workflow state by themselves.
 | Stage helpers (e.g. `requirements_stage.py`, `verification_stage.py`, `delivery_stage.py`) | `skills/final-*/scripts/` | Structural validation of stage artifacts (baseline, record, report, manifest). |
 
 Each tool has a `--self-test`. Details: [Code review](docs/code-review.md) and [Semantic map](docs/semantic-map.md).
+
+## 10.5 A real example, reproducible today
+
+The public repository [dratiux/final-review-scratch](https://github.com/dratiux/final-review-scratch)
+contains one genuine static-analysis finding (`eval(user_input)` in `app.py:3`)
+alongside a docs-only change. With a Claude Code install of Final (or any
+flat install of the nine skills), set `CLAUDE_SKILL_DIR` to the directory
+containing the installed `final/SKILL.md` and run:
+
+```bash
+export CLAUDE_SKILL_DIR="$HOME/.claude/skills/final"   # Claude Code sets this in skills
+git -c core.autocrlf=false clone -q --branch demo-finding \
+  https://github.com/dratiux/final-review-scratch.git /tmp/final-example
+python3 "${CLAUDE_SKILL_DIR}/scripts/engines/code_review.py" review \
+  --root /tmp/final-example \
+  --base f52c070016032d82527c45685cf6b92aa98aa073 \
+  --target HEAD --output /tmp/final-example-review.json
+python3 "${CLAUDE_SKILL_DIR}/scripts/engines/code_review.py" validate \
+  --artifact /tmp/final-example-review.json --root /tmp/final-example
+python3 "${CLAUDE_SKILL_DIR}/scripts/engines/code_review.py" replay \
+  --artifact /tmp/final-example-review.json --root /tmp/final-example
+python3 "${CLAUDE_SKILL_DIR}/scripts/engines/code_review.py" findings \
+  --artifact /tmp/final-example-review.json
+```
+
+Rendered report (base `f52c0700` → target `e70c9d64`, digest
+`sha256:23ddc4d59e96c7a7d257cbb54c2888e328f5e446bbeb25d552b83d291ef41c96`,
+`validate` → `{"valid": true, "errors": []}`, `replay` → `"match": true`):
+
+```text
+COMPLETE | findings: 1 | reviewed_source_files: 1 | clean: false
+[High] WU08-SEC-001 — Dynamic code execution (Detected, Security Vulnerability)
+  app.py:3 — "    return eval(user_input)"
+  evidence: eval() call | verification: Deterministic AST rule plus source-byte validation
+  recommended fix: Replace dynamic execution with an explicit typed dispatch.
+```
+
+`Detected` means the deterministic AST rule matched and the finding was
+validated against the source bytes; it is not a confirmed exploit. The
+docs-only change in the same revision is reviewed as `text` and produces no
+spurious finding or incomplete verdict. The same repository runs the
+copy-pasteable [Final Review workflow](.github/workflows/final-review.yml)
+on its pull requests, which posts one edited comment with the verdict,
+severity counts, findings, and reviewed-bytes digest.
 
 ## 11. Checks and testing
 
