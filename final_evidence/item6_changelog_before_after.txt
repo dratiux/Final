@@ -1,0 +1,18 @@
+ITEM 6 — CHANGELOG traceability and dead release links
+
+BEFORE (21d3f5e) dead release-tag links referenced:
+  [0.1.1]: https://github.com/dratiux/Final/releases/tag/v0.1.1
+  [0.1.0]: https://github.com/dratiux/Final/releases/tag/v0.1.0
+
+BEFORE: 0.1.0-0.3.0 claimed ~140 lines of detailed per-system capability with no surviving tags/files in this repo.
+AFTER (this branch):
+  0.4.0 claims annotated with v0.4.0 tag (4f42117) and concrete paths (skills/, docs/releases/v0.4.0.md, .github/workflows/ci.yml).
+  0.3.0 claims attributed explicitly to surviving docs/releases/v0.3.0.md, stating no tag/source tree exists.
+  0.1.0-0.2.0 condensed to an honest statement that no tags/trees/release notes exist; detailed claims removed.
+  Dead release-tag links removed; all links resolve (scripts/check-doc-links.py: 79 relative links OK).
+
+URL checks on BEFORE links (HTTP status):
+  https://github.com/dratiux/Final/releases/tag/v0.1.0 -> 404
+  https://github.com/dratiux/Final/releases/tag/v0.1.1 -> 404
+  https://github.com/dratiux/Final/releases/tag/v0.3.0 -> 404
+  https://github.com/dratiux/Final/releases/tag/v0.4.0 -> 200

@@ -276,7 +276,8 @@ git -c core.autocrlf=false clone -q --branch demo-finding \
 python3 "${CLAUDE_SKILL_DIR}/scripts/engines/code_review.py" review \
   --root /tmp/final-example \
   --base f52c070016032d82527c45685cf6b92aa98aa073 \
-  --target HEAD --output /tmp/final-example-review.json
+  --target e70c9d642f40bd4445217c9570767426e6934274 \
+  --output /tmp/final-example-review.json
 python3 "${CLAUDE_SKILL_DIR}/scripts/engines/code_review.py" validate \
   --artifact /tmp/final-example-review.json --root /tmp/final-example
 python3 "${CLAUDE_SKILL_DIR}/scripts/engines/code_review.py" replay \

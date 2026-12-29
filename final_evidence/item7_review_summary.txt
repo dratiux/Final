@@ -1,0 +1,22 @@
+{
+  "artifact": "final.code-review/1",
+  "digest": "sha256:23ddc4d59e96c7a7d257cbb54c2888e328f5e446bbeb25d552b83d291ef41c96",
+  "base": "f52c070016032d82527c45685cf6b92aa98aa073",
+  "target": {
+    "mode": "commit",
+    "id": "e70c9d642f40bd4445217c9570767426e6934274"
+  },
+  "completeness": "complete",
+  "verdict": {
+    "review": "COMPLETE",
+    "findings": 1,
+    "no_changes": false,
+    "reviewed_source_files": 1,
+    "clean": false,
+    "approval": "none (review findings never approve lifecycle work)"
+  },
+  "findings": 1,
+  "rules": [
+    "WU08-SEC-001"
+  ]
+}

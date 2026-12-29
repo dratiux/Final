@@ -1,0 +1,410 @@
+Total documented SKILL.md commands executed: 25
+[final SKILL.md:170] exit=0 script_resolved=True
+  CWD=C:\Users\ABDULL~1\AppData\Local\Temp\item1_cwd_soaw5qhk
+  $ python3 "C:\Users\Abdullah Khaled\AppData\Local\Temp\final_evidence\install_clean\.claude\skills\final\scripts\engines\code_review.py" --self-test
+  code_review self-test OK (change set, semantic-map binding, deterministic rules, evidence-bound findings, validation, replay, determinism)
+
+[final SKILL.md:171] exit=0 script_resolved=True
+  CWD=C:\Users\ABDULL~1\AppData\Local\Temp\item1_cwd_soaw5qhk
+  $ python3 "C:\Users\Abdullah Khaled\AppData\Local\Temp\final_evidence\install_clean\.claude\skills\final-verification\scripts\verification_stage.py" --self-test
+  verification_stage self-test OK (checks, verdict/exit/security consistency, blockers, routing, coverage)
+
+[final-architecture SKILL.md:76] exit=2 script_resolved=True
+  CWD=C:\Users\ABDULL~1\AppData\Local\Temp\item1_cwd_soaw5qhk\project
+  $ python3 "C:\Users\Abdullah Khaled\AppData\Local\Temp\final_evidence\install_clean\.claude\skills\final-architecture\scripts\architecture_stage.py" --validate record.json
+  {
+    "artifact": "final.architecture-record/1",
+    "valid": false,
+    "errors": [
+      "artifact must be 'final.architecture-record/1'",
+      "unsupported schema_version",
+      "project_id is required",
+      "components must be a non-empty list",
+      "interfaces must be a list",
+      "adrs must be a non-empty list"
+    ]
+  }
+
+[final-architecture SKILL.md:77] exit=0 script_resolved=True
+  CWD=C:\Users\ABDULL~1\AppData\Local\Temp\item1_cwd_soaw5qhk
+  $ python3 "C:\Users\Abdullah Khaled\AppData\Local\Temp\final_evidence\install_clean\.claude\skills\final-architecture\scripts\architecture_stage.py" --self-test
+  architecture_stage self-test OK (IDs, interfaces, ADRs, quality attributes, dependency DAG, coverage)
+
+[final-delivery SKILL.md:82] exit=2 script_resolved=True
+  CWD=C:\Users\ABDULL~1\AppData\Local\Temp\item1_cwd_soaw5qhk\project
+  $ python3 "C:\Users\Abdullah Khaled\AppData\Local\Temp\final_evidence\install_clean\.claude\skills\final-delivery\scripts\delivery_stage.py" --validate manifest.json
+  {
+    "artifact": "final.delivery-manifest/1",
+    "structurally_valid": false,
+    "hash_verification": "not-performed",
+    "validation_scope": "structural-only",
+    "errors": [
+      "artifact must be 'final.delivery-manifest/1'",
+      "unsupported schema_version",
+      "project_id is required",
+      "release must be an object",
+      "release.product must be 'Final'",
+      "invalid release version None",
+      "release.tag must be v<version>",
+      "artifacts must be a non-empty list",
+      "version_sync must be an object",
+      "version_sync.ok must be true",
+      "version_sync.carriers is required",
+      "rollback must be an object",
+      "rollback.previous_manifest and rollback.procedure are required",
+      "checklist must be a list",
+      "checklist DL-C1 is None; must pass",
+      "checklist DL-C2 is None; must pass",
+      "checklist DL-C3 is None; must pass",
+      "checklist DL-C4 is None; must pass",
+      "checklist DL-C5 is None; must pass",
+      "checklist DL-C6 is None; must pass"
+    ]
+  }
+
+[final-delivery SKILL.md:83] exit=0 script_resolved=True
+  CWD=C:\Users\ABDULL~1\AppData\Local\Temp\item1_cwd_soaw5qhk
+  $ python3 "C:\Users\Abdullah Khaled\AppData\Local\Temp\final_evidence\install_clean\.claude\skills\final-delivery\scripts\delivery_stage.py" --self-test
+  delivery_stage self-test OK (release identity, artifacts, confined paths, version sync, rollback, checklist, blockers)
+
+[final-design SKILL.md:66] exit=2 script_resolved=True
+  CWD=C:\Users\ABDULL~1\AppData\Local\Temp\item1_cwd_soaw5qhk\project
+  $ python3 "C:\Users\Abdullah Khaled\AppData\Local\Temp\final_evidence\install_clean\.claude\skills\final-design\scripts\design_stage.py" --validate record.json
+  {
+    "artifact": "final.design-record/1",
+    "valid": false,
+    "errors": [
+      "artifact must be 'final.design-record/1'",
+      "unsupported schema_version",
+      "project_id is required",
+      "user_flows must be a non-empty list",
+      "screens must be a non-empty list",
+      "api_contracts must be a list",
+      "accessibility must be a list",
+      "design_tokens must be a non-empty object"
+    ]
+  }
+
+[final-design SKILL.md:67] exit=0 script_resolved=True
+  CWD=C:\Users\ABDULL~1\AppData\Local\Temp\item1_cwd_soaw5qhk
+  $ python3 "C:\Users\Abdullah Khaled\AppData\Local\Temp\final_evidence\install_clean\.claude\skills\final-design\scripts\design_stage.py" --self-test
+  design_stage self-test OK (IDs, flow/screen resolution, states, API contracts, data model, accessibility, coverage)
+
+[final-development SKILL.md:72] exit=2 script_resolved=True
+  CWD=C:\Users\ABDULL~1\AppData\Local\Temp\item1_cwd_soaw5qhk\project
+  $ python3 "C:\Users\Abdullah Khaled\AppData\Local\Temp\final_evidence\install_clean\.claude\skills\final-development\scripts\development_stage.py" --validate-manifest manifest.json --repo .
+  {
+    "artifact": "final.change-manifest/1",
+    "valid": false,
+    "errors": [
+      "artifact must be 'final.change-manifest/1'"
+    ]
+  }
+
+[final-development SKILL.md:73] exit=2 script_resolved=True
+  CWD=C:\Users\ABDULL~1\AppData\Local\Temp\item1_cwd_soaw5qhk\project
+  $ python3 "C:\Users\Abdullah Khaled\AppData\Local\Temp\final_evidence\install_clean\.claude\skills\final-development\scripts\development_stage.py" --validate-record record.json
+  {
+    "artifact": "final.development-record/1",
+    "valid": false,
+    "errors": [
+      "artifact must be 'final.development-record/1'"
+    ]
+  }
+
+[final-development SKILL.md:74] exit=0 script_resolved=True
+  CWD=C:\Users\ABDULL~1\AppData\Local\Temp\item1_cwd_soaw5qhk
+  $ python3 "C:\Users\Abdullah Khaled\AppData\Local\Temp\final_evidence\install_clean\.claude\skills\final-development\scripts\development_stage.py" --self-test
+  development_stage self-test OK (manifest hash verification, kind rules, task refs, summary, extras; record gate/tests/deviations)
+
+[final-discovery SKILL.md:73] exit=0 script_resolved=True
+  CWD=C:\Users\ABDULL~1\AppData\Local\Temp\item1_cwd_soaw5qhk\project
+  $ python3 "C:\Users\Abdullah Khaled\AppData\Local\Temp\final_evidence\install_clean\.claude\skills\final-discovery\scripts\discovery.py" init --name "Demo" --summary "One line" --out discovery.json
+  {
+    "artifact": "final.discovery-spec/1",
+    "version": "1",
+    "project": {
+      "name": "Demo",
+      "type": "custom",
+      "summary": "One line"
+    },
+    "sections": {
+      "product_overview": {
+        "status": "pending"
+      },
+      "project_scope": {
+        "status": "pending"
+      },
+      "functional_requirements": {
+        "status": "pending"
+      },
+      "non_functional_requirements": {
+        "status": "pending"
+      },
+      "roles_and_permissions": {
+        "status": "pending"
+      },
+      "user_journeys": {
+        "status": "pending"
+      },
+      "ux_visual_requirements": {
+        "status": "pending"
+      },
+      "frontend_architecture": {
+        "status": "pending"
+      },
+      "backend_architecture": {
+        "status": "pending"
+      },
+      "database_model": {
+        "status": "pending"
+      },
+      "api_contracts": {
+        "status": "pending"
+      },
+      "auth_model": {
+        "status": "pending"
+      },
+      "integrations": {
+        "status": "pending"
+      },
+      "security_requirements": {
+        "status": "pending"
+      },
+      "deployment_architecture": {
+        "status": "pending"
+      },
+      "testing_s
+
+[final-discovery SKILL.md:74] exit=0 script_resolved=True
+  CWD=C:\Users\ABDULL~1\AppData\Local\Temp\item1_cwd_soaw5qhk\project
+  $ python3 "C:\Users\Abdullah Khaled\AppData\Local\Temp\final_evidence\install_clean\.claude\skills\final-discovery\scripts\discovery.py" next discovery.json
+  [
+    {
+      "id": "purpose",
+      "domain": "product",
+      "text": "What is the project for, and who is it for?",
+      "applies": "all",
+      "mandatory": true
+    },
+    {
+      "id": "success_criteria",
+      "domain": "product",
+      "text": "How will you judge that the finished product succeeded?",
+      "applies": "all",
+      "mandatory": true
+    },
+    {
+      "id": "scope_boundaries",
+      "domain": "product",
+      "text": "What is explicitly in scope for the first version, and what is out?",
+      "applies": "all",
+      "mandatory": true
+    }
+  ]
+
+[final-discovery SKILL.md:75] exit=2 script_resolved=True
+  CWD=C:\Users\ABDULL~1\AppData\Local\Temp\item1_cwd_soaw5qhk\project
+  $ python3 "C:\Users\Abdullah Khaled\AppData\Local\Temp\final_evidence\install_clean\.claude\skills\final-discovery\scripts\discovery.py" answer discovery.json q1 "yes" --status confirmed --out discovery.json
+  {"ok": false, "error": "unknown question id 'q1'"}
+
+[final-discovery SKILL.md:76] exit=1 script_resolved=True
+  CWD=C:\Users\ABDULL~1\AppData\Local\Temp\item1_cwd_soaw5qhk\project
+  $ python3 "C:\Users\Abdullah Khaled\AppData\Local\Temp\final_evidence\install_clean\.claude\skills\final-discovery\scripts\discovery.py" gate discovery.json
+  {
+    "complete": false,
+    "gate": "incomplete",
+    "validation_errors": [],
+    "missing_material": [
+      "purpose",
+      "success_criteria",
+      "scope_boundaries",
+      "core_features",
+      "user_roles",
+      "backend_needed"
+    ],
+    "missing_optional": [
+      "brand_direction",
+      "responsive",
+      "compliance_needs"
+    ],
+    "unanswered": [
+      "purpose",
+      "success_criteria",
+      "scope_boundaries",
+      "core_features",
+      "user_roles",
+      "backend_needed",
+      "brand_direction",
+      "responsive",
+      "compliance_needs"
+    ],
+    "contradictions": [],
+    "approval_status": "not_requested",
+    "material_pending_blocks_approval": true,
+    "errors": [
+      "missing material decision: purpose",
+      "missing material decision: success_criteria",
+      "missing material decision: scope_boundaries",
+      "missing material decision: core_features",
+      "missing material decision: user_roles",
+      "missing material decision: backend_needed"
+    ]
+  }
+
+[final-discovery SKILL.md:77] exit=0 script_resolved=True
+  CWD=C:\Users\ABDULL~1\AppData\Local\Temp\item1_cwd_soaw5qhk
+  $ python3 "C:\Users\Abdullah Khaled\AppData\Local\Temp\final_evidence\install_clean\.claude\skills\final-discovery\scripts\discovery.py" --self-test
+  discovery self-test OK (classification, adaptive groups, backend gating, contradictions, completion gate, approval, tamper validation)
+
+[final-planning SKILL.md:71] exit=2 script_resolved=True
+  CWD=C:\Users\ABDULL~1\AppData\Local\Temp\item1_cwd_soaw5qhk\project
+  $ python3 "C:\Users\Abdullah Khaled\AppData\Local\Temp\final_evidence\install_clean\.claude\skills\final-planning\scripts\planning_stage.py" --validate plan.json
+  {
+    "artifact": "final.plan/1",
+    "valid": false,
+    "errors": [
+      "artifact must be 'final.plan/1'",
+      "unsupported schema_version",
+      "project_id is required",
+      "milestones must be a non-empty list",
+      "tasks must be a non-empty list",
+      "test_plan must be a non-empty list",
+      "risk_register must be a list",
+      "execution strategy must define rollout and rollback"
+    ]
+  }
+
+[final-planning SKILL.md:72] exit=0 script_resolved=True
+  CWD=C:\Users\ABDULL~1\AppData\Local\Temp\item1_cwd_soaw5qhk
+  $ python3 "C:\Users\Abdullah Khaled\AppData\Local\Temp\final_evidence\install_clean\.claude\skills\final-planning\scripts\planning_stage.py" --self-test
+  planning_stage self-test OK (IDs, DAG, topological order, acceptance/DoD, test mapping, risks, rollout/rollback, coverage)
+
+[final-requirements SKILL.md:72] exit=2 script_resolved=True
+  CWD=C:\Users\ABDULL~1\AppData\Local\Temp\item1_cwd_soaw5qhk\project
+  $ python3 "C:\Users\Abdullah Khaled\AppData\Local\Temp\final_evidence\install_clean\.claude\skills\final-requirements\scripts\requirements_stage.py" --validate baseline.json
+  {
+    "artifact": "final.requirements-baseline/1",
+    "valid": false,
+    "errors": [
+      "artifact must be 'final.requirements-baseline/1'",
+      "unsupported schema_version",
+      "project_id is required",
+      "requirements must be a non-empty list",
+      "acceptance_criteria must be a list"
+    ]
+  }
+
+[final-requirements SKILL.md:73] exit=0 script_resolved=True
+  CWD=C:\Users\ABDULL~1\AppData\Local\Temp\item1_cwd_soaw5qhk
+  $ python3 "C:\Users\Abdullah Khaled\AppData\Local\Temp\final_evidence\install_clean\.claude\skills\final-requirements\scripts\requirements_stage.py" --self-test
+  requirements_stage self-test OK (IDs, types, sources, acceptance coverage, duplicates, traceability)
+
+[final-verification SKILL.md:76] exit=0 script_resolved=True
+  CWD=C:\Users\ABDULL~1\AppData\Local\Temp\item1_cwd_soaw5qhk\project
+  $ python3 "C:\Users\Abdullah Khaled\AppData\Local\Temp\final_evidence\install_clean\.claude\skills\final\scripts\engines\semantic_map.py" build --root . --output ../map.json
+  {
+    "artifact": "final.semantic-map/1",
+    "repository": {
+      "commit": "7701ad8a63ab6d1f245a5a691f08da37f9b2c376",
+      "dirty": true
+    },
+    "analyzer": "final-semantic-map",
+    "analyzer_version": "1",
+    "digest": "sha256:5e85fa2b3a574bb07f32ac3197aac206ac42bf5ef707e99b06a43391127c4adc",
+    "completeness": {
+      "files_seen": 8,
+      "files_analyzed": 1,
+      "files_excluded": 0,
+      "files_unsupported": 7,
+      "files_failed": 0,
+      "symbols": 1,
+      "dependencies": 0,
+      "calls": 0,
+      "truncated": false,
+      "complete": true,
+      "all_files_supported": false
+    },
+    "languages": [
+      "python",
+      "text"
+    ],
+    "cycles": 0,
+    "warnings": 0
+  }
+
+[final-verification SKILL.md:77] exit=0 script_resolved=True
+  CWD=C:\Users\ABDULL~1\AppData\Local\Temp\item1_cwd_soaw5qhk\project
+  $ python3 "C:\Users\Abdullah Khaled\AppData\Local\Temp\final_evidence\install_clean\.claude\skills\final\scripts\engines\semantic_map.py" impact --map ../map.json --file app.py
+  {
+    "file": "app.py",
+    "transitive": true,
+    "affected_files": [],
+    "affected_symbol_count": 0,
+    "callers": [],
+    "map": {
+      "digest": "sha256:5e85fa2b3a574bb07f32ac3197aac206ac42bf5ef707e99b06a43391127c4adc",
+      "commit": "7701ad8a63ab6d1f245a5a691f08da37f9b2c376"
+    },
+    "unresolved_relationships": 0,
+    "coverage": {
+      "complete": true,
+      "truncated": false,
+      "all_files_supported": false,
+      "uncertain_calls_in_affected": 0,
+      "limiting_calls": [],
+      "limitations": [
+        "Python is parsed with ast; other languages are unsupported.",
+        "Internal import resolution is name/path based and may be ambiguous.",
+        "Call relationships are syntactic or name-resolved, not a runtime call graph.",
+        "Dynamic dispatch, reflection, dependency injection and generated code are not resolved.",
+        "The map describes static structure, not runtime behavior or code quality."
+      ]
+    }
+  }
+
+[final-verification SKILL.md:78] exit=0 script_resolved=True
+  CWD=C:\Users\ABDULL~1\AppData\Local\Temp\item1_cwd_soaw5qhk\project
+  $ python3 "C:\Users\Abdullah Khaled\AppData\Local\Temp\final_evidence\install_clean\.claude\skills\final\scripts\engines\code_review.py" review --root . --base 85a66f27cf53a3bd87ecb23ad5975d303e42f28f --working-tree --semantic-map ../map.json --output ../review.json
+  {
+    "artifact": "final.code-review/1",
+    "digest": "sha256:9e08646ae3e0986a0047720c442cc68ff5d9f652b33f06746be0d56649c80b1a",
+    "base": "85a66f27cf53a3bd87ecb23ad5975d303e42f28f",
+    "target": {
+      "mode": "working-tree",
+      "id": "worktree@7701ad8a63ab6d1f245a5a691f08da37f9b2c376"
+    },
+    "completeness": "complete",
+    "verdict": {
+      "review": "COMPLETE",
+      "findings": 0,
+      "no_changes": false,
+      "reviewed_source_files": 1,
+      "clean": true,
+      "approval": "none (review findings never approve lifecycle work)"
+    },
+    "findings": 0,
+    "rules": []
+  }
+
+[final-verification SKILL.md:111] exit=2 script_resolved=True
+  CWD=C:\Users\ABDULL~1\AppData\Local\Temp\item1_cwd_soaw5qhk\project
+  $ python3 "C:\Users\Abdullah Khaled\AppData\Local\Temp\final_evidence\install_clean\.claude\skills\final-verification\scripts\verification_stage.py" --validate report.json
+  {
+    "artifact": "verification-report",
+    "valid": false,
+    "errors": [
+      "artifact must be 'verification-report'",
+      "project_id is required",
+      "checks must be a non-empty list",
+      "acceptance_matrix must be a list",
+      "invalid verdict None",
+      "invalid security_state None",
+      "verdict.artifact_path is required"
+    ]
+  }
+
+[final-verification SKILL.md:112] exit=0 script_resolved=True
+  CWD=C:\Users\ABDULL~1\AppData\Local\Temp\item1_cwd_soaw5qhk
+  $ python3 "C:\Users\Abdullah Khaled\AppData\Local\Temp\final_evidence\install_clean\.claude\skills\final-verification\scripts\verification_stage.py" --self-test
+  verification_stage self-test OK (checks, verdict/exit/security consistency, blockers, routing, coverage)
