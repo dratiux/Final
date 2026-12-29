@@ -68,8 +68,8 @@ rollback present. It checks structure, not whether the plan is good; that
 stays a human review.
 
 ```
-python3 scripts/planning_stage.py --validate plan.json [--requirements baseline.json]
-python3 scripts/planning_stage.py --self-test
+python3 "${CLAUDE_SKILL_DIR}/scripts/planning_stage.py" --validate plan.json [--requirements baseline.json]
+python3 "${CLAUDE_SKILL_DIR}/scripts/planning_stage.py" --self-test
 ```
 
 ## Boundaries

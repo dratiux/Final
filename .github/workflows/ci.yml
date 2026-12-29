@@ -38,8 +38,8 @@ jobs:
             python3 "$script" --self-test
             echo "::endgroup::"
           done
-
-      - name: Validate host command surfaces
+          python3 tests/install_smoke.py --self-test
+          python3 action/final-review/final_review.py --self-test
         run: python3 scripts/generate-host-surfaces.py --check
 
       - name: Run installation verifier and install matrix self-tests
@@ -83,7 +83,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Compile all Python sources
-        run: python -m compileall -q skills scripts
+        run: python -m compileall -q skills scripts action tests
       - name: Run the full deterministic inventory
         run: |
           for script in skills/final-*/scripts/*.py \

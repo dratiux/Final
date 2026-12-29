@@ -94,6 +94,14 @@ symbol identity.
 Severity is potential impact; confidence is evidence strength. No
 numerical confidence percentages are used.
 
+**Status vocabulary.** `Detected` is the status of evidence-checked static
+rules: source bytes matched a pattern and the finding was validated against
+those bytes, but no code was executed. `Needs Verification` marks a heuristic
+impact finding. `Confirmed` is reserved for findings proven by execution or
+direct reproduction and is never emitted by the deterministic rule engine.
+`Potential Defect` is the static-analysis defect classification;
+`Confirmed Defect` is reserved for a defect proven at runtime.
+
 ## Impact analysis
 
 For each analyzed changed file that exists in the semantic map, the
@@ -112,8 +120,10 @@ claims the impact set contains every runtime-dependent component.
 | `invalid` | The change set or artifact violates the contract |
 
 The verdict records the review status, finding count, `reviewed_source_files`,
-`no_changes`, and `clean`. `clean` means complete, zero findings, and at
-least one analyzed source file; it is not an approval. `blocked` is
+`no_changes`, and `clean`. `clean` means complete with zero findings; it
+applies equally to a docs-only change set (zero analyzed source files),
+because completeness already certifies that the entire change set was
+processed under a usable map. `clean` is not an approval. `blocked` is
 reserved for a change set with in-scope source that cannot be analyzed
 and no more specific partial/invalid reason.
 
@@ -152,22 +162,61 @@ Every breach is recorded and prevents a complete claim. Changed-line
 ranges beyond 200 and removed-symbol caller lists beyond 20 are
 recorded as truncated.
 
-## CLI
+## Repository configuration (`.final.yml`)
 
-```bash
-python3 skills/final/scripts/engines/code_review.py review --root . \
-  --base HEAD~1 --target HEAD --output /tmp/review.json
-python3 skills/final/scripts/engines/code_review.py review --root . \
-  --base HEAD --working-tree --output /tmp/review.json --force
-python3 skills/final/scripts/engines/code_review.py validate --artifact /tmp/review.json --root .
-python3 skills/final/scripts/engines/code_review.py replay --artifact /tmp/review.json --root .
-python3 skills/final/scripts/engines/code_review.py findings --artifact /tmp/review.json
-python3 skills/final/scripts/engines/code_review.py impact --artifact /tmp/review.json
+A repository may place a `.final.yml` at its root to scope the review without
+adding a dependency. All four keys are optional; an absent or empty file
+means built-in behaviour, and a malformed file produces a warning recorded
+in the artifact's `limitations` while the engine falls back to built-in
+behaviour.
+
+```yaml
+# Path globs excluded from the analyzed change set (slash-separated).
+ignore:
+  - "vendor/*"
+  - "*.log"
+# Per-rule on/off switches using stable rule IDs from the registry above.
+rules:
+  WU08-SEC-001: off
+  WU08-COR-001: on
+# Minimum severity that makes the CLI/action fail (default: none for the CLI,
+# Critical for the GitHub Review Action). One of Critical, High, Medium,
+# Low, Informational.
+fail_on_severity: High
+# Reporting cap on findings (in addition to the engine's 10,000 hard cap).
+max_findings: 50
 ```
 
-Exit codes: `0` complete, `1` partial/blocked/invalid review, `2` invalid
-input. `--output` must be outside the reviewed repository and is written
-atomically through a non-symlink temporary file.
+Ignored files are excluded before the change-set digest is computed, so the
+digest and run ID reflect exactly what was reviewed. `rules: off` suppresses
+the named rule's findings; `max_findings` truncates the canonical finding
+list and records the cap limitation; `fail_on_severity` affects the CLI exit
+code and the Review Action gate, not the artifact verdict. The normalized
+config and any warnings are recorded in `run.config.final_yml` and covered
+by the configuration digest.
+
+## CLI
+
+`${CLAUDE_SKILL_DIR}` is the directory containing the installed `final`
+skill's `SKILL.md` (Claude Code sets it automatically; outside Claude Code,
+set it to that absolute path). The script path never depends on the current
+working directory.
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/scripts/engines/code_review.py" review --root . \
+  --base HEAD~1 --target HEAD --output /tmp/review.json
+python3 "${CLAUDE_SKILL_DIR}/scripts/engines/code_review.py" review --root . \
+  --base HEAD --working-tree --output /tmp/review.json --force
+python3 "${CLAUDE_SKILL_DIR}/scripts/engines/code_review.py" validate --artifact /tmp/review.json --root .
+python3 "${CLAUDE_SKILL_DIR}/scripts/engines/code_review.py" replay --artifact /tmp/review.json --root .
+python3 "${CLAUDE_SKILL_DIR}/scripts/engines/code_review.py" findings --artifact /tmp/review.json
+python3 "${CLAUDE_SKILL_DIR}/scripts/engines/code_review.py" impact --artifact /tmp/review.json
+```
+
+Exit codes: `0` complete and no findings crossing `fail_on_severity` in
+`.final.yml`, `1` partial/blocked/invalid review or findings crossing that
+threshold, `2` invalid input. `--output` must be outside the reviewed
+repository and is written atomically through a non-symlink temporary file.
 
 ## What a clean review does not prove
 

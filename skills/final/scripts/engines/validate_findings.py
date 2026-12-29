@@ -15,8 +15,14 @@ import sys
 # FC-SEC-1 are rejected so IDs cannot drift between runs/models.
 ID_RE = re.compile(r"^FC-[A-Z]+-\d{3}$")
 SEVERITIES = {"Critical", "High", "Medium", "Low", "Informational"}
-STATUSES = {"Confirmed", "Needs Verification", "Not Verified"}
-CLASSIFICATIONS = {"Confirmed Defect", "Security Vulnerability",
+# "Confirmed" is reserved for findings proven by execution or direct
+# reproduction. The deterministic review engine never emits it: its rules
+# emit "Detected" (pattern matched and source-validated, not executed).
+STATUSES = {"Detected", "Confirmed", "Needs Verification", "Not Verified"}
+# "Potential Defect" is the honest label for a static-analysis defect
+# observation; "Confirmed Defect" is reserved for defects proven at runtime.
+CLASSIFICATIONS = {"Potential Defect", "Confirmed Defect",
+                   "Security Vulnerability",
                    "Engineering Recommendation", "Architectural Suggestion",
                    "Style Recommendation"}
 REQUIRED = ["id", "classification", "severity", "status", "category",
@@ -57,8 +63,8 @@ def validate(findings, score=None, grade=None):
 
 
 def self_test():
-    good = {"id": "FC-SEC-001", "classification": "Confirmed Defect",
-            "severity": "High", "status": "Confirmed", "category": "Security",
+    good = {"id": "FC-SEC-001", "classification": "Potential Defect",
+            "severity": "High", "status": "Detected", "category": "Security",
             "evidence": "e", "affected_files": ["a"], "impact": "i",
             "root_cause": "r", "preventive_recommendation": "p",
             "recommended_fix": "f", "verification_method": "v", "confidence": "High"}

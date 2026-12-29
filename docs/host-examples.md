@@ -4,13 +4,19 @@ These examples were checked against the current tool CLIs. Nothing here
 modifies the Final repository; the map and review artifacts are written
 to an explicit output path.
 
+Every skill-helper command below resolves from `${CLAUDE_SKILL_DIR}`, the
+directory containing the installed skill's `SKILL.md` (Claude Code sets it
+automatically; outside Claude Code, set it to the absolute path of the
+installed `final` skill, e.g. `~/.claude/skills/final`). No command depends
+on the current working directory for finding its script.
+
 ## Semantic map
 
 ```bash
 tmp=$(mktemp -d)
-python3 skills/final/scripts/engines/semantic_map.py build --root . --output "$tmp/map.json"
-python3 skills/final/scripts/engines/semantic_map.py validate --map "$tmp/map.json" --root .
-python3 skills/final/scripts/engines/semantic_map.py impact --map "$tmp/map.json" --file skills/final/SKILL.md
+python3 "${CLAUDE_SKILL_DIR}/scripts/engines/semantic_map.py" build --root . --output "$tmp/map.json"
+python3 "${CLAUDE_SKILL_DIR}/scripts/engines/semantic_map.py" validate --map "$tmp/map.json" --root .
+python3 "${CLAUDE_SKILL_DIR}/scripts/engines/semantic_map.py" impact --map "$tmp/map.json" --file "${CLAUDE_SKILL_DIR}/SKILL.md"
 ```
 
 Expected: the map validates, and the impact query reports the files and
@@ -20,10 +26,10 @@ analyzed; other languages are recorded as unsupported.
 ## Code review
 
 ```bash
-python3 skills/final/scripts/engines/code_review.py review --root . \
+python3 "${CLAUDE_SKILL_DIR}/scripts/engines/code_review.py" review --root . \
   --base HEAD --working-tree --output "$tmp/review.json"
-python3 skills/final/scripts/engines/code_review.py validate --artifact "$tmp/review.json" --root .
-python3 skills/final/scripts/engines/code_review.py replay --artifact "$tmp/review.json" --root .
+python3 "${CLAUDE_SKILL_DIR}/scripts/engines/code_review.py" validate --artifact "$tmp/review.json" --root .
+python3 "${CLAUDE_SKILL_DIR}/scripts/engines/code_review.py" replay --artifact "$tmp/review.json" --root .
 ```
 
 Expected: a review artifact is produced (outside the reviewed
@@ -32,7 +38,7 @@ repository), and validate/replay confirm its structure and identity.
 ## Skill integrity
 
 ```bash
-python3 skills/final/scripts/engines/validate_skill_integrity.py
+python3 "${CLAUDE_SKILL_DIR}/scripts/engines/validate_skill_integrity.py"
 ```
 
 Expected: one result per skill (name/description frontmatter, Version
@@ -42,7 +48,7 @@ check a single skill.
 ## Stage helper self-tests
 
 ```bash
-for s in skills/final-*/scripts/*.py; do python3 "$s" --self-test; done
+for s in "$(dirname "${CLAUDE_SKILL_DIR}")"/final-*/scripts/*.py; do python3 "$s" --self-test; done
 ```
 
 Expected: each stage helper self-test passes. This includes the stage
@@ -52,12 +58,16 @@ development, verification, delivery) and the discovery CLI.
 ## Engine self-tests
 
 ```bash
-python3 skills/final/scripts/engines/tests/test_code_review.py --self-test
-python3 skills/final/scripts/engines/tests/test_semantic_map.py --self-test
-python3 skills/final/scripts/engines/validate_skill_integrity.py --self-test
+python3 "${CLAUDE_SKILL_DIR}/scripts/engines/tests/test_code_review.py" --self-test
+python3 "${CLAUDE_SKILL_DIR}/scripts/engines/tests/test_semantic_map.py" --self-test
+python3 "${CLAUDE_SKILL_DIR}/scripts/engines/validate_skill_integrity.py" --self-test
 ```
 
 Expected: the engine self-tests pass.
+
+The remaining commands are repository-maintenance scripts shipped in the
+Final source checkout (not installed as skills); run them from that
+checkout's root.
 
 ## Dry-run an adapter installation
 

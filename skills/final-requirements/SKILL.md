@@ -69,8 +69,8 @@ mapped. It checks structure, not quality; a valid baseline can still be the
 wrong set of requirements. That judgment stays with the owner.
 
 ```
-python3 scripts/requirements_stage.py --validate baseline.json [--discovery discovery.json]
-python3 scripts/requirements_stage.py --self-test
+python3 "${CLAUDE_SKILL_DIR}/scripts/requirements_stage.py" --validate baseline.json [--discovery discovery.json]
+python3 "${CLAUDE_SKILL_DIR}/scripts/requirements_stage.py" --self-test
 ```
 
 The JSON format the helper reads matches the structure above (an

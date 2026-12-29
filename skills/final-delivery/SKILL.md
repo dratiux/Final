@@ -79,8 +79,8 @@ blockers. It never authenticates anything and never deploys — `--execute`
 always refuses.
 
 ```
-python3 scripts/delivery_stage.py --validate manifest.json [--root .]
-python3 scripts/delivery_stage.py --self-test
+python3 "${CLAUDE_SKILL_DIR}/scripts/delivery_stage.py" --validate manifest.json [--root .]
+python3 "${CLAUDE_SKILL_DIR}/scripts/delivery_stage.py" --self-test
 ```
 
 `--execute` is present to make refusal explicit: Deployment is not something

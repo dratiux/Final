@@ -69,9 +69,9 @@ change. They verify structure and the hashes — they do not judge code
 quality, and they do not pass a test.
 
 ```
-python3 scripts/development_stage.py --validate-manifest manifest.json --repo . [--changed-paths list.json]
-python3 scripts/development_stage.py --validate-record record.json
-python3 scripts/development_stage.py --self-test
+python3 "${CLAUDE_SKILL_DIR}/scripts/development_stage.py" --validate-manifest manifest.json --repo . [--changed-paths list.json]
+python3 "${CLAUDE_SKILL_DIR}/scripts/development_stage.py" --validate-record record.json
+python3 "${CLAUDE_SKILL_DIR}/scripts/development_stage.py" --self-test
 ```
 
 ## Boundaries

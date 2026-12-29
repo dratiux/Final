@@ -70,11 +70,11 @@ judge whether answers are sensible — that remains agent and owner judgment.
 A passing gate is not an approval; the owner's confirmation is.
 
 ```
-python3 scripts/discovery.py init --name "<project>" --summary "<one line>" --out discovery.json
-python3 scripts/discovery.py next discovery.json
-python3 scripts/discovery.py answer discovery.json <question> "<value>" --status confirmed --out discovery.json
-python3 scripts/discovery.py gate discovery.json
-python3 scripts/discovery.py --self-test
+python3 "${CLAUDE_SKILL_DIR}/scripts/discovery.py" init --name "<project>" --summary "<one line>" --out discovery.json
+python3 "${CLAUDE_SKILL_DIR}/scripts/discovery.py" next discovery.json
+python3 "${CLAUDE_SKILL_DIR}/scripts/discovery.py" answer discovery.json <question> "<value>" --status confirmed --out discovery.json
+python3 "${CLAUDE_SKILL_DIR}/scripts/discovery.py" gate discovery.json
+python3 "${CLAUDE_SKILL_DIR}/scripts/discovery.py" --self-test
 ```
 
 The commands walk a JSON spec through classification, adaptive question
