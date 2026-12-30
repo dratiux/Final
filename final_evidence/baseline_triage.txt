@@ -1,0 +1,70 @@
+BASELINE TRIAGE — 5 Windows self-test failures on pristine main (21d3f5e)
+Branch: feat/final-review-workflow (unmodified from origin/main 21d3f5e)
+Date: 2026-12-29
+These 5 fail on THIS Windows machine but are environment artifacts, not bugs.
+GitHub CI (ubuntu, all 4 recent runs green) is the real gate.
+
+1) artifact_identity.py  ->  AssertionError: "unreadable artifact accepted"
+   Root cause: self_test lines 544-555 gate the read-unreadable check on
+       `if getattr(os, "geteuid", lambda: -1)() != 0:`
+   On Windows there is NO os.geteuid, so the fallback lambda returns -1 != 0
+   -> the check IS run. It: write "locked", `os.chmod(locked, 0)`, then expects
+   confined_artifact_bytes() to raise ArtifactPathError.
+   On Windows, POSIX mode bits do NOT enforce read denial for the same user, so
+   the read SUCCEEDS -> the `raise AssertionError("unreadable artifact accepted")`
+   fires. This is a POSIX-privilege test that is meaningless on NTFS.
+   Disposition: environment artifact. On linux CI, chmod 0 actually blocks the
+   read as intended, so the test passes. Leave as-is (do not loosen).
+
+2) tests/test_code_review.py  line 93  ->  AssertionError: WU08-SEC-001
+   Root cause: `_rule_cases` lines 90-93 ("negative fixture" — a rule-shaped
+   call on an UNCHANGED line, plus one unrelated line added elsewhere must NOT
+   be re-reported). The in-test repos are created with `git init` and inherit the
+   machine's `core.autocrlf`. On this box core.autocrlf=true:
+     - app.py is written with LF, committed -> blob stored with LF
+     - git checks it out to the working tree with CRLF
+     - review() computes _line_ranges(blob_LF, wt_CRLF) -> EVERY line differs
+       -> the "unchanged" eval() line now overlaps a changed line
+     -> WU08-SEC-001 re-fires on the negative fixture -> assert rule_id not in ids fails.
+   Verified by probe: after add+commit the working-tree bytes are CRLF while the
+   blob is LF; _line_ranges reports added_lines=[1,2,3,4].
+   On linux CI the fresh runner has no global core.autocrlf (defaults false) ->
+   clean LF<->LF diff -> negative fixture holds -> passes.
+   Disposition: environment artifact (CRLF). Item-2 test edits will pin
+       `git -C repo config core.autocrlf false` / `core.eol lf` in the shared
+       _repo() helper so the deterministic fixtures are byte-stable on every OS.
+   That is a ROBUSTNESS fix (byte-stability), NOT a loosening — all assertions
+   unchanged.
+
+3) tests/test_semantic_map.py  line 66  ->  WinError 1314 (CreateSymbolicLink)
+   Root cause: test expects to build a symlink to exercise a mapping path. This
+   non-elevated Windows account has no SeCreateSymbolicLinkPrivilege ->
+   os.symlink / git raise WinError 1314 ACCESS_DENIED.
+   Disposition: environment artifact (no symlink privilege). Passes on CI.
+
+4) install-hosts/test_install_matrix.py  ->  WinError 1314
+   Root cause: same — the install matrix exercises a symlink host layout;
+   non-elevated Windows account cannot create symlinks.
+   Disposition: environment artifact (same as #3).
+
+5) validate_skill_integrity.py  --self-test  ->  AssertionError at line 647
+   Code:        assert not r3["ok"] and "final/SKILL.md" in str(r3["unicode_hygiene"])
+   Root cause: PATH SEPARATOR. The unicode-hygiene fixture IS detected correctly
+   (the assertion dict shows all 7 prohibited codepoints found in skills/final/
+   SKILL.md). What fails is the substring check:
+     on Windows the recorded file path is 'skills\\final\\SKILL.md'
+     the literal searched is "final/SKILL.md"  (forward slash)
+     'final/SKILL.md' is NOT a substring of 'skills\final\SKILL.md'
+   On linux CI the path is 'skills/final/SKILL.md' so the substring matches -> passes.
+   NOTE: this is NOT a unicode problem and NOT a real integrity failure — the
+   detector found every codepoint; only the OS path-separator in the assertion
+   mismatches. (The sibling-scan DID see the intended `skills\final\SKILL.md`
+   fixture the test itself created.)
+   Disposition: environment artifact (backslash vs forward slash in an `in`
+   check). Do NOT "clean" the intentional invisible-unicode demo lines in
+   skills/final/SKILL.md — they are a designed self-test fixture.
+
+CONCLUSION: all 5 are Windows-only (CRLF, NTFS ACL, symlink privilege, path
+separator). None is a real defect; the code is correct as confirmed on linux CI.
+This branch makes the two test files that this PR must touch (test_code_review.py)
+byte-stable via autocrlf pinning; the remaining three are left to CI.

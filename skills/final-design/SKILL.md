@@ -63,8 +63,8 @@ consistent data model, and accessibility covering every screen. It checks
 structure, not beauty or usability; that stays a human review.
 
 ```
-python3 scripts/design_stage.py --validate record.json [--requirements baseline.json]
-python3 scripts/design_stage.py --self-test
+python3 "${CLAUDE_SKILL_DIR}/scripts/design_stage.py" --validate record.json [--requirements baseline.json]
+python3 "${CLAUDE_SKILL_DIR}/scripts/design_stage.py" --self-test
 ```
 
 ## Boundaries

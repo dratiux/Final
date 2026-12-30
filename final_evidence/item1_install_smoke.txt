@@ -1,0 +1,1 @@
+install_smoke OK (50 documented commands, 16 unique scripts, 0 CWD-relative)

@@ -35,6 +35,15 @@ def _repo(tmp, files):
     _git(repo, "init", "-q")
     _git(repo, "config", "user.email", "t@example.com")
     _git(repo, "config", "user.name", "T")
+    # Byte-stable fixtures: pin line endings so the deterministic base<->target
+    # diff the engine reviews is computed on the exact source bytes on every
+    # platform. Without this, a machine with core.autocrlf=true rewrites the
+    # working-tree checkout to CRLF while the stored blob stays LF, so the
+    # engine (correctly) diffs every line and the "unchanged line" negative
+    # fixtures below would over-report. This is a robustness fix to the fixture,
+    # not a loosening: no assertion in this file is changed.
+    _git(repo, "config", "core.autocrlf", "false")
+    _git(repo, "config", "core.eol", "lf")
     for rel, text in files.items():
         path = repo / rel
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -56,6 +65,29 @@ def _write(repo, rel, text):
         path.write_bytes(text)
     else:
         path.write_text(text, encoding="utf-8")
+
+
+def _can_symlink(tmp):
+    """Probe whether this environment can create symlinks.
+
+    On a non-elevated Windows account without SeCreateSymbolicLinkPrivilege,
+    os.symlink raises WinError 1314. The CLI symlink-rejection sub-assertions
+    are only executable where link creation itself works (CI/linux); guard
+    them so a missing capability is an environment limit, not a test failure.
+    """
+    target = tmp / "_symlink-target.json"
+    target.write_text("{}", encoding="utf-8")
+    probe = tmp / "_symlink-probe.json"
+    try:
+        probe.symlink_to(target)
+        return True
+    except OSError:
+        return False
+    finally:
+        try:
+            probe.unlink()
+        except OSError:
+            pass
 
 
 RULE_FIXTURES = {
@@ -103,6 +135,25 @@ def _impact_rule_case(tmp):
     assert impact[0]["impact_finding"] is True
     assert impact[0]["changed_line_overlap"] is False
     assert impact[0]["confidence"] in ("Moderate", "Weak")
+
+
+def _con_rule_off_case(tmp):
+    # rules: off must also suppress the impact rule WU08-CON-001.
+    repo, base = _repo(tmp, {"app.py": "def helper():\n    return 1\n",
+                             "caller.py": "from app import helper\n\ndef use():\n    return helper()\n"})
+    _write(repo, "app.py", "def other():\n    return 2\n")
+    artifact = cr.review(repo, base, working_tree=True)
+    impact = [f for f in artifact["findings"] if f["rule_id"] == "WU08-CON-001"]
+    assert impact, artifact["findings"]
+    _write(repo, ".final.yml", "rules:\n  WU08-CON-001: off\n")
+    artifact = cr.review(repo, base, working_tree=True)
+    ids = {f["rule_id"] for f in artifact["findings"]}
+    assert "WU08-CON-001" not in ids, ids
+    recorded = artifact["run"]["config"]["final_yml"]
+    assert recorded["present"] is True
+    assert recorded["disabled_rules"] == ["WU08-CON-001"], recorded
+    assert cr.validate_review(artifact, repo) == [], cr.validate_review(artifact, repo)
+    assert cr.replay_review(artifact, repo)["match"] is True
 
 
 def _change_modes(tmp):
@@ -180,6 +231,63 @@ def _semantic_cases(tmp):
                            semantic_map_path=tampered_path)
     assert bad_parser["semantic_map"]["usable"] is False
     assert any("parser version" in r for r in bad_parser["semantic_map"]["reasons"])
+
+
+def _head(repo):
+    return subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"],
+                          check=True, capture_output=True, text=True).stdout.strip()
+
+
+def _docs_only_cases(tmp):
+    # A docs-only change set (no analyzed Python source) must be a clean
+    # COMPLETE review, not demoted to PARTIAL by a missing source hash in the
+    # map or an unrecognized docs extension. Target (commit) mode is used
+    # because it is the mode that re-compares the map against the target.
+    repo, base = _repo(tmp, {"app.py": "def run():\n    return 1\n",
+                             "README.rst": "Title\n=====\n\nOriginal intro text.\n"})
+    _git(repo, "checkout", "-qb", "docs-pr")
+    _write(repo, "README.rst", "Title\n=====\n\nRewritten intro with a new sentence.\n")
+    _git(repo, "commit", "-qam", "docs-only change")
+    docs_head = _head(repo)
+    artifact = cr.review(repo, base, target=docs_head)
+    assert artifact["completeness"]["status"] == "complete", artifact["completeness"]
+    assert not artifact["limitations"], artifact["limitations"]
+    assert artifact["semantic_map"]["usable"] is True, artifact["semantic_map"]
+    assert artifact["semantic_map"]["reasons"] == []
+    assert artifact["verdict"]["review"] == "COMPLETE"
+    assert artifact["verdict"]["clean"] is True
+    assert artifact["verdict"]["reviewed_source_files"] == 0
+    assert artifact["findings"] == []
+    assert cr.validate_review(artifact, repo) == [], cr.validate_review(artifact, repo)
+    assert cr.replay_review(artifact, repo)["match"] is True
+
+    # A real source finding is not clean (and the review is still complete):
+    # app.py gains an eval() while README.rst stays put.
+    _git(repo, "checkout", "-qb", "source-pr", docs_head)
+    _write(repo, "app.py", "def run():\n    return eval('1')\n")
+    _git(repo, "commit", "-qam", "source change")
+    source_head = _head(repo)
+    artifact = cr.review(repo, base, target=source_head)
+    assert artifact["completeness"]["status"] == "complete", artifact["completeness"]
+    assert any(f["rule_id"] == "WU08-SEC-001" for f in artifact["findings"]), \
+        artifact["findings"]
+    assert artifact["verdict"]["clean"] is False
+    assert cr.validate_review(artifact, repo) == [], cr.validate_review(artifact, repo)
+
+    # A mixed commit (source + docs together) reports only the source finding;
+    # the docs change adds no finding and does not block completeness.
+    _git(repo, "checkout", "-qb", "mixed-pr", base)
+    _write(repo, "app.py", "def run():\n    return eval('1')\n")
+    _write(repo, "README.rst", "Title\n=====\n\nMixed-commit docs rewrite.\n")
+    _git(repo, "commit", "-qam", "mixed change")
+    mixed_head = _head(repo)
+    artifact = cr.review(repo, base, target=mixed_head)
+    assert artifact["completeness"]["status"] == "complete", artifact["completeness"]
+    assert artifact["findings"], artifact["completeness"]
+    assert all(f["file"] == "app.py" for f in artifact["findings"]), \
+        artifact["findings"]
+    assert artifact["verdict"]["clean"] is False
+    assert cr.validate_review(artifact, repo) == [], cr.validate_review(artifact, repo)
 
 
 def _base_parse_case(tmp):
@@ -278,24 +386,25 @@ def _output_cases(tmp):
          "--working-tree", "--output", str(repo / "review.json")],
         capture_output=True, text=True)
     assert inside.returncode == 2, (inside.stdout, inside.stderr)
-    real = tmp / "real-output.json"
-    real.write_text("{}", encoding="utf-8")
-    link = tmp / "output-link.json"
-    link.symlink_to(real)
-    linked = subprocess.run(
-        [sys.executable, str(CLI), "review", "--root", str(repo), "--base", base,
-         "--working-tree", "--output", str(link)],
-        capture_output=True, text=True)
-    assert linked.returncode == 2, (linked.stdout, linked.stderr)
     artifact = cr.review(repo, base, working_tree=True)
-    valid = tmp / "valid-artifact.json"
-    valid.write_text(json.dumps(artifact), encoding="utf-8")
-    artifact_link = tmp / "artifact-link.json"
-    artifact_link.symlink_to(valid)
-    loaded = subprocess.run(
-        [sys.executable, str(CLI), "findings", "--artifact", str(artifact_link)],
-        capture_output=True, text=True)
-    assert loaded.returncode == 2, (loaded.stdout, loaded.stderr)
+    if _can_symlink(tmp):
+        real = tmp / "real-output.json"
+        real.write_text("{}", encoding="utf-8")
+        link = tmp / "output-link.json"
+        link.symlink_to(real)
+        linked = subprocess.run(
+            [sys.executable, str(CLI), "review", "--root", str(repo), "--base", base,
+             "--working-tree", "--output", str(link)],
+            capture_output=True, text=True)
+        assert linked.returncode == 2, (linked.stdout, linked.stderr)
+        valid = tmp / "valid-artifact.json"
+        valid.write_text(json.dumps(artifact), encoding="utf-8")
+        artifact_link = tmp / "artifact-link.json"
+        artifact_link.symlink_to(valid)
+        loaded = subprocess.run(
+            [sys.executable, str(CLI), "findings", "--artifact", str(artifact_link)],
+            capture_output=True, text=True)
+        assert loaded.returncode == 2, (loaded.stdout, loaded.stderr)
 
 
 def _limit_cases(tmp):
@@ -343,23 +452,135 @@ def _security_cases(tmp):
     assert not (repo / ".final").exists()
 
 
+def _config_cases(tmp):
+    """Repository-scoped .final.yml: each key plus malformed fallback."""
+    import final_config
+
+    # Unit-level parser checks (each key, absent, malformed) live in
+    # final_config.py --self-test; the cases below exercise the engine end to
+    # end on real Git repositories with run/validate/replay consistency.
+    # 1. ignore: exclude matching paths from the analyzed change set.
+    repo, base = _repo(tmp, {"app.py": "def run():\n    return 1\n",
+                             "vendor/legacy.py": "def run():\n    return 1\n"})
+    _git(repo, "checkout", "-qb", "cfg-ignore")
+    _write(repo, "app.py", "def run():\n    return eval('1')\n")
+    _write(repo, "vendor/legacy.py", "def run():\n    return eval('1')\n")
+    _git(repo, "commit", "-qam", "two source findings")
+    baseline = cr.review(repo, base, target=_head(repo))
+    assert baseline["run"]["config"]["final_yml"]["present"] is False
+    assert {f["file"] for f in baseline["findings"]} == {"app.py", "vendor/legacy.py"}
+    _write(repo, ".final.yml", "ignore:\n  - \"vendor/*\"\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "add ignore config")
+    artifact = cr.review(repo, base, target=_head(repo))
+    assert artifact["run"]["config"]["final_yml"]["config"]["ignore"] == ["vendor/*"]
+    assert {f["file"] for f in artifact["findings"]} == {"app.py"}
+    assert all(r["new_path"] != "vendor/legacy.py"
+               for r in artifact["change_set"]["files"])
+    assert artifact["completeness"]["status"] == "complete"
+    assert any("ignore: vendor/legacy.py" in r for r in artifact["limitations"])
+    assert cr.validate_review(artifact, repo) == [], cr.validate_review(artifact, repo)
+    assert cr.replay_review(artifact, repo)["match"] is True
+
+    # 2. rules: per-rule on/off.
+    repo, base = _repo(tmp, {"app.py": "def run():\n    return 1\n"})
+    _git(repo, "checkout", "-qb", "cfg-rules")
+    _write(repo, "app.py",
+           "import subprocess\n"
+           "def run():\n"
+           "    subprocess.Popen(cmd, shell=True)\n"
+           "    return eval('1')\n")
+    _write(repo, ".final.yml", "rules:\n  WU08-SEC-001: off\n  WU08-SEC-003: on\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "rules config")
+    artifact = cr.review(repo, base, target=_head(repo))
+    assert {f["rule_id"] for f in artifact["findings"]} == {"WU08-SEC-003"}, \
+        artifact["findings"]
+    assert artifact["run"]["config"]["final_yml"]["disabled_rules"] == ["WU08-SEC-001"]
+    assert cr.validate_review(artifact, repo) == [], cr.validate_review(artifact, repo)
+    assert cr.replay_review(artifact, repo)["match"] is True
+
+    # 3. max_findings: reporting cap applied at the dedup boundary.
+    repo, base = _repo(tmp, {"app.py": "def run():\n    return 1\n"})
+    _git(repo, "checkout", "-qb", "cfg-cap")
+    _write(repo, "app.py",
+           "def run():\n    return eval('1')\n"
+           "import subprocess\nsubprocess.Popen(cmd, shell=True)\n")
+    _write(repo, ".final.yml", "max_findings: 1\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "cap config")
+    artifact = cr.review(repo, base, target=_head(repo))
+    assert len(artifact["findings"]) == 1, artifact["findings"]
+    assert any("max_findings 1" in r for r in artifact["limitations"]), \
+        artifact["limitations"]
+    assert cr.validate_review(artifact, repo) == [], cr.validate_review(artifact, repo)
+    assert cr.replay_review(artifact, repo)["match"] is True
+
+    # 4. fail_on_severity: CLI exit code 1 only when findings cross the threshold.
+    repo, base = _repo(tmp, {"app.py": "def run():\n    return 1\n"})
+    _git(repo, "checkout", "-qb", "cfg-sev")
+    _write(repo, "app.py", "def run():\n    return eval('1')\n")
+    _write(repo, ".final.yml", "fail_on_severity: High\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "High threshold")
+    head = _head(repo)
+    artifact = cr.review(repo, base, target=head)
+    assert cr._threshold_reached(artifact) is True
+    assert cr.validate_review(artifact, repo) == [], cr.validate_review(artifact, repo)
+    out = tmp / "threshold-artifact.json"
+    cli = subprocess.run([sys.executable, str(CLI), "review", "--root", str(repo),
+                          "--base", base, "--target", head, "--output", str(out)],
+                         capture_output=True, text=True)
+    assert cli.returncode == 1, cli.stdout + cli.stderr
+    _write(repo, ".final.yml", "fail_on_severity: Critical\n")
+    _git(repo, "commit", "-qam", "Critical threshold")
+    artifact = cr.review(repo, base, target=_head(repo))
+    assert cr._threshold_reached(artifact) is False
+    cli = subprocess.run([sys.executable, str(CLI), "review", "--root", str(repo),
+                          "--base", base, "--target", _head(repo),
+                          "--output", str(out), "--force"],
+                         capture_output=True, text=True)
+    assert cli.returncode == 0, cli.stdout + cli.stderr
+
+    # 5. malformed .final.yml: warn + fall back to built-in behaviour.
+    repo, base = _repo(tmp, {"app.py": "def run():\n    return 1\n"})
+    _git(repo, "checkout", "-qb", "cfg-bad")
+    _write(repo, "app.py", "def run():\n    return eval('1')\n")
+    _write(repo, ".final.yml", "rules:\n  WU08-SEC-001: maybe\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "malformed config")
+    artifact = cr.review(repo, base, target=_head(repo))
+    recorded = artifact["run"]["config"]["final_yml"]
+    assert recorded["present"] is False
+    assert recorded["warnings"] and "is not valid" in recorded["warnings"][0]
+    assert any("is not valid" in r for r in artifact["limitations"])
+    assert any(f["rule_id"] == "WU08-SEC-001" for f in artifact["findings"])
+    assert cr.validate_review(artifact, repo) == [], cr.validate_review(artifact, repo)
+    assert cr.replay_review(artifact, repo)["match"] is True
+    # Parser-level per-key + malformed checks.
+    final_config.self_test()
+
+
 def self_test():
     with tempfile.TemporaryDirectory(prefix="wu08_review_") as tmpdir:
         tmp = Path(tmpdir)
         _rule_cases(tmp)
         _impact_rule_case(tmp)
+        _con_rule_off_case(tmp)
         _change_modes(tmp)
         _semantic_cases(tmp)
+        _docs_only_cases(tmp)
         _base_parse_case(tmp)
         _validation_cases(tmp)
         _determinism_cases(tmp)
         _limit_cases(tmp)
         _output_cases(tmp)
         _security_cases(tmp)
+        _config_cases(tmp)
     print("test_code_review self-test OK (all rule positives/negatives, impact finding, "
           "change modes, rename/delete/binary/unsupported/empty, stale and wrong maps, "
-          "artifact tamper matrix, replay mismatch, determinism, limits, no code "
-          "execution, no state mutation)")
+          "artifact tamper matrix, replay mismatch, determinism, limits, .final.yml "
+          "config, no code execution, no state mutation)")
 
 
 def main(argv):

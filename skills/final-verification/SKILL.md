@@ -59,8 +59,10 @@ A verification report containing:
    run. A test runner that doesn't exist in this environment is recorded as
    not-evaluated with the reason — the report says "no pytest in this
    environment", not "tests pass".
-3. **Run the deterministic engineering tools where they apply.** This skill
-   ships two (standard-library Python 3):
+3. **Run the deterministic engineering tools where they apply.** The sibling
+   `final` skill ships two (standard-library Python 3). Commands resolve from
+   `${CLAUDE_SKILL_DIR}` (this skill's directory), and artifacts are written
+   outside the reviewed repository (`../`):
    - `semantic_map.py` — maps the repository's structure and dependencies
      (Python parsed with the stdlib `ast`; other languages classified and
      reported as unsupported). Useful for impact analysis: what does a change
@@ -71,9 +73,9 @@ A verification report containing:
      documented coverage — it is evidence, not a seal of quality.
 
    ```
-   python3 skills/final/scripts/engines/semantic_map.py build --root . --output map.json
-   python3 skills/final/scripts/engines/semantic_map.py impact --map map.json --file <changed-file>
-   python3 skills/final/scripts/engines/code_review.py review --root . --base <rev> --working-tree --semantic-map map.json --output review.json
+   python3 "${CLAUDE_SKILL_DIR}/../final/scripts/engines/semantic_map.py" build --root . --output ../map.json
+   python3 "${CLAUDE_SKILL_DIR}/../final/scripts/engines/semantic_map.py" impact --map ../map.json --file <changed-file>
+   python3 "${CLAUDE_SKILL_DIR}/../final/scripts/engines/code_review.py" review --root . --base <rev> --working-tree --semantic-map ../map.json --output ../review.json
    ```
 4. **Apply engineering review.** Read the changed code the way a cautious
    reviewer would: correctness, error handling, security (input validation,
@@ -106,8 +108,8 @@ matrix against the requirements baseline. It checks the report's structure;
 it does not produce any of the results in it.
 
 ```
-python3 scripts/verification_stage.py --validate report.json [--requirements baseline.json]
-python3 scripts/verification_stage.py --self-test
+python3 "${CLAUDE_SKILL_DIR}/scripts/verification_stage.py" --validate report.json [--requirements baseline.json]
+python3 "${CLAUDE_SKILL_DIR}/scripts/verification_stage.py" --self-test
 ```
 
 ## Boundaries

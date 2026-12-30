@@ -1,0 +1,36 @@
+ITEM 5 — honest finding vocabulary (BEFORE vs AFTER)
+
+BEFORE (pristine HEAD 21d3f5e engines):
+  L72: "confidence": "Confirmed", "status": "Confirmed",
+  L80: "confidence": "Confirmed", "status": "Confirmed",
+  L88: "confidence": "Confirmed", "status": "Confirmed",
+  L96: "confidence": "Confirmed", "status": "Confirmed",
+  L104: "classification": "Security Vulnerability", "confidence": "Confirmed",
+  L105: "status": "Confirmed",
+  L112: "category": "Error Handling", "severity": "Medium", "classification": "Confirmed Defect",
+  L113: "confidence": "Confirmed", "status": "Confirmed",
+  L120: "category": "Error Handling", "severity": "Medium", "classification": "Confirmed Defect",
+  L121: "confidence": "Confirmed", "status": "Confirmed",
+  L128: "category": "Correctness", "severity": "Low", "classification": "Confirmed Defect",
+  L129: "confidence": "Confirmed", "status": "Confirmed",
+
+AFTER (this branch):
+  L88: "confidence": "High", "status": "Detected",
+  L96: "confidence": "High", "status": "Detected",
+  L104: "confidence": "High", "status": "Detected",
+  L112: "confidence": "High", "status": "Detected",
+  L120: "classification": "Security Vulnerability", "confidence": "High",
+  L121: "status": "Detected",
+  L128: "category": "Error Handling", "severity": "Medium", "classification": "Potential Defect",
+  L129: "confidence": "High", "status": "Detected",
+  L136: "category": "Error Handling", "severity": "Medium", "classification": "Potential Defect",
+  L137: "confidence": "High", "status": "Detected",
+  L144: "category": "Correctness", "severity": "Low", "classification": "Potential Defect",
+  L145: "confidence": "High", "status": "Detected",
+
+validate_findings.py STATUSES / CLASSIFICATIONS:
+  BEFORE: STATUSES={'Confirmed','Needs Verification','Not Verified'}; CLASSIFICATIONS={'Confirmed Defect', ...}
+  AFTER:  STATUSES={'Detected','Confirmed','Needs Verification','Not Verified'}; CLASSIFICATIONS={'Potential Defect','Confirmed Defect', ...}
+
+Action comment never claims confirmation (item3_comment.json):
+  'Findings are Detected or Needs Verification — ... not confirmed defects; nothing here was executed.'

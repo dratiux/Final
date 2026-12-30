@@ -73,8 +73,8 @@ It checks structure; it does not judge whether the architecture is good. That
 judgment stays with the agent's analysis and the owner's review.
 
 ```
-python3 scripts/architecture_stage.py --validate record.json [--requirements baseline.json]
-python3 scripts/architecture_stage.py --self-test
+python3 "${CLAUDE_SKILL_DIR}/scripts/architecture_stage.py" --validate record.json [--requirements baseline.json]
+python3 "${CLAUDE_SKILL_DIR}/scripts/architecture_stage.py" --self-test
 ```
 
 ## Boundaries

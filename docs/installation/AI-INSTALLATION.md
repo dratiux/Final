@@ -399,7 +399,7 @@ component — core skills per method, host, optional integration):
 | `... --uninstall [--target D] [--apply]` | Method B removal |
 | `... --verify [--target D]` | Method B journal verification (complement to §9) |
 | `python3 scripts/validate-version-sync.py` | Repo-side: version carriers agree (`version.json`, nine `SKILL.md`, `plugin/package.json`, release docs) |
-| `python3 skills/final/scripts/engines/validate_skill_integrity.py` | Repo-side: metadata, references, orphans, hidden Unicode across the source skills |
+| `python3 "${CLAUDE_SKILL_DIR}/scripts/engines/validate_skill_integrity.py"` | Skill-relative: metadata, references, orphans, hidden Unicode across the source skills |
 | `python3 scripts/verify-installation.py --skills-dir D [--version V] [--json]` | Post-install verification (all methods) |
 
 Commands that do **not** exist (do not invent, do not substitute):

@@ -68,9 +68,14 @@ acceptance-matrix completeness against the requirements baseline. It
 checks the report's structure; it does not produce any of the results in
 it.
 
+`${CLAUDE_SKILL_DIR}` is the directory containing the installed
+`final-verification` skill's `SKILL.md` (Claude Code sets it automatically;
+outside Claude Code, set it to that absolute path). The script path never
+depends on the current working directory.
+
 ```bash
-python3 skills/final-verification/scripts/verification_stage.py --validate report.json [--requirements baseline.json]
-python3 skills/final-verification/scripts/verification_stage.py --self-test
+python3 "${CLAUDE_SKILL_DIR}/scripts/verification_stage.py" --validate report.json [--requirements baseline.json]
+python3 "${CLAUDE_SKILL_DIR}/scripts/verification_stage.py" --self-test
 ```
 
 Details of the code review and semantic map tools: [code-review.md](code-review.md), [semantic-map.md](semantic-map.md).

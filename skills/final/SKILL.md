@@ -159,6 +159,22 @@ docs/                          # human documentation
 The helper scripts are standard-library-only Python 3. They are optional
 cross-checks, never the source of truth for project state.
 
+**Resolving helper paths.** After installation, skills are laid out flat under
+a skills root (`<skills-root>/<skill-name>/scripts/...`), not under this
+repository's `skills/` tree. Always address a helper relative to the skill's
+own directory using `${CLAUDE_SKILL_DIR}` (Claude Code substitutes it with the
+directory containing this `SKILL.md`), never relative to the current working
+directory. For example, from `final-verification`:
+
+```
+python3 "${CLAUDE_SKILL_DIR}/scripts/engines/code_review.py" --self-test
+python3 "${CLAUDE_SKILL_DIR}/../final-verification/scripts/verification_stage.py" --self-test
+```
+
+Both commands resolve identically no matter which directory the session is in.
+When running a helper outside Claude Code, set `CLAUDE_SKILL_DIR` to the
+directory containing the installed skill's `SKILL.md`.
+
 ## Invariants
 
 - Final is a lifecycle: eight named stages with named outputs, whether the

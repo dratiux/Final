@@ -18,7 +18,8 @@ Usage:
     python3 code_review.py findings --artifact OUT.json [--severity S]
     python3 code_review.py impact --artifact OUT.json [--file PATH]
     python3 code_review.py --self-test
-Exit codes: 0 ok, 1 review not complete/invalid, 2 invalid input.
+Exit codes: 0 ok, 1 review not complete/invalid or findings at/above
+``fail_on_severity`` in ``.final.yml``, 2 invalid input.
 """
 import argparse
 import ast
@@ -41,6 +42,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 import artifact_identity  # noqa: E402
+import final_config  # noqa: E402
 import semantic_map  # noqa: E402
 import validate_findings  # noqa: E402
 
@@ -60,16 +62,30 @@ MAX_DIFF_LINES = 20000
 MAX_REVIEW_BYTES = 256 * 1024 * 1024
 
 SECRET_NAME_RE = re.compile(r"(?i)(password|passwd|secret|token|api[_-]?key|apikey)")
+SEVERITY_RANK = {"Critical": 4, "High": 3, "Medium": 2, "Low": 1,
+                 "Informational": 0}
 
 
 class ReviewError(Exception):
     """Invalid or unsafe review input."""
 
 
+# Rule IDs disabled by the repository's .final.yml for the review currently
+# running. The CLI is single-threaded and reviews are sequential, so a module
+# scope scoped to one review() call is the simplest correct threading; it is
+# reset at the start of every review. Validation (validate/replay) does not
+# re-run the rules, so the registry alone determines what findings may exist.
+_disabled = frozenset()
+# .final.yml problems recorded for the current review() call (reset each run):
+# parse/fallback warnings and the ignored-file notices. Surfaced as
+# limitations so a review with an applied/attempted config documents it.
+_review_config_errors = {"yml": (), "ignored": ()}
+
+
 RULES = (
     {"rule_id": "WU08-SEC-001", "version": "1", "title": "Dynamic code execution",
      "category": "Security", "severity": "High", "classification": "Security Vulnerability",
-     "confidence": "Confirmed", "status": "Confirmed",
+     "confidence": "High", "status": "Detected",
      "description": "eval()/exec() executes dynamically constructed code.",
      "limitations": "Dynamic dispatch through other APIs is out of scope.",
      "false_positives": "Sanctioned sandboxes may use these deliberately.",
@@ -77,7 +93,7 @@ RULES = (
      "preventive_recommendation": "Ban dynamic execution in reviewed code."},
     {"rule_id": "WU08-SEC-002", "version": "1", "title": "Insecure deserialization",
      "category": "Security", "severity": "High", "classification": "Security Vulnerability",
-     "confidence": "Confirmed", "status": "Confirmed",
+     "confidence": "High", "status": "Detected",
      "description": "pickle/yaml.load can execute arbitrary constructors from untrusted data.",
      "limitations": "Only direct attribute calls are recognized.",
      "false_positives": "Trusted local caches may accept pickle.",
@@ -85,7 +101,7 @@ RULES = (
      "preventive_recommendation": "Never deserialize untrusted input with pickle."},
     {"rule_id": "WU08-SEC-003", "version": "1", "title": "Subprocess shell invocation",
      "category": "Security", "severity": "High", "classification": "Security Vulnerability",
-     "confidence": "Confirmed", "status": "Confirmed",
+     "confidence": "High", "status": "Detected",
      "description": "subprocess with shell=True interprets a command string.",
      "limitations": "Only literal shell=True keywords are recognized.",
      "false_positives": "A fully constant, non-user-controlled command may be acceptable.",
@@ -93,7 +109,7 @@ RULES = (
      "preventive_recommendation": "Never build shell strings from input."},
     {"rule_id": "WU08-SEC-004", "version": "1", "title": "OS shell command execution",
      "category": "Security", "severity": "High", "classification": "Security Vulnerability",
-     "confidence": "Confirmed", "status": "Confirmed",
+     "confidence": "High", "status": "Detected",
      "description": "os.system passes a string to the platform shell.",
      "limitations": "Only os.system calls are recognized.",
      "false_positives": "A constant command with no input is still shell-interpreted.",
@@ -101,32 +117,32 @@ RULES = (
      "preventive_recommendation": "Avoid os.system entirely."},
     {"rule_id": "WU08-SEC-005", "version": "1", "title": "Hardcoded credential",
      "category": "Security", "severity": "Medium",
-     "classification": "Security Vulnerability", "confidence": "Confirmed",
-     "status": "Confirmed",
+     "classification": "Security Vulnerability", "confidence": "High",
+     "status": "Detected",
      "description": "A credential-shaped name is assigned a non-trivial string literal.",
      "limitations": "Only simple Name assignment targets are recognized.",
      "false_positives": "Documented fake/test fixtures match the shape.",
      "recommended_fix": "Load the value from an owner-controlled secret source.",
      "preventive_recommendation": "Scan and rotate committed credentials."},
     {"rule_id": "WU08-ERR-001", "version": "1", "title": "Exception swallowed",
-     "category": "Error Handling", "severity": "Medium", "classification": "Confirmed Defect",
-     "confidence": "Confirmed", "status": "Confirmed",
+     "category": "Error Handling", "severity": "Medium", "classification": "Potential Defect",
+     "confidence": "High", "status": "Detected",
      "description": "An exception handler contains only pass.",
      "limitations": "A handler that logs or returns a sentinel is not flagged.",
      "false_positives": "Intentional best-effort cleanup may do this.",
      "recommended_fix": "Record the error or re-raise a narrower exception.",
      "preventive_recommendation": "Never silently discard unexpected exceptions."},
     {"rule_id": "WU08-ERR-002", "version": "1", "title": "Bare exception handler",
-     "category": "Error Handling", "severity": "Medium", "classification": "Confirmed Defect",
-     "confidence": "Confirmed", "status": "Confirmed",
+     "category": "Error Handling", "severity": "Medium", "classification": "Potential Defect",
+     "confidence": "High", "status": "Detected",
      "description": "A bare except catches BaseException including exits and interrupts.",
      "limitations": "Only ast.ExceptHandler with no type is recognized.",
      "false_positives": "Top-level supervisors may intentionally catch everything.",
      "recommended_fix": "Catch the specific expected exception types.",
      "preventive_recommendation": "Never use a bare except."},
     {"rule_id": "WU08-COR-001", "version": "1", "title": "Unreachable statement",
-     "category": "Correctness", "severity": "Low", "classification": "Confirmed Defect",
-     "confidence": "Confirmed", "status": "Confirmed",
+     "category": "Correctness", "severity": "Low", "classification": "Potential Defect",
+     "confidence": "High", "status": "Detected",
      "description": "A statement follows an unconditional return/raise/break/continue.",
      "limitations": "Only statements in the same AST body are recognized.",
      "false_positives": "None expected for the same block.",
@@ -412,31 +428,42 @@ def _finding(rule, path, side, start, end, evidence, root_cause, source_lines,
 
 
 def _run_local_rules(tree, path, side, lines, source_lines, file_sha, target,
-                     change_digest, map_digest):
-    findings = []
+                     change_digest, map_digest, disabled,
+                     effective_cap=MAX_FINDINGS):
+    local_findings = []
     for rule in RULES:
-        if rule["rule_id"] == "WU08-CON-001":
+        if rule["rule_id"] == "WU08-CON-001" or rule["rule_id"] in disabled:
             continue
         if rule["rule_id"] == "WU08-COR-001":
             for start, end, evidence, cause in _unreachable(tree, lines):
-                findings.append(_finding(rule, path, side, start, end, evidence,
-                                         cause, source_lines, file_sha, True,
-                                         target=target, change_digest=change_digest,
-                                         map_digest=map_digest))
+                local_findings.append(_finding(rule, path, side, start, end,
+                                               evidence, cause, source_lines,
+                                               file_sha, True,
+                                               target=target,
+                                               change_digest=change_digest,
+                                               map_digest=map_digest))
             continue
         for node in ast.walk(tree):
             match = _rule_match(rule["rule_id"], node, lines)
             if match:
                 start, end, evidence, cause = match
-                findings.append(_finding(rule, path, side, start, end, evidence,
-                                         cause, source_lines, file_sha, True,
-                                         target=target, change_digest=change_digest,
-                                         map_digest=map_digest, node=node))
-    return findings
+                local_findings.append(_finding(rule, path, side, start, end,
+                                               evidence, cause, source_lines,
+                                               file_sha, True,
+                                               target=target,
+                                               change_digest=change_digest,
+                                               map_digest=map_digest, node=node))
+    return local_findings
 
 
 def _config_digest(config):
     return _digest(config)
+
+
+def _finding_limit_note(cap):
+    if cap == MAX_FINDINGS:
+        return "finding limit reached"
+    return f"finding limit reached (.final.yml max_findings {cap})"
 
 
 def _change_digest(mode, base_commit, target_commit, changes):
@@ -510,10 +537,11 @@ def _module_reference(map_data, caller_file, old_path):
 
 def _removed_symbol_findings(map_data, root, target_commit, old_path, removed_names,
                              target_identity, change_digest, map_digest,
-                             changed_lines_by_file):
+                             changed_lines_by_file, disabled=frozenset()):
     """Impact findings for removed definitions referenced by mapped callers.
 
-    Returns (findings, truncated).
+    Returns (findings, truncated). WU08-CON-001 is skipped when its rule id
+    is in `disabled` (a .final.yml `rules: off` entry).
     """
     out = []
     truncated = False
@@ -563,6 +591,8 @@ def _removed_symbol_findings(map_data, root, target_commit, old_path, removed_na
             finding["confidence"] = (
                 "Moderate" if caller.get("status") in
                 ("resolved-internal", "ambiguous") else "Weak")
+            if finding["rule_id"] in disabled:
+                continue
             out.append(finding)
     return out, truncated
 
@@ -590,8 +620,30 @@ def review(root, base, *, target=None, working_tree=False, merge_base=False,
         base_commit = merge_commit
     mode = ("base-working-tree" if working_tree else
             ("merge-base-target" if merge_base else "base-target"))
+    # .final.yml repository configuration (optional; see final_config.py).
+    # Absent or empty means built-in behaviour; malformed warns and falls
+    # back without ever affecting the change-set or semantic-map digests.
+    global _disabled, _review_config_errors
+    yml_config, yml_warnings = final_config.load_config(root)
+    _disabled = frozenset(final_config.rules_disabled(yml_config))
+    _review_config_errors = {"yml": tuple(w for w in yml_warnings), "ignored": ()}
+    final_yml = {
+        "present": yml_config is not None,
+        "config": (yml_config if yml_config else None),
+        "warnings": yml_warnings,
+        "disabled_rules": sorted(final_config.rules_disabled(yml_config)),
+    }
     changes, invalid, truncated_changes = _collect_changes(root, base_commit,
                                                              target_commit)
+    # ignore: drop matching changed files out of the analyzed change set.
+    # They are excluded before the change-set digest, so the digest (and the
+    # run id) reflects what was actually reviewed. The config block below
+    # records the full normalized file for transparency.
+    yml_ignored = final_config.drop_ignored(changes, yml_config)
+    _ignored_notices = tuple(
+        f".final.yml ignore: {r.get('new_path')} excluded from review"
+        for r in yml_ignored)
+    _review_config_errors["ignored"] = _ignored_notices
     change_digest = _change_digest(mode, base_commit, target_commit, changes)
     config = {"mode": mode, "merge_base": bool(merge_base),
               "max_changed_files": MAX_CHANGED_FILES,
@@ -600,6 +652,7 @@ def review(root, base, *, target=None, working_tree=False, merge_base=False,
               "max_findings": MAX_FINDINGS, "max_impact": MAX_IMPACT,
               "max_review_bytes": MAX_REVIEW_BYTES,
               "max_diff_lines": MAX_DIFF_LINES,
+              "final_yml": final_yml,
               "rule_set_version": RULE_SET_VERSION,
               "analyzer_version": ANALYZER_VERSION}
     config_digest = _config_digest(config)
@@ -644,8 +697,17 @@ def review(root, base, *, target=None, working_tree=False, merge_base=False,
             if record is None:
                 if change.get("new_language") == "python":
                     map_reasons.append(f"changed file absent from semantic map: {path}")
-            elif record.get("sha256") != change.get("new_sha256"):
-                map_reasons.append(f"semantic map source hash differs from the target: {path}")
+            elif (record.get("sha256") is not None
+                    and record.get("status") != "unsupported"):
+                # A changed file the map could not parse (non-Python docs,
+                # unsupported source, a file the analyzer skipped) carries no
+                # source hash. The map can only attest to files it analyzed, so
+                # these must not be treated as a stale/changed source. A changed
+                # file the map DID analyze (sha256 set, analyzable status) is
+                # still compared byte-for-byte.
+                if record.get("sha256") != change.get("new_sha256"):
+                    map_reasons.append(
+                        f"semantic map source hash differs from the target: {path}")
     map_usable = not map_reasons
     map_digest = map_data.get("digest")
     repo_meta = semantic_map.repository_metadata(root)
@@ -657,6 +719,10 @@ def review(root, base, *, target=None, working_tree=False, merge_base=False,
     findings, impact, limitations = [], [], []
     total_bytes = 0
     impact_budget = MAX_IMPACT
+    # max_findings (from .final.yml) is a reporting cap applied at the
+    # deterministic dedup boundary, in addition to the engine hard cap.
+    configured_cap = (yml_config or {}).get("max_findings")
+    effective_cap = min(MAX_FINDINGS, configured_cap or MAX_FINDINGS)
     changed_lines_by_file = {}
     if truncated_changes:
         limitations.append(f"changed-file limit {MAX_CHANGED_FILES} reached")
@@ -684,7 +750,8 @@ def review(root, base, *, target=None, working_tree=False, merge_base=False,
                 removed_findings, removed_truncated = _removed_symbol_findings(
                     map_data, root, target_commit, old_path,
                     set(_module_symbols(base_tree)), target_identity,
-                    change_digest, map_digest, changed_lines_by_file)
+                    change_digest, map_digest, changed_lines_by_file,
+                    _disabled)
                 findings.extend(removed_findings)
                 if removed_truncated:
                     limitations.append("removed-symbol caller list truncated")
@@ -759,7 +826,8 @@ def review(root, base, *, target=None, working_tree=False, merge_base=False,
         source_lines = target_text.splitlines()
         findings.extend(_run_local_rules(
             target_tree, path, "target", set(ranges["added_lines"]), source_lines,
-            record["new_sha256"], target_identity, change_digest, map_digest))
+            record["new_sha256"], target_identity, change_digest, map_digest,
+            _disabled, effective_cap=effective_cap))
         # Change-consistency rule against the semantic map.
         changed_lines_by_file[path] = set(ranges["added_lines"])
         if map_usable:
@@ -768,7 +836,8 @@ def review(root, base, *, target=None, working_tree=False, merge_base=False,
             removed_findings, removed_truncated = _removed_symbol_findings(
                 map_data, root, target_commit, old_path,
                 set(base_symbols) - set(target_symbols), target_identity,
-                change_digest, map_digest, changed_lines_by_file)
+                change_digest, map_digest, changed_lines_by_file,
+                _disabled)
             findings.extend(removed_findings)
             if removed_truncated:
                 limitations.append("removed-symbol caller list truncated")
@@ -795,8 +864,8 @@ def review(root, base, *, target=None, working_tree=False, merge_base=False,
             continue
         seen.add(key)
         deduped.append(finding)
-        if len(deduped) >= MAX_FINDINGS:
-            limitations.append("finding limit reached")
+        if len(deduped) >= effective_cap:
+            limitations.append(_finding_limit_note(effective_cap))
             break
     for index, finding in enumerate(deduped, 1):
         finding["id"] = f"FC-REV-{index:03d}"
@@ -840,8 +909,16 @@ def review(root, base, *, target=None, working_tree=False, merge_base=False,
                          "usable": map_usable, "reasons": map_reasons,
                          "completeness": map_data.get("completeness")},
         "findings": deduped, "impact": impact,
-        "unresolved": [f for f in deduped if f["status"] != "Confirmed"],
-        "limitations": sorted(set(limitations)),
+        # "unresolved" lists findings that are not proven by execution. The
+        # "Detected" rules are evidence-checked but not executed, so they are
+        # resolved-in-report; only "Needs Verification" heuristics (and the
+        # reserved "Not Verified") remain unresolved. "Confirmed" is reserved
+        # for human-verified, executed evidence and is never emitted by this
+        # rule engine.
+        "unresolved": [f for f in deduped if f["status"] not in
+                       ("Detected", "Confirmed")],
+        "limitations": sorted(set(limitations) | set(_review_config_errors["yml"])
+                              | set(_ignored_notices)),
         "completeness": {"status": status, "reasons": sorted(set(reasons)),
                          "analyzed_python_files": analyzed_python,
                          "changed_files": len(changes)},
@@ -849,8 +926,12 @@ def review(root, base, *, target=None, working_tree=False, merge_base=False,
                     "findings": len(deduped),
                     "no_changes": not changes,
                     "reviewed_source_files": analyzed_python,
-                    "clean": (status == "complete" and not deduped
-                              and analyzed_python > 0),
+                    # "clean" means the complete review found no findings. The
+                    # completeness gate above already certifies that the whole
+                    # change set was processed under a usable map, so a docs-only
+                    # (no analyzed Python) complete, zero-finding review is
+                    # legitimately clean, not implicitly suspect.
+                    "clean": (status == "complete" and not deduped),
                     "approval": "none (review findings never approve lifecycle work)"},
         "digest": None,
     }
@@ -904,6 +985,18 @@ def validate_review(artifact, root):
     config = run.get("config") if isinstance(run.get("config"), dict) else {}
     if run.get("config_digest") != _config_digest(config):
         errs.append("configuration digest mismatch")
+    # max_findings cap: the artifact must never report more findings than the
+    # effective cap recorded in its config, and must carry the truncation
+    # limitation when it hit the cap exactly.
+    yml_cfg = (config.get("final_yml") or {}).get("config")
+    recorded_cap = (yml_cfg or {}).get("max_findings")
+    effective_cap = min(MAX_FINDINGS, recorded_cap or MAX_FINDINGS)
+    if isinstance(artifact.get("findings"), list) and \
+            len(artifact.get("findings")) > effective_cap:
+        errs.append("findings exceed the recorded max_findings cap")
+    if len(artifact.get("findings") or []) >= effective_cap and \
+            _finding_limit_note(effective_cap) not in (artifact.get("limitations") or []):
+        errs.append("finding-limit limitation is missing at the recorded cap")
     root = Path(root).resolve()
     metadata = semantic_map.repository_metadata(root)
     repo = artifact.get("repository") if isinstance(artifact.get("repository"), dict) else {}
@@ -938,9 +1031,14 @@ def validate_review(artifact, root):
             mode, base_commit, target_commit, files):
         errs.append("change-set file inventory does not match its digest")
     if base_commit:
+        # Recompute the change set the same way the run did, including the
+        # repository's .final.yml ignore filter (recorded in the artifact's
+        # config), so an ignore-modified digest is reproducible.
+        yml_recorded = (config.get("final_yml") or {}).get("config")
         try:
             recomputed, _invalid, _truncated = _collect_changes(
                 root, base_commit, target_commit)
+            final_config.drop_ignored(recomputed, yml_recorded)
             expected_digest = _change_digest(mode, base_commit, target_commit,
                                              recomputed)
         except (ReviewError, artifact_identity.ArtifactPathError) as exc:
@@ -1167,6 +1265,18 @@ def replay_review(artifact, root):
             "replayed": replayed.get("digest")}
 
 
+def _threshold_reached(artifact):
+    """True when findings meet or exceed the .final.yml fail_on_severity."""
+    final_yml = (((artifact.get("run") or {}).get("config") or {})
+                 .get("final_yml") or {})
+    threshold = (final_yml.get("config") or {}).get("fail_on_severity")
+    rank = SEVERITY_RANK.get(threshold)
+    if rank is None:
+        return False
+    return any(SEVERITY_RANK.get(f.get("severity"), -1) >= rank
+               for f in artifact.get("findings") or [])
+
+
 def _summary(artifact):
     return {"artifact": artifact.get("artifact"),
             "digest": artifact.get("digest"),
@@ -1313,7 +1423,9 @@ def main(argv=None):
                 if temporary.exists():
                     temporary.unlink()
             print(json.dumps(_summary(artifact), indent=2))
-            return 0 if artifact["completeness"]["status"] == "complete" else 1
+            if artifact["completeness"]["status"] != "complete":
+                return 1
+            return 1 if _threshold_reached(artifact) else 0
         if args.cmd == "validate":
             artifact = _load_json(args.artifact, "review artifact")
             errs = validate_review(artifact, args.root)

@@ -95,13 +95,18 @@ The CLI supports:
 
 ## CLI
 
+`${CLAUDE_SKILL_DIR}` is the directory containing the installed `final`
+skill's `SKILL.md` (Claude Code sets it automatically; outside Claude Code,
+set it to that absolute path). The script path never depends on the current
+working directory.
+
 ```bash
-python3 skills/final/scripts/engines/semantic_map.py build --root . --output /tmp/map.json
-python3 skills/final/scripts/engines/semantic_map.py validate --map /tmp/map.json --root .
-python3 skills/final/scripts/engines/semantic_map.py summary --map /tmp/map.json
-python3 skills/final/scripts/engines/semantic_map.py symbols --map /tmp/map.json --file skills/final/SKILL.md
-python3 skills/final/scripts/engines/semantic_map.py deps --map /tmp/map.json --file skills/final/SKILL.md
-python3 skills/final/scripts/engines/semantic_map.py impact --map /tmp/map.json --file skills/final/SKILL.md
+python3 "${CLAUDE_SKILL_DIR}/scripts/engines/semantic_map.py" build --root . --output /tmp/map.json
+python3 "${CLAUDE_SKILL_DIR}/scripts/engines/semantic_map.py" validate --map /tmp/map.json --root .
+python3 "${CLAUDE_SKILL_DIR}/scripts/engines/semantic_map.py" summary --map /tmp/map.json
+python3 "${CLAUDE_SKILL_DIR}/scripts/engines/semantic_map.py" symbols --map /tmp/map.json --file "${CLAUDE_SKILL_DIR}/SKILL.md"
+python3 "${CLAUDE_SKILL_DIR}/scripts/engines/semantic_map.py" deps --map /tmp/map.json --file "${CLAUDE_SKILL_DIR}/SKILL.md"
+python3 "${CLAUDE_SKILL_DIR}/scripts/engines/semantic_map.py" impact --map /tmp/map.json --file "${CLAUDE_SKILL_DIR}/SKILL.md"
 ```
 
 Exit codes: `0` ok, `1` map incomplete or invalid, `2` invalid input.

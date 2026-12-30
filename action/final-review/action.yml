@@ -1,0 +1,50 @@
+name: Final Review
+description: >-
+  Run Final's deterministic, evidence-bound code review on a pull request and
+  publish one edited review comment with verdict, severity counts, findings,
+  and a reviewed-bytes digest. Fails only when findings cross the configured
+  severity threshold.
+author: dratiux
+
+branding:
+  icon: check-circle
+  color: blue
+
+inputs:
+  github_token:
+    description: Token used to read and update the PR review comment. Defaults to GITHUB_TOKEN.
+    required: false
+    default: ${{ github.token }}
+  fail_on_severity:
+    description: >-
+      Fallback severity threshold for a non-zero exit (Critical, High, Medium,
+      Low, Informational). A fail_on_severity key in the repository's
+      .final.yml takes precedence over this input.
+    required: false
+    default: Critical
+
+outputs:
+  verdict:
+    description: Review verdict (COMPLETE, PARTIAL, BLOCKED, or INVALID).
+    value: ${{ steps.final_review.outputs.verdict }}
+  findings_count:
+    description: Number of deterministic findings in the review artifact.
+    value: ${{ steps.final_review.outputs.findings_count }}
+  comment_skipped:
+    description: "true when the token had no write access to post the comment (fork PR), false otherwise."
+    value: ${{ steps.final_review.outputs.comment_skipped }}
+
+runs:
+  using: composite
+  steps:
+    - name: Run Final deterministic review
+      id: final_review
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github_token }}
+      run: |
+        python3 "${{ github.action_path }}/final_review.py" \
+          --root "$GITHUB_WORKSPACE" \
+          --event "$GITHUB_EVENT_PATH" \
+          --engines "${{ github.action_path }}/../../skills/final/scripts/engines" \
+          --fail-on-severity "${{ inputs.fail_on_severity }}"

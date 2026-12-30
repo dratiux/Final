@@ -98,7 +98,7 @@ BINARY_SUFFIXES = frozenset({
     ".safetensors",
 })
 TEXT_SUFFIXES = frozenset({
-    ".md", ".json", ".toml", ".yml", ".yaml", ".sh", ".c", ".h", ".txt",
+    ".md", ".rst", ".json", ".toml", ".yml", ".yaml", ".sh", ".c", ".h", ".txt",
     ".js", ".mjs", ".ts", ".tsx", ".jsx", ".css", ".html", ".xml", ".sql",
     ".go", ".rs", ".java", ".rb", ".php",
 })
