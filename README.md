@@ -14,10 +14,6 @@
 [![Release](https://img.shields.io/github/v/release/dratiux/Final?style=flat)](https://github.com/dratiux/Final/releases)
 [![License](https://img.shields.io/badge/License-MIT-1A2332?style=flat)](https://github.com/dratiux/Final/blob/main/LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/dratiux/Final/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/dratiux/Final/actions/workflows/ci.yml)
-[![Uses Final](https://img.shields.io/badge/Uses-Final-2E6B5E?style=flat)](https://github.com/dratiux/final-review-scratch)
-
-Uses Final: the linked public repository runs Final's deterministic review.
-Using Final does not mean Final audited, approved, or certified that repository.
 
 [Repository](https://github.com/dratiux/Final) · [Releases](https://github.com/dratiux/Final/releases) · [Documentation](docs/README.md) · [Security](SECURITY.md)
 
