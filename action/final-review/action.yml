@@ -1,9 +1,10 @@
 name: Final Review
 description: >-
+  Python only: no rules for other languages yet, nothing is reviewed there.
   Run Final's deterministic, evidence-bound code review on a pull request and
   publish one edited review comment with verdict, severity counts, findings,
-  and a reviewed-bytes digest. Fails only when findings cross the configured
-  severity threshold.
+  and a reviewed-bytes digest. Emits inline annotations and SARIF. Fails only
+  when findings cross the configured severity threshold (default High).
 author: dratiux
 
 branding:
@@ -18,14 +19,19 @@ inputs:
   fail_on_severity:
     description: >-
       Fallback severity threshold for a non-zero exit (Critical, High, Medium,
-      Low, Informational). A fail_on_severity key in the repository's
+      Low, Informational). Default High, so a High finding (for example
+      eval()) fails the check. A fail_on_severity key in the repository's
       .final.yml takes precedence over this input.
     required: false
-    default: Critical
+    default: High
+  sarif_output:
+    description: Path (relative to the checked-out repo) for the SARIF 2.1.0 file. Empty disables it.
+    required: false
+    default: final.sarif
 
 outputs:
   verdict:
-    description: Review verdict (COMPLETE, PARTIAL, BLOCKED, or INVALID).
+    description: Review verdict (COMPLETE, PARTIAL, NOT REVIEWED, BLOCKED, or INVALID).
     value: ${{ steps.final_review.outputs.verdict }}
   findings_count:
     description: Number of deterministic findings in the review artifact.
@@ -33,6 +39,9 @@ outputs:
   comment_skipped:
     description: "true when the token had no write access to post the comment (fork PR), false otherwise."
     value: ${{ steps.final_review.outputs.comment_skipped }}
+  sarif_path:
+    description: Path of the written SARIF file (empty when disabled).
+    value: ${{ steps.final_review.outputs.sarif_path }}
 
 runs:
   using: composite
@@ -47,4 +56,5 @@ runs:
           --root "$GITHUB_WORKSPACE" \
           --event "$GITHUB_EVENT_PATH" \
           --engines "${{ github.action_path }}/../../skills/final/scripts/engines" \
-          --fail-on-severity "${{ inputs.fail_on_severity }}"
+          --fail-on-severity "${{ inputs.fail_on_severity }}" \
+          --sarif-output "${{ inputs.sarif_output }}"

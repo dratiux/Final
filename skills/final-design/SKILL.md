@@ -4,7 +4,7 @@ description: "Design stage of Final (stage 4 of 8). Specifies what the user expe
 ---
 
 # Design — what the user experiences and what the system exposes
-Version: 0.4.0
+Version: 0.5.0
 
 Design is the fourth stage of Final. Architecture said *how the system is
 shaped*; Design says *what the experience is and what the interfaces look

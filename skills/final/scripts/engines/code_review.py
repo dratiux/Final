@@ -51,7 +51,10 @@ SCHEMA_VERSION = 1
 ANALYZER_NAME = "final-code-review"
 ANALYZER_VERSION = "1"
 RULE_SET_VERSION = "1"
-COMPLETENESS = ("complete", "partial", "blocked", "invalid")
+COMPLETENESS = ("complete", "partial", "blocked", "invalid", "not-reviewed")
+VERDICT_BY_STATUS = {"complete": "COMPLETE", "partial": "PARTIAL",
+                     "blocked": "BLOCKED", "invalid": "INVALID",
+                     "not-reviewed": "NOT REVIEWED"}
 
 MAX_CHANGED_FILES = 5000
 MAX_SOURCE_BYTES = semantic_map.MAX_SOURCE_BYTES
@@ -402,11 +405,13 @@ def _excerpt(source_lines, start, end, limit=500):
 
 def _finding(rule, path, side, start, end, evidence, root_cause, source_lines,
              file_sha, changed, impact=False, symbol_id=None, related=None,
-             target=None, change_digest=None, map_digest=None, node=None):
+             target=None, change_digest=None, map_digest=None, node=None,
+             severity=None):
     return {
         "id": None,
         "rule_id": rule["rule_id"], "rule_version": rule["version"],
-        "classification": rule["classification"], "severity": rule["severity"],
+        "classification": rule["classification"],
+        "severity": severity or rule["severity"],
         "status": rule["status"], "category": rule["category"],
         "confidence": rule["confidence"], "title": rule["title"],
         "description": rule["description"],
@@ -447,12 +452,21 @@ def _run_local_rules(tree, path, side, lines, source_lines, file_sha, target,
             match = _rule_match(rule["rule_id"], node, lines)
             if match:
                 start, end, evidence, cause = match
+                # `except ...: pass` inside a tests/ path is Informational
+                # at most: test fixtures use it deliberately. (Test paths
+                # are also excluded by default in drop_ignored; this caps
+                # severity if such a file is ever reviewed directly.)
+                sev = None
+                if rule["rule_id"] == "WU08-ERR-001" and \
+                        final_config.is_test_path(path):
+                    sev = "Informational"
                 local_findings.append(_finding(rule, path, side, start, end,
                                                evidence, cause, source_lines,
                                                file_sha, True,
                                                target=target,
                                                change_digest=change_digest,
-                                               map_digest=map_digest, node=node))
+                                               map_digest=map_digest, node=node,
+                                               severity=sev))
     return local_findings
 
 
@@ -871,8 +885,23 @@ def review(root, base, *, target=None, working_tree=False, merge_base=False,
         finding["id"] = f"FC-REV-{index:03d}"
 
     reasons = list(limitations) + [f"semantic map: {r}" for r in map_reasons]
+    unsupported_languages = sorted({
+        c.get("new_language") for c in changes
+        if c.get("change_type") != "deleted" and not c.get("binary")
+        and c.get("new_language") == "javascript"})
+    has_python_change = any(
+        c.get("change_type") != "deleted" and not c.get("binary")
+        and c.get("new_language") == "python" for c in changes)
+    if unsupported_languages and analyzed_python == 0 and not has_python_change:
+        for lang in unsupported_languages:
+            note = f"No rules for {lang} yet; nothing was reviewed"
+            if note not in limitations:
+                limitations.append(note)
+        reasons = list(limitations) + [f"semantic map: {r}" for r in map_reasons]
     if invalid:
         status = "invalid"
+    elif unsupported_languages and analyzed_python == 0 and not has_python_change:
+        status = "not-reviewed"
     elif reasons:
         status = "partial"
     elif analyzed_python == 0 and any(
@@ -922,7 +951,7 @@ def review(root, base, *, target=None, working_tree=False, merge_base=False,
         "completeness": {"status": status, "reasons": sorted(set(reasons)),
                          "analyzed_python_files": analyzed_python,
                          "changed_files": len(changes)},
-        "verdict": {"review": status.upper(),
+        "verdict": {"review": VERDICT_BY_STATUS.get(status, status.upper()),
                     "findings": len(deduped),
                     "no_changes": not changes,
                     "reviewed_source_files": analyzed_python,
@@ -1067,7 +1096,11 @@ def validate_review(artifact, root):
             continue
         if finding.get("rule_version") != rule["version"]:
             errs.append(f"{finding.get('id')}: rule version mismatch")
-        if finding.get("severity") != rule["severity"]:
+        expected_severity = rule["severity"]
+        if rule["rule_id"] == "WU08-ERR-001" and \
+                final_config.is_test_path(str(finding.get("file") or "")):
+            expected_severity = "Informational"
+        if finding.get("severity") != expected_severity:
             errs.append(f"{finding.get('id')}: severity mismatch")
         if finding.get("classification") != rule["classification"]:
             errs.append(f"{finding.get('id')}: classification mismatch")
@@ -1203,7 +1236,7 @@ def validate_review(artifact, root):
         errs.append("complete review has recorded reasons")
     if (artifact.get("change_set") or {}).get("truncated") and status == "complete":
         errs.append("complete review has a truncated change set")
-    if verdict.get("review") != str(status).upper():
+    if verdict.get("review") != VERDICT_BY_STATUS.get(str(status), str(status).upper()):
         errs.append("verdict review state does not match completeness")
     if verdict.get("findings") != len(findings):
         errs.append("verdict finding count does not match")

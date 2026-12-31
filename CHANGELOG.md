@@ -4,6 +4,53 @@ All notable changes to Final are documented in this file.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-31
+
+This release adds the three things a stranger needs to use Final in CI:
+the GitHub Review Action, the `.final.yml` configuration file, and
+skill-relative command paths — and fixes what blocked trusting or
+installing it. Release notes: [v0.5.0](docs/releases/v0.5.0.md).
+
+### Added
+
+- **GitHub Review Action** (`action/final-review/`): runs the deterministic
+  review on a pull request, posts one edited comment, emits an inline
+  `::warning` annotation per finding, and writes SARIF 2.1.0
+  (`final.sarif`) for the Security tab. This repository uses the local
+  path `./action/final-review`; other repositories use the moving major
+  tag `dratiux/Final/action/final-review@v1` (`v1` advances with each
+  release; `v0.5.0` stays fixed).
+- **`.final.yml` configuration** (`skills/final/scripts/engines/final_config.py`):
+  per-repository `ignore` globs, per-rule on/off, `fail_on_severity`, and
+  `max_findings`, documented in the README's Configuration section.
+- **Skill-relative command paths**: documented commands resolve scripts via
+  `${CLAUDE_SKILL_DIR}` (and sibling-skill relative paths), never the
+  current working directory.
+
+### Changed
+
+- Default `fail_on_severity` raised from Critical to **High**: a High
+  `eval()` finding now fails the check (deliberate; documented next to the
+  setting in the README and the action page).
+- Test directories and fixtures are excluded from review by default, and
+  `except …: pass` inside a `tests/` path is Informational at most.
+- Unsupported-language-only diffs (e.g. JavaScript) are **NOT REVIEWED**,
+  never a clean pass: Python-only is stated at the top of the README, in
+  the action description, and as the first line of the review comment.
+- The action page (`docs/final-review-action.md`) documents install,
+  inputs/outputs, tags, annotations, and SARIF.
+
+### Fixed
+
+- This repository's Final Review workflow used a remote tag predating the
+  action folder and failed at "Set up job"; it now uses the local action.
+- README example now runs against the real public
+  `dratiux/final-review-scratch` repository (previously a 404).
+- Corrected the v0.4.0 source SHA in this file to `8352414`, the commit
+  tag `v0.4.0` points at.
+- Removed `final_evidence/`, which contained stale paths and references
+  to the then-missing scratch repository.
+
 ## [0.4.0] - 2026-12-25
 
 Final is a practical AI Skill and optional plugin that guides projects
@@ -13,7 +60,7 @@ Delivery), from initial discovery to final delivery. The current product:
 the nine Skills below, host command surfaces, the optional OpenCode
 plugin, and the deterministic helper tools.
 Release notes: [v0.4.0](docs/releases/v0.4.0.md); source tag `v0.4.0`
-(`4f42117`).
+(`8352414`).
 
 ### Changed
 
@@ -117,14 +164,15 @@ release-note files exist here. Detailed per-file claims for those versions
 are therefore **not reproduced** rather than attributed to files that are
 not in this repository. For the successor product and its release
 evidence, see [v0.4.0](docs/releases/v0.4.0.md) and tag `v0.4.0`
-(`4f42117`); for the last pre-Skill release notes that are present, see
+(`8352414`); for the last pre-Skill release notes that are present, see
 [v0.3.0](docs/releases/v0.3.0.md).
 
 ## Traceability
 
 | Version | Evidence in this repository |
 |---|---|
-| `0.4.0` | tag `v0.4.0` (`4f42117`), `docs/releases/v0.4.0.md`, `skills/`, `.github/workflows/ci.yml` |
+| `0.5.0` | tag `v0.5.0` (this release), moving major tag `v1`, `docs/releases/v0.5.0.md`, `action/final-review/`, `.final.yml` |
+| `0.4.0` | tag `v0.4.0` (`8352414`), `docs/releases/v0.4.0.md`, `skills/`, `.github/workflows/ci.yml` |
 | `0.3.0` | `docs/releases/v0.3.0.md` (release notes only; no tag or source tree) |
 | `0.1.0`–`0.2.0` | no tags, source trees, or release-note files in this repository |
 
