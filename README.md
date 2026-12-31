@@ -148,10 +148,31 @@ only), and Node ≥ 18 with npm ≥ 9 only if you use the Skills CLI or the
 optional OpenCode plugin. Any Skills-compatible host can load the Skills.
 
 ```bash
-npx skills add dratiux/Final          # project scope
+npx skills add dratiux/Final          # project scope (interactive: prompts to pick)
 npx skills add dratiux/Final -g       # global
 npx skills add dratiux/Final --list   # list without installing
 ```
+
+The plain form is **interactive** — it prompts you to pick agents/skills and
+cancels outright when there is no TTY (every CI job). For scripts and CI use
+the non-interactive form, one line:
+
+```bash
+npx skills add dratiux/Final -y --agent '*'
+```
+
+`-y` accepts the defaults and `--agent '*'` targets every agent. This
+installs all nine skills (the parent `final` plus the eight stages) into
+`./.agents/skills/<skill-name>/SKILL.md` in the current project, and
+symlinks them into each detected host's skills directory (for example
+`.claude/skills/` for Claude Code) when that host's project directory exists.
+
+> **About the Snyk Medium on skills.sh:** Snyk rule W013 flags the
+> *documented, opt-in* `plugin/` OpenCode registration and `hosts/` install
+> notes in `skills/final/SKILL.md` as "attempt to modify system services"
+> (its own confidence is low, 0.10) — a heuristic on the skill text, not a
+> vulnerability in any code Final runs for you; nothing installs or modifies
+> an agent environment unless you run those documented steps yourself.
 
 Manual installation: copy the skill directories (`skills/`) into a Skills
 directory your agent scans. Details in [Installation](docs/installation.md).
@@ -337,28 +358,31 @@ static-analysis finding (`eval(user_input)` in `app.py:3`) alongside a
 docs-only change. Copy-paste (starts from a clean clone of Final):
 
 ```bash
-git -c core.autocrlf=false clone -q https://github.com/dratiux/Final.git /tmp/final-run
-cd /tmp/final-run
+WORK="$(mktemp -d)"
+git -c core.autocrlf=false clone -q https://github.com/dratiux/Final.git "$WORK/final-run"
+cd "$WORK/final-run"
 git -c core.autocrlf=false clone -q --branch demo-finding \
-  https://github.com/dratiux/final-review-scratch.git /tmp/final-example
-git -C /tmp/final-example checkout -q aa0f6a77178ece510dbab7b90af72a34d50b825f
+  https://github.com/dratiux/final-review-scratch.git "$WORK/final-example"
+git -C "$WORK/final-example" checkout -q aa0f6a77178ece510dbab7b90af72a34d50b825f
 python3 skills/final/scripts/engines/code_review.py review \
-  --root /tmp/final-example \
+  --root "$WORK/final-example" \
   --base d83170ecdd1ec59c023c54b0907c60e20b1b1824 \
   --target aa0f6a77178ece510dbab7b90af72a34d50b825f \
-  --output /tmp/final-example-review.json
+  --output "$WORK/final-example-review.json"
 python3 skills/final/scripts/engines/code_review.py validate \
-  --artifact /tmp/final-example-review.json --root /tmp/final-example
+  --artifact "$WORK/final-example-review.json" --root "$WORK/final-example"
 python3 skills/final/scripts/engines/code_review.py replay \
-  --artifact /tmp/final-example-review.json --root /tmp/final-example
+  --artifact "$WORK/final-example-review.json" --root "$WORK/final-example"
 python3 skills/final/scripts/engines/code_review.py findings \
-  --artifact /tmp/final-example-review.json
+  --artifact "$WORK/final-example-review.json"
 ```
 
 Expected: `review` prints `"completeness": "complete"` with verdict
-`COMPLETE`, `findings: 1`, `reviewed_source_files: 1`, `clean: false`,
-digest `sha256:57e46b872f5cc4eefcff88b3bded46d3466879f58bad29b7093d82ac0d1f1220`;
-`validate` → `{"valid": true, "errors": []}`; `replay` → `"match": true`;
+`COMPLETE`, `findings: 1`, `reviewed_source_files: 1`, `clean: false`, and a
+`sha256:` digest — the digest is printed by the tool, and `replay`
+reproduces exactly that digest (`"match": true`). It is deliberately not
+hardcoded here: the digest binds the Python parser version, so its value
+differs across Python versions. `validate` → `{"valid": true, "errors": []}`;
 `findings` lists one entry:
 
 ```text

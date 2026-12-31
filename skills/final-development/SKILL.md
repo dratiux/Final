@@ -4,7 +4,7 @@ description: "Development stage of Final (stage 6 of 8). Implements the approved
 ---
 
 # Development — build it, and record exactly what happened
-Version: 0.5.0
+Version: 0.5.1
 
 Development is the sixth stage of Final. The plan said *in what order and how
 to verify*; Development does the work. Its discipline is that it never just

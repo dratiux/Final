@@ -4,6 +4,35 @@ All notable changes to Final are documented in this file.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.1] - 2026-12-31
+
+Trust fixes to what a stranger reads: the README example now reproduces
+exactly as documented, installs non-interactively in one line, and green
+runs stay clean. Release notes: [v0.5.1](docs/releases/v0.5.1.md).
+
+### Fixed
+
+- README example digest: removed the hardcoded `sha256:` digest (it binds
+  the Python parser version via the semantic-map digest, so it differed
+  across Python versions and did not reproduce); the example now states
+  the digest is printed and reproduced by `replay`. A new network test
+  (`tests/readme_example.py --self-test`) runs the example block exactly
+  as written against the public scratch repo and asserts the documented
+  output, and fails if a hardcoded digest drifts back in.
+- README example used a fixed output path, so a second paste failed with
+  "output exists"; it now writes under a fresh `mktemp -d` directory, so
+  the block can be pasted twice in a row.
+- Installation documented the interactive `npx skills add` form only,
+  which needs a TTY; the non-interactive `npx skills add dratiux/Final -y
+  --agent '*'` form is now documented with the paths it writes
+  (`./.agents/skills/<skill>/SKILL.md` plus host symlinks).
+- The Final Review self-test's fork path printed a scary HTTP 403 warning
+  on every green run; the skip line is now silent by default and appears
+  only with `--verbose` / `FINAL_REVIEW_VERBOSE=1` (skip still asserted).
+- Explained the Snyk Medium (W013) alert on skills.sh in the README: a
+  low-confidence (0.10) heuristic on the documented, opt-in `plugin/` and
+  `hosts/` integration text, not a finding in executed code.
+
 ## [0.5.0] - 2026-12-31
 
 This release adds the three things a stranger needs to use Final in CI:
@@ -171,7 +200,8 @@ evidence, see [v0.4.0](docs/releases/v0.4.0.md) and tag `v0.4.0`
 
 | Version | Evidence in this repository |
 |---|---|
-| `0.5.0` | tag `v0.5.0` (this release), moving major tag `v1`, `docs/releases/v0.5.0.md`, `action/final-review/`, `.final.yml` |
+| `0.5.1` | tag `v0.5.1` (this release), moving major tag `v1`, `docs/releases/v0.5.1.md`, `tests/readme_example.py` |
+| `0.5.0` | tag `v0.5.0` (`bf59cc2`), moving major tag `v1`, `docs/releases/v0.5.0.md`, `action/final-review/`, `.final.yml` |
 | `0.4.0` | tag `v0.4.0` (`8352414`), `docs/releases/v0.4.0.md`, `skills/`, `.github/workflows/ci.yml` |
 | `0.3.0` | `docs/releases/v0.3.0.md` (release notes only; no tag or source tree) |
 | `0.1.0`–`0.2.0` | no tags, source trees, or release-note files in this repository |
