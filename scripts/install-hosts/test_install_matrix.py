@@ -45,7 +45,7 @@ _spec = importlib.util.spec_from_file_location(  # hyphenated file name
 vi = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(vi)
 
-VERSION = "0.4.0"
+VERSION = json.loads((REPO_ROOT / "version.json").read_text(encoding="utf-8"))["version"]
 CAPS = ("final", "final-architecture", "final-delivery", "final-design",
         "final-development", "final-discovery", "final-planning",
         "final-requirements", "final-verification")
@@ -544,7 +544,7 @@ def _test_verify_failures(tmp):
     # invalid metadata
     (links / "final-planning").mkdir()
     (links / "final-planning" / "SKILL.md").write_text(
-        "---\nname: wrong\ndescription: \"x\"\n---\n\n# c\nVersion: 0.4.0\n",
+        f"---\nname: wrong\ndescription: \"x\"\n---\n\n# c\nVersion: {VERSION}\n",
         encoding="utf-8")
     problems, rep = vi.verify(links, expected_version=VERSION,
                               repo_root=repo)
