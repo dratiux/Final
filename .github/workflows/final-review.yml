@@ -7,6 +7,7 @@ on:
 permissions:
   contents: read
   pull-requests: write
+  security-events: write
 
 jobs:
   final-review:
@@ -28,7 +29,17 @@ jobs:
         with:
           python-version: "3.x"
 
+      # Local path: this repository reviews itself with the action it ships.
+      # (The remote `dratiux/Final/action/final-review@v1` reference is only
+      # for other repositories copying the snippet in docs/final-review-action.md.)
       - name: Final Review
-        uses: dratiux/Final/action/final-review@v0.4.0
+        id: final_review
+        uses: ./action/final-review
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload SARIF to Security tab
+        if: always()
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: final.sarif

@@ -42,7 +42,7 @@ MARKER = "<!-- final-review:managed -->"
 SEVERITIES = ("Critical", "High", "Medium", "Low", "Informational")
 SEVERITY_RANK = {name: len(SEVERITIES) - index
                  for index, name in enumerate(SEVERITIES)}
-DEFAULT_FAIL_SEVERITY = "Critical"
+DEFAULT_FAIL_SEVERITY = "High"
 DISCLAIMER = (
     "Static-analysis observations from the deterministic Final engine. "
     "Findings are `Detected` or `Needs Verification` — pattern- and "
@@ -122,6 +122,90 @@ def threshold_failed(artifact, root, fallback=DEFAULT_FAIL_SEVERITY):
                for f in artifact.get("findings") or [])
 
 
+SARIF_LEVEL = {"Critical": "error", "High": "error", "Medium": "warning",
+               "Low": "note", "Informational": "note"}
+
+
+def _escape_property(value):
+    return (str(value).replace("%", "%25").replace("\r", "%0D")
+            .replace("\n", "%0A").replace(":", "%3A").replace(",", "%2C"))
+
+
+def _escape_message(value):
+    return (str(value).replace("%", "%25").replace("\r", "%0D")
+            .replace("\n", "%0A"))
+
+
+def render_annotations(findings):
+    """GitHub workflow annotations, one per finding (Files changed tab)."""
+    lines = []
+    for finding in findings or []:
+        path = str(finding.get("file") or "").replace("\\", "/")
+        line = finding.get("start_line") or 1
+        title = _escape_property(finding.get("title") or finding.get("rule_id") or "Final finding")
+        message = _escape_message(
+            f"{finding.get('rule_id', '')}: {finding.get('evidence') or finding.get('title') or ''}".strip(" :"))
+        lines.append(f"::warning file={_escape_property(path)},line={line},"
+                     f"title={title}::{message}")
+    return lines
+
+
+def build_sarif(artifact):
+    """SARIF 2.1.0 log for the Security tab (stdlib shapes only)."""
+    rules, results = [], []
+    seen = set()
+    for finding in artifact.get("findings") or []:
+        rule_id = finding.get("rule_id") or "Final"
+        if rule_id not in seen:
+            seen.add(rule_id)
+            rules.append({
+                "id": rule_id,
+                "name": rule_id,
+                "shortDescription": {"text": finding.get("title") or rule_id},
+                "fullDescription": {"text": finding.get("description") or finding.get("title") or rule_id},
+                "defaultConfiguration": {"level": SARIF_LEVEL.get(
+                    finding.get("severity"), "warning")},
+            })
+        region = {}
+        if finding.get("start_line"):
+            region["startLine"] = int(finding["start_line"])
+        if finding.get("end_line"):
+            region["endLine"] = int(finding["end_line"])
+        if isinstance(finding.get("start_col"), int):
+            region["startColumn"] = finding["start_col"] + 1
+        if isinstance(finding.get("end_col"), int):
+            region["endColumn"] = finding["end_col"] + 1
+        location = {"physicalLocation": {
+            "artifactLocation": {"uri": str(finding.get("file") or "").replace("\\", "/")}}}
+        if region:
+            location["physicalLocation"]["region"] = region
+        message = finding.get("evidence") or finding.get("title") or rule_id
+        results.append({
+            "ruleId": rule_id,
+            "level": SARIF_LEVEL.get(finding.get("severity"), "warning"),
+            "message": {"text": f"{finding.get('title') or rule_id}: {message}"},
+            "locations": [location],
+        })
+    return {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [{
+            "tool": {"driver": {"name": "Final", "version": "0.5.0",
+                                "informationUri": "https://github.com/dratiux/Final",
+                                "rules": rules}},
+            "results": results,
+        }],
+    }
+
+
+def write_sarif(artifact, path):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(build_sarif(artifact), indent=2) + "\n",
+                    encoding="utf-8")
+    return path
+
+
 def _finding_anchor(finding, server_url, repo, head_sha):
     path = str(finding.get("file") or "").replace("\\", "/")
     start = finding.get("start_line")
@@ -149,8 +233,16 @@ def render_comment(artifact, digest_info, *, server_url="https://github.com",
     files = [r.get("new_path") for r in
              (artifact.get("change_set") or {}).get("files") or []
              if r.get("new_path")]
-    lines = [
-        MARKER,
+    unsupported = sorted({
+        r.get("new_language") for r in
+        (artifact.get("change_set") or {}).get("files") or []
+        if r.get("new_language") == "javascript"
+        and r.get("change_type") != "deleted"})
+    lines = [MARKER]
+    if verdict == "NOT REVIEWED" and unsupported:
+        for lang in unsupported:
+            lines.append(f"No rules for {lang} yet; nothing was reviewed.")
+    lines.extend([
         f"## Final Review — {verdict}",
         "",
         DISCLAIMER,
@@ -159,7 +251,7 @@ def render_comment(artifact, digest_info, *, server_url="https://github.com",
         f"- Reviewed bytes: {digest_info['bytes']} across "
         f"{digest_info['files']} target file(s) — "
         f"digest `{digest_info['digest']}`",
-    ]
+    ])
     if yml_config:
         lines.append("- `.final.yml`: applied "
                      f"(fail_on_severity: "
@@ -241,7 +333,7 @@ def _set_output(name, value):
 
 def run(root, event, *, engines=ENGINES, token=None, api_url=None,
         server_url=None, fallback_threshold=DEFAULT_FAIL_SEVERITY,
-        transport=_http_json):
+        transport=_http_json, sarif_output=None):
     pr = event.get("pull_request") or {}
     pr_number = event.get("number") or pr.get("number")
     repo = (event.get("repository") or {}).get("full_name") or ""
@@ -276,6 +368,17 @@ def run(root, event, *, engines=ENGINES, token=None, api_url=None,
                 print(f"::warning::Final {sub} reported an issue: "
                       f"{check.stdout.strip()} {check.stderr.strip()}")
 
+    for annotation in render_annotations(artifact.get("findings") or []):
+        print(annotation)
+    sarif_path = ""
+    if sarif_output:
+        target_sarif = Path(sarif_output)
+        if not target_sarif.is_absolute():
+            target_sarif = Path(root).resolve() / target_sarif
+        write_sarif(artifact, target_sarif)
+        sarif_path = str(target_sarif)
+        print(f"SARIF written to {sarif_path}")
+
     yml_config, yml_warnings = final_config.load_config(root)
     digest_info = reviewed_bytes_digest(root, artifact)
     body = render_comment(artifact, digest_info, server_url=server_url,
@@ -298,11 +401,13 @@ def run(root, event, *, engines=ENGINES, token=None, api_url=None,
     _set_output("verdict", verdict)
     _set_output("findings_count", str(count))
     _set_output("comment_skipped", "true" if skipped else "false")
+    _set_output("sarif_path", sarif_path)
     failed = threshold_failed(artifact, root, fallback=fallback_threshold)
     print(json.dumps({"verdict": verdict, "findings": count,
                       "reviewed_bytes": digest_info["bytes"],
                       "reviewed_bytes_digest": digest_info["digest"],
                       "comment_skipped": skipped,
+                      "sarif_path": sarif_path,
                       "threshold_failed": failed}, indent=2))
     return 1 if failed else 0
 
@@ -340,7 +445,42 @@ def self_test():
         assert "Confirmed Defect" not in body
         assert "(Confirmed," not in body
         assert "not confirmed defects" in body
-        # Threshold from .final.yml overrides the action default (Critical).
+        # Annotations: workflow command on the right file/line.
+        annotations = render_annotations(artifact["findings"])
+        assert annotations == [
+            "::warning file=app.py,line=2,title=Dynamic code execution::"
+            "WU08-SEC-001: Dynamic code execution"], annotations
+        # SARIF 2.1.0 shape.
+        sarif = build_sarif(artifact)
+        assert sarif["version"] == "2.1.0"
+        run0 = sarif["runs"][0]
+        assert run0["tool"]["driver"]["name"] == "Final"
+        assert run0["tool"]["driver"]["rules"][0]["id"] == "WU08-SEC-001"
+        result = run0["results"][0]
+        assert result["ruleId"] == "WU08-SEC-001" and result["level"] == "error"
+        loc = result["locations"][0]["physicalLocation"]
+        assert loc["artifactLocation"]["uri"] == "app.py"
+        assert loc["region"]["startLine"] == 2
+        sarif_file = root / "out.sarif"
+        write_sarif(artifact, sarif_file)
+        assert json.loads(sarif_file.read_text(encoding="utf-8"))["version"] == "2.1.0"
+        # NOT REVIEWED: first line after the marker states the language limit.
+        js_artifact = dict(artifact)
+        js_artifact["verdict"] = {"review": "NOT REVIEWED"}
+        js_artifact["completeness"] = {"status": "not-reviewed"}
+        js_artifact["change_set"] = {"files": [
+            {"new_path": "app.js", "new_language": "javascript",
+             "change_type": "modified"}]}
+        js_artifact["findings"] = []
+        js_body = render_comment(js_artifact, digest, repo="o/r",
+                                 head_sha="abc123", pr_number=1)
+        assert js_body.splitlines()[1] == \
+            "No rules for javascript yet; nothing was reviewed.", js_body
+        assert "NOT REVIEWED" in js_body
+        # Default threshold is High: a High finding fails by default.
+        assert DEFAULT_FAIL_SEVERITY == "High"
+        assert threshold_failed(artifact, root, fallback=DEFAULT_FAIL_SEVERITY) is True
+        # Threshold from .final.yml overrides the action default.
         assert threshold_failed(artifact, root, fallback="Critical") is False
         (root / ".final.yml").write_text("fail_on_severity: High\n",
                                          encoding="utf-8")
@@ -418,6 +558,8 @@ def main(argv=None):
     parser.add_argument("--api-url", default=None)
     parser.add_argument("--server-url", default=None)
     parser.add_argument("--fail-on-severity", default=DEFAULT_FAIL_SEVERITY)
+    parser.add_argument("--sarif-output",
+                        default=os.environ.get("FINAL_SARIF_OUTPUT") or None)
     args = parser.parse_args(argv)
     if not args.event:
         print("missing --event / GITHUB_EVENT_PATH", file=sys.stderr)
@@ -426,7 +568,8 @@ def main(argv=None):
     try:
         return run(args.root, event, engines=args.engines, token=args.token,
                    api_url=args.api_url, server_url=args.server_url,
-                   fallback_threshold=args.fail_on_severity)
+                   fallback_threshold=args.fail_on_severity,
+                   sarif_output=args.sarif_output)
     except (ValueError, RuntimeError, OSError, CommentAccessError) as exc:
         print(f"::error::Final review failed: {exc}", file=sys.stderr)
         return 2

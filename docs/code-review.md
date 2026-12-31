@@ -40,7 +40,10 @@ Git rename/copy detection is recorded as metadata, not semantic identity.
 
 Python only, using the standard-library `ast` parser. JavaScript,
 TypeScript, and other languages are recorded as unsupported; binary
-changes are recorded without source findings.
+changes are recorded without source findings. A change set containing only
+unsupported source (for example a JavaScript-only diff) is **NOT
+REVIEWED** — never `COMPLETE`/`PARTIAL`-as-clean — with the limitation
+"No rules for javascript yet; nothing was reviewed".
 
 ## Semantic-map requirements
 
@@ -72,6 +75,9 @@ version: `1`.
 | `WU08-ERR-002` | Error Handling | Medium | Bare `except:` |
 | `WU08-COR-001` | Correctness | Low | Statement after unconditional `return`/`raise`/`break`/`continue` |
 | `WU08-CON-001` | Change Consistency | Medium | Removed definition still referenced by a mapped caller |
+
+`WU08-ERR-001` (`except …: pass`) inside a `tests/` path is capped at
+Informational severity; test paths are excluded by default regardless.
 
 Rules run only on added/changed lines for local findings. `WU08-CON-001`
 is an impact finding on an unchanged caller line and is marked
@@ -118,6 +124,7 @@ claims the impact set contains every runtime-dependent component.
 | `partial` | Safe analysis was possible but coverage is incomplete |
 | `blocked` | Essential prerequisites prevented meaningful analysis |
 | `invalid` | The change set or artifact violates the contract |
+| `not-reviewed` | Only unsupported-language source was changed (verdict `NOT REVIEWED`); nothing was reviewed, so it is never clean |
 
 The verdict records the review status, finding count, `reviewed_source_files`,
 `no_changes`, and `clean`. `clean` means complete with zero findings; it
@@ -172,16 +179,24 @@ behaviour.
 
 ```yaml
 # Path globs excluded from the analyzed change set (slash-separated).
+# Test directories and fixtures are excluded by built-in default even
+# without this file; listing them documents the exclusion.
 ignore:
+  - "tests/*"
+  - "*/tests/*"
+  - "fixtures/*"
+  - "*/fixtures/*"
+  - "test_*.py"
   - "vendor/*"
   - "*.log"
 # Per-rule on/off switches using stable rule IDs from the registry above.
 rules:
   WU08-SEC-001: off
   WU08-COR-001: on
-# Minimum severity that makes the CLI/action fail (default: none for the CLI,
-# Critical for the GitHub Review Action). One of Critical, High, Medium,
-# Low, Informational.
+# Minimum severity that makes the CLI/action fail. One of Critical, High,
+# Medium, Low, Informational. The action's built-in default is High
+# (deliberate, since 0.5.0): a High eval() finding fails the check.
+# The CLI fails only when this key is set.
 fail_on_severity: High
 # Reporting cap on findings (in addition to the engine's 10,000 hard cap).
 max_findings: 50

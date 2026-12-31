@@ -197,7 +197,8 @@ def _change_modes(tmp):
     statuses = {f["new_path"]: f for f in binary["change_set"]["files"]}
     assert statuses.get("script.js")["change_type"] == "modified"
     assert statuses.get("image.png")["binary"] is True
-    assert binary["completeness"]["status"] == "partial", binary["completeness"]
+    assert binary["completeness"]["status"] == "not-reviewed", binary["completeness"]
+    assert binary["verdict"]["review"] == "NOT REVIEWED", binary["verdict"]
     empty = cr.review(repo2, base2, target=base2)
     assert empty["change_set"]["files"] == []
     assert empty["findings"] == []
@@ -561,6 +562,45 @@ def _config_cases(tmp):
     final_config.self_test()
 
 
+def _unsupported_and_test_path_cases(tmp):
+    # JS-only diff: NOT REVIEWED (never COMPLETE/PARTIAL-as-clean), with the
+    # limitation sentence, and the artifact still validates and replays.
+    repo2, base2 = _repo(tmp, {"only.js": "export const x = 1;\n"})
+    _write(repo2, "only.js", "export const x = 2;\n")
+    artifact = cr.review(repo2, base2, working_tree=True)
+    assert artifact["completeness"]["status"] == "not-reviewed", artifact["completeness"]
+    assert artifact["verdict"]["review"] == "NOT REVIEWED", artifact["verdict"]
+    assert artifact["verdict"]["clean"] is False
+    assert artifact["findings"] == []
+    assert any("No rules for javascript yet; nothing was reviewed" in r
+               for r in artifact["limitations"]), artifact["limitations"]
+    assert cr.validate_review(artifact, repo2) == [], cr.validate_review(artifact, repo2)
+    assert cr.replay_review(artifact, repo2)["match"] is True
+    # Python diff unchanged: eval() still COMPLETE with a High finding.
+    repo3, base3 = _repo(tmp, {"app.py": "def ok():\n    return 1\n"})
+    _write(repo3, "app.py", "def ok():\n    return eval('1')\n")
+    py = cr.review(repo3, base3, working_tree=True)
+    assert py["verdict"]["review"] == "COMPLETE", py["verdict"]
+    assert any(f["rule_id"] == "WU08-SEC-001" and f["severity"] == "High"
+               for f in py["findings"])
+    # Test paths: excluded by default, and ERR-001 capped at Informational.
+    repo4, base4 = _repo(tmp, {"tests/test_x.py": "def t():\n    return 1\n",
+                               "app.py": "def ok():\n    return 1\n"})
+    _write(repo4, "tests/test_x.py",
+           "def t():\n    try:\n        return 1\n    except Exception:\n        pass\n")
+    artifact = cr.review(repo4, base4, working_tree=True)
+    assert not any(f["file"].startswith("tests/") for f in artifact["findings"]), \
+        artifact["findings"]
+    assert cr.validate_review(artifact, repo4) == [], cr.validate_review(artifact, repo4)
+    import ast as _ast
+    text = "def t():\n    try:\n        return 1\n    except Exception:\n        pass\n"
+    direct = cr._run_local_rules(_ast.parse(text), "tests/test_x.py", "target",
+                                 {1, 2, 3, 4, 5}, text.splitlines(), "0" * 64,
+                                 None, None, None, frozenset())
+    err = [f for f in direct if f["rule_id"] == "WU08-ERR-001"]
+    assert err and err[0]["severity"] == "Informational", direct
+
+
 def self_test():
     with tempfile.TemporaryDirectory(prefix="wu08_review_") as tmpdir:
         tmp = Path(tmpdir)
@@ -577,6 +617,7 @@ def self_test():
         _output_cases(tmp)
         _security_cases(tmp)
         _config_cases(tmp)
+        _unsupported_and_test_path_cases(tmp)
     print("test_code_review self-test OK (all rule positives/negatives, impact finding, "
           "change modes, rename/delete/binary/unsupported/empty, stale and wrong maps, "
           "artifact tamper matrix, replay mismatch, determinism, limits, .final.yml "

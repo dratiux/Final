@@ -20,7 +20,8 @@ You should receive a response within 48 hours. If you do not, follow up to confi
 
 | Version | Supported |
 |---|---|
-| 0.4.x | Yes |
+| 0.5.x | Yes |
+| 0.4.x | Security fixes only |
 | 0.3.x | Security fixes only |
 | 0.2.x | Security fixes only |
 | 0.1.x | Security fixes only |

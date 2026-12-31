@@ -47,6 +47,25 @@ sys.dont_write_bytecode = True
 
 CONFIG_FILE = ".final.yml"
 SEVERITIES = ("Critical", "High", "Medium", "Low", "Informational")
+# Test directories, fixtures, and test-named files are excluded from review
+# by default (built in, even without a .final.yml): a reviewer that complains
+# about test fixtures loses trust immediately. The same patterns are shown
+# in the documented default .final.yml example.
+DEFAULT_IGNORE = ("tests/*", "*/tests/*", "test/*", "*/test/*",
+                  "fixtures/*", "*/fixtures/*", "fixture/*", "*/fixture/*",
+                  "test_*.py", "*/test_*.py", "*_test.py")
+TEST_DIR_NAMES = frozenset({"tests", "test", "fixtures", "fixture"})
+
+
+def is_test_path(rel_path):
+    """True for test directories, fixtures, and test-named Python files."""
+    parts = [p for p in str(rel_path).replace("\\", "/").split("/") if p not in ("", ".")]
+    if not parts:
+        return False
+    if any(part in TEST_DIR_NAMES for part in parts[:-1]):
+        return True
+    name = parts[-1]
+    return name.startswith("test_") or name.endswith("_test.py")
 # Unknown rule IDs are allowed in the file and only become active when the
 # rule registry grows; typos for existing rules are caught by normalize
 # because the engine records its whole (enabled, disabled) partition and the
@@ -223,7 +242,7 @@ def drop_ignored(changes, yml_config):
     (slash-separated) path matches any ignore glob are removed from the list.
     Returns the removed records so the caller can record them.
     """
-    ignore = (yml_config or {}).get("ignore") or ()
+    ignore = tuple((yml_config or {}).get("ignore") or ()) + DEFAULT_IGNORE
     if not ignore:
         return []
     kept, removed = [], []
@@ -354,6 +373,17 @@ max_findings: 50
     # No ignore globs: nothing removed.
     assert drop_ignored([{"new_path": "src/app.py"}],
                         {"ignore": []}) == []
+    # Test directories and fixtures are excluded by default, config or not.
+    assert is_test_path("tests/test_x.py") is True
+    assert is_test_path("skills/final/scripts/engines/tests/test_code_review.py") is True
+    assert is_test_path("src/fixtures/sample.py") is True
+    assert is_test_path("test_app.py") is True
+    assert is_test_path("src/app.py") is False
+    recs = [{"new_path": "tests/test_x.py"}, {"new_path": "src/app.py"},
+            {"new_path": "pkg/fixtures/data.py"}]
+    removed = drop_ignored(recs, None)
+    assert [r["new_path"] for r in removed] == ["tests/test_x.py", "pkg/fixtures/data.py"]
+    assert [r["new_path"] for r in recs] == ["src/app.py"]
     print("final_config self-test OK (ignore, rules, severities, caps, malformed fallback)")
 
 

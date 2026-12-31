@@ -21,6 +21,8 @@
 
 ---
 
+> **Python only:** Final's deterministic code review has rules for Python only — no rules for other languages yet, so nothing is reviewed there (the verdict is `NOT REVIEWED`, never a clean pass).
+
 ## 1. What Final is
 
 Final is a practical AI Skill and optional plugin that guides projects
@@ -257,37 +259,109 @@ create any workflow state by themselves.
 
 Each tool has a `--self-test`. Details: [Code review](docs/code-review.md) and [Semantic map](docs/semantic-map.md).
 
-## 10.5 A real example, reproducible today
+## 10.5 Configuration (`.final.yml`) and CI
+
+Copy this `.final.yml` into your repository root (all keys optional):
+
+```yaml
+# Path globs excluded from review. Test directories and fixtures are also
+# excluded by built-in default, even without this file.
+ignore:
+  - "tests/*"
+  - "*/tests/*"
+  - "fixtures/*"
+  - "*/fixtures/*"
+  - "test_*.py"
+  - "*/test_*.py"
+rules:
+  WU08-SEC-001: on
+# Deliberate default: High — a High eval() finding fails the check.
+fail_on_severity: High
+max_findings: 50
+```
+
+**What fails the build:** the action (and the CLI with this config) exits
+non-zero only when a finding is at or above `fail_on_severity`. The default
+is **High** (raised from Critical in 0.5.0), so a High `eval()` finding
+fails the check; Medium/Low/Informational findings are reported (comment,
+annotation, SARIF) but do not fail it. A malformed `.final.yml` warns and
+falls back to built-in defaults. In this repository the check runs itself:
+see [.github/workflows/final-review.yml](.github/workflows/final-review.yml),
+which uses the local action.
+
+In **your** repository, copy this workflow (note the remote `@v1` reference —
+a moving major tag that advances with each release; see
+[the action page](docs/final-review-action.md)):
+
+```yaml
+name: Final Review
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+  pull-requests: write
+  security-events: write
+jobs:
+  final-review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - uses: dratiux/Final/action/final-review@v1
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+      - if: always()
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: final.sarif
+```
+
+Each finding also appears as an inline `::warning` annotation on the Files
+changed tab and in `final.sarif` (SARIF 2.1.0) for the Security tab. A
+JavaScript-only pull request yields verdict `NOT REVIEWED` with the first
+line "No rules for javascript yet; nothing was reviewed" — never a clean
+pass. Full details: [Final Review Action](docs/final-review-action.md) and
+[Code review](docs/code-review.md).
+
+## 10.6 A real example, reproducible today
 
 The public repository [dratiux/final-review-scratch](https://github.com/dratiux/final-review-scratch)
-contains one genuine static-analysis finding (`eval(user_input)` in `app.py:3`)
-alongside a docs-only change. With a Claude Code install of Final (or any
-flat install of the nine skills), set `CLAUDE_SKILL_DIR` to the directory
-containing the installed `final/SKILL.md` and run:
+(`main` at `d83170e`, branch `demo-finding`) contains one genuine
+static-analysis finding (`eval(user_input)` in `app.py:3`) alongside a
+docs-only change. Copy-paste (starts from a clean clone of Final):
 
 ```bash
-export CLAUDE_SKILL_DIR="$HOME/.claude/skills/final"   # Claude Code sets this in skills
+git -c core.autocrlf=false clone -q https://github.com/dratiux/Final.git /tmp/final-run
+cd /tmp/final-run
 git -c core.autocrlf=false clone -q --branch demo-finding \
   https://github.com/dratiux/final-review-scratch.git /tmp/final-example
-python3 "${CLAUDE_SKILL_DIR}/scripts/engines/code_review.py" review \
+git -C /tmp/final-example checkout -q aa0f6a77178ece510dbab7b90af72a34d50b825f
+python3 skills/final/scripts/engines/code_review.py review \
   --root /tmp/final-example \
-  --base f52c070016032d82527c45685cf6b92aa98aa073 \
-  --target e70c9d642f40bd4445217c9570767426e6934274 \
+  --base d83170ecdd1ec59c023c54b0907c60e20b1b1824 \
+  --target aa0f6a77178ece510dbab7b90af72a34d50b825f \
   --output /tmp/final-example-review.json
-python3 "${CLAUDE_SKILL_DIR}/scripts/engines/code_review.py" validate \
+python3 skills/final/scripts/engines/code_review.py validate \
   --artifact /tmp/final-example-review.json --root /tmp/final-example
-python3 "${CLAUDE_SKILL_DIR}/scripts/engines/code_review.py" replay \
+python3 skills/final/scripts/engines/code_review.py replay \
   --artifact /tmp/final-example-review.json --root /tmp/final-example
-python3 "${CLAUDE_SKILL_DIR}/scripts/engines/code_review.py" findings \
+python3 skills/final/scripts/engines/code_review.py findings \
   --artifact /tmp/final-example-review.json
 ```
 
-Rendered report (base `f52c0700` → target `e70c9d64`, digest
-`sha256:23ddc4d59e96c7a7d257cbb54c2888e328f5e446bbeb25d552b83d291ef41c96`,
-`validate` → `{"valid": true, "errors": []}`, `replay` → `"match": true`):
+Expected: `review` prints `"completeness": "complete"` with verdict
+`COMPLETE`, `findings: 1`, `reviewed_source_files: 1`, `clean: false`,
+digest `sha256:57e46b872f5cc4eefcff88b3bded46d3466879f58bad29b7093d82ac0d1f1220`;
+`validate` → `{"valid": true, "errors": []}`; `replay` → `"match": true`;
+`findings` lists one entry:
 
 ```text
-COMPLETE | findings: 1 | reviewed_source_files: 1 | clean: false
 [High] WU08-SEC-001 — Dynamic code execution (Detected, Security Vulnerability)
   app.py:3 — "    return eval(user_input)"
   evidence: eval() call | verification: Deterministic AST rule plus source-byte validation
@@ -297,10 +371,7 @@ COMPLETE | findings: 1 | reviewed_source_files: 1 | clean: false
 `Detected` means the deterministic AST rule matched and the finding was
 validated against the source bytes; it is not a confirmed exploit. The
 docs-only change in the same revision is reviewed as `text` and produces no
-spurious finding or incomplete verdict. The same repository runs the
-copy-pasteable [Final Review workflow](.github/workflows/final-review.yml)
-on its pull requests, which posts one edited comment with the verdict,
-severity counts, findings, and reviewed-bytes digest.
+spurious finding or incomplete verdict.
 
 ## 11. Checks and testing
 

@@ -4,7 +4,7 @@ description: "Final - a practical eight-stage project workflow. Guides any proje
 ---
 
 # Final — Eight-Stage Project Workflow
-Version: 0.4.0
+Version: 0.5.0
 
 Final is a way of working, expressed as a collection of skills. It takes a
 natural-language request — "build me X", "improve this system", "investigate
