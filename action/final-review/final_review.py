@@ -190,7 +190,7 @@ def build_sarif(artifact):
         "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
         "version": "2.1.0",
         "runs": [{
-            "tool": {"driver": {"name": "Final", "version": "0.5.0",
+            "tool": {"driver": {"name": "Final", "version": "0.5.1",
                                 "informationUri": "https://github.com/dratiux/Final",
                                 "rules": rules}},
             "results": results,
@@ -333,7 +333,7 @@ def _set_output(name, value):
 
 def run(root, event, *, engines=ENGINES, token=None, api_url=None,
         server_url=None, fallback_threshold=DEFAULT_FAIL_SEVERITY,
-        transport=_http_json, sarif_output=None):
+        transport=_http_json, sarif_output=None, verbose=False):
     pr = event.get("pull_request") or {}
     pr_number = event.get("number") or pr.get("number")
     repo = (event.get("repository") or {}).get("full_name") or ""
@@ -393,8 +393,11 @@ def run(root, event, *, engines=ENGINES, token=None, api_url=None,
     except CommentAccessError as exc:
         # Fork PRs from external contributors run with a read-only token.
         # Skip the comment and fail soft; the review itself still completes.
+        # Silent by default (a green run should read clean); the skip line
+        # is printed only in verbose mode.
         skipped = True
-        print(f"::warning::Skipping Final review comment (no write access): {exc}")
+        if verbose:
+            print(f"::warning::Skipping Final review comment (no write access): {exc}")
 
     verdict = (artifact.get("verdict") or {}).get("review", "UNKNOWN")
     count = len(artifact.get("findings") or [])
@@ -524,13 +527,31 @@ def self_test():
         output_path = os.environ.get("GITHUB_OUTPUT")
         os.environ["GITHUB_OUTPUT"] = str(out / "github_output")
         try:
-            code = run(repo, {"number": 1, "repository": {"full_name": "o/r"},
-                              "pull_request": {"base": {"sha": sha},
-                                               "head": {"sha": sha}}},
-                       engines=ENGINES, token="tok", transport=deny)
+            import contextlib
+            import io
+            event = {"number": 1, "repository": {"full_name": "o/r"},
+                     "pull_request": {"base": {"sha": sha},
+                                      "head": {"sha": sha}}}
+            # Default: silent — no 403 line in a green run, but the skip is
+            # still recorded in the outputs.
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                code = run(repo, event, engines=ENGINES, token="tok",
+                           transport=deny)
             assert code == 0, code
+            assert "403" not in buf.getvalue(), buf.getvalue()
+            assert "Skipping Final review comment" not in buf.getvalue()
             outputs = (out / "github_output").read_text(encoding="utf-8")
             assert "comment_skipped=true" in outputs, outputs
+            # Verbose: the skip line appears.
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                code = run(repo, event, engines=ENGINES, token="tok",
+                           transport=deny, verbose=True)
+            assert code == 0, code
+            assert "Skipping Final review comment" in buf.getvalue(), \
+                buf.getvalue()
+            assert "403" in buf.getvalue()
         finally:
             if output_path is None:
                 os.environ.pop("GITHUB_OUTPUT", None)
@@ -560,6 +581,9 @@ def main(argv=None):
     parser.add_argument("--fail-on-severity", default=DEFAULT_FAIL_SEVERITY)
     parser.add_argument("--sarif-output",
                         default=os.environ.get("FINAL_SARIF_OUTPUT") or None)
+    parser.add_argument("--verbose", action="store_true",
+                        default=os.environ.get("FINAL_REVIEW_VERBOSE") in
+                        ("1", "true", "True"))
     args = parser.parse_args(argv)
     if not args.event:
         print("missing --event / GITHUB_EVENT_PATH", file=sys.stderr)
@@ -569,7 +593,7 @@ def main(argv=None):
         return run(args.root, event, engines=args.engines, token=args.token,
                    api_url=args.api_url, server_url=args.server_url,
                    fallback_threshold=args.fail_on_severity,
-                   sarif_output=args.sarif_output)
+                   sarif_output=args.sarif_output, verbose=args.verbose)
     except (ValueError, RuntimeError, OSError, CommentAccessError) as exc:
         print(f"::error::Final review failed: {exc}", file=sys.stderr)
         return 2

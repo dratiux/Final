@@ -49,6 +49,11 @@ jobs:
           python3 scripts/verify-installation.py --self-test
           python3 scripts/install-hosts/test_install_matrix.py --self-test
 
+      # Network test: runs the README example block exactly as written
+      # against the public scratch repo and asserts its documented output.
+      - name: Run README example (network)
+        run: python3 tests/readme_example.py --self-test
+
       - name: Public identity scan
         run: python3 scripts/check-public-identity.py
 
