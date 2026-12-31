@@ -317,7 +317,7 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
       - if: always()
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: final.sarif
 ```
