@@ -207,6 +207,9 @@ below. The agent follows
 [docs/installation/AI-INSTALLATION.md](docs/installation/AI-INSTALLATION.md);
 the README deliberately keeps no copy of that logic.
 
+<details>
+<summary>Copy-ready prompt for your AI agent</summary>
+
 ```text
 Install the Final AI skills for the owner of this environment.
 
@@ -248,6 +251,8 @@ credentials; never claim success without step 7 passing. Before any
 overwrite, conflict, removal, or privileged operation, ask the owner
 first.
 ```
+
+</details>
 
 Human-only details (authentication, per-host quirks, uninstall) stay in
 [Installation](docs/installation.md) and
