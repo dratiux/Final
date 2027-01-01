@@ -24,8 +24,8 @@ sys.dont_write_bytecode = True
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-CANONICAL = "assets/final-logo-dark.png"
-APPROVED_VARIANTS = ("assets/final-logo-dark.png", "assets/final-logo-light.png")
+CANONICAL = "assets/final-logo-dark.svg"
+APPROVED_VARIANTS = ("assets/final-logo-dark.svg", "assets/final-logo-light.svg")
 OBSOLETE = re.compile(r"assets/branding|finalcode-logo\.svg|branding/")
 PUBLIC_FILES = ("README.md", "CONTRIBUTING.md", "SECURITY.md", "SUPPORT.md",
                 "SUPPORTED.md", "CODE_OF_CONDUCT.md")
@@ -78,10 +78,10 @@ def check(root):
         errors.append(f"canonical logo missing: {CANONICAL}")
     else:
         try:
-            width, height = png_dimensions(logo)
-            if width < height:
-                errors.append(f"canonical logo looks unsuitable ({width}x{height})")
-        except ValueError as exc:
+            text = logo.read_text(encoding="utf-8", errors="replace")
+            if "<svg" not in text.lower():
+                raise ValueError("not an SVG (missing <svg)")
+        except (OSError, ValueError) as exc:
             errors.append(f"canonical logo invalid: {exc}")
     assets = root / "assets"
     if assets.is_dir():
@@ -116,23 +116,21 @@ def self_test():
     tmp = Path(tempfile.mkdtemp(prefix="final_branding_"))
     try:
         (tmp / "assets").mkdir()
-        # Minimal valid 2x1 PNG (signature + IHDR only is enough for the parser).
-        png = (b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + b"IHDR"
-               + struct.pack(">II", 2, 1) + b"\x08\x06\x00\x00\x00" + b"\x00" * 4)
-        (tmp / "assets" / "final-logo-dark.png").write_bytes(png)
-        (tmp / "assets" / "final-logo-light.png").write_bytes(png)
+        svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"></svg>\n"
+        (tmp / "assets" / "final-logo-dark.svg").write_text(svg, encoding="utf-8")
+        (tmp / "assets" / "final-logo-light.svg").write_text(svg, encoding="utf-8")
         (tmp / "README.md").write_text(
-            "<picture><source srcset=\"assets/final-logo-dark.png\" />"
-            "<img src=\"assets/final-logo-light.png\" /></picture>\n", encoding="utf-8")
+            "<picture><source srcset=\"assets/final-logo-dark.svg\" />"
+            "<img src=\"assets/final-logo-light.svg\" /></picture>\n", encoding="utf-8")
         assert check(tmp) == [], check(tmp)
         # Missing one approved variant reference is a violation.
-        (tmp / "README.md").write_text("<img src=\"assets/final-logo-dark.png\" />\n", encoding="utf-8")
-        assert any("final-logo-light.png" in e for e in check(tmp))
+        (tmp / "README.md").write_text("<img src=\"assets/final-logo-dark.svg\" />\n", encoding="utf-8")
+        assert any("final-logo-light.svg" in e for e in check(tmp))
         (tmp / "README.md").write_text(
-            "<picture><source srcset=\"assets/final-logo-dark.png\" />"
-            "<img src=\"assets/final-logo-light.png\" /></picture>\n", encoding="utf-8")
+            "<picture><source srcset=\"assets/final-logo-dark.svg\" />"
+            "<img src=\"assets/final-logo-light.svg\" /></picture>\n", encoding="utf-8")
         # A second logo file violates the single-logo rule.
-        (tmp / "assets" / "other.png").write_bytes(png)
+        (tmp / "assets" / "other.png").write_bytes(b"x")
         assert any("other.png" in e for e in check(tmp))
         (tmp / "assets" / "other.png").unlink()
         # A branding directory violates it.
@@ -145,7 +143,7 @@ def self_test():
         assert any("obsolete logo reference" in e for e in check(tmp))
         (tmp / "docs" / "page.md").unlink()
         # An invalid PNG is rejected.
-        (tmp / "assets" / "final-logo-dark.png").write_bytes(b"not a png")
+        (tmp / "assets" / "final-logo-dark.svg").write_text("not an svg", encoding="utf-8")
         assert any("invalid" in e for e in check(tmp))
         print("check-branding self-test OK (canonical PNG, single-logo rule, branding removal, obsolete refs)")
     finally:

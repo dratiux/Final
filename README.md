@@ -2,8 +2,8 @@
 
 <a href="https://github.com/dratiux/Final">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/final-logo-dark.png" />
-    <img src="assets/final-logo-light.png" alt="Final" width="420" />
+    <source media="(prefers-color-scheme: dark)" srcset="assets/final-logo-dark.svg" />
+    <img src="assets/final-logo-light.svg" alt="Final" width="420" />
   </picture>
 </a>
 

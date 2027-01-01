@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg width="100%" height="100%" viewBox="0 0 749 53" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" xmlns:affinity="https://www.affinity.studio/" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:1.5;">
+    <g transform="matrix(1,0,0,1,-7.70683,-8.09375)">
+        <g transform="matrix(0.165406,0,0,0.165406,-26.408879,-54.376989)">
+            <path d="M531.516,391.434L742.155,391.434C787.029,391.434 795.614,415.952 761.33,446.197L600.401,588.167C566.117,618.412 501.947,642.93 457.073,642.93L246.435,642.93C201.561,642.93 192.976,618.412 227.26,588.167L388.188,446.197C422.472,415.952 486.642,391.434 531.516,391.434Z" style="fill:url(#_Linear1);fill-rule:nonzero;"/>
+        </g>
+        <g transform="matrix(0.165406,0,0,0.165406,-26.408879,-54.376989)">
+            <path d="M622.927,437.07L833.565,437.07C878.439,437.07 887.024,461.588 852.74,491.833L691.812,633.803C657.528,664.048 593.358,688.566 548.484,688.566L337.845,688.566C292.971,688.566 284.386,664.048 318.67,633.803L479.599,491.833C513.883,461.588 578.053,437.07 622.927,437.07Z" style="fill:url(#_Linear2);fill-rule:nonzero;"/>
+        </g>
+        <g transform="matrix(1,0,0,1,-75.437823,-10.961668)">
+            <text kerning="0" x="210.786px" y="45.462px" style="font-family:'Arial-BoldMT', 'Arial', sans-serif;font-weight:700;font-size:33.712px;font-kerning:none;fill:rgb(232,232,232);">FINAL</text>
+        </g>
+        <g transform="matrix(1,0,0,1,-73.93802,10.68677)">
+            <text kerning="0" x="210.786px" y="45.462px" style="font-family:'ArialMT', 'Arial', sans-serif;font-size:16px;font-kerning:none;fill:rgb(232,232,232);">Evidence-Bound. Stage by Stage.</text>
+        </g>
+        <g transform="matrix(1,0,0,1,263.601042,-25.21948)">
+            <g transform="matrix(16,0,0,16,335.879515,45.461668)">
+            </g>
+            <g transform="matrix(16,0,0,16,340.324827,45.461668)">
+            </g>
+            <text kerning="0" x="210.786px" y="45.462px" style="font-family:'ArialMT', 'Arial', sans-serif;font-size:16px;font-kerning:none;fill:rgb(232,232,232);">Eight-Stage <tspan style="letter-spacing:-0.29px">W</tspan>ork<tspan style="letter-spacing:-8px">ﬂ</tspan><tspan x="343.88px " y="45.462px ">o</tspan>w Skill for<tspan style="letter-spacing:-0.88px"> </tspan>AI<tspan style="letter-spacing:-0.88px"> </tspan>Agents</text>
+            <text kerning="0" x="210.786px" y="63.86px" style="font-family:'ArialMT', 'Arial', sans-serif;font-size:16px;font-kerning:none;fill:rgb(232,232,232);">Proportional by Design.</text>
+            <text kerning="0" x="210.786px" y="82.259px" style="font-family:'ArialMT', 'Arial', sans-serif;font-size:16px;font-kerning:none;fill:rgb(232,232,232);">Honest by Default.</text>
+        </g>
+        <g transform="matrix(1,0,0,1.064838,-13.184107,-0.84516)">
+            <path d="M438.805,8.864L438.805,57.522" style="fill:none;stroke:rgb(232,232,232);stroke-width:0.97px;"/>
+        </g>
+    </g>
+    <defs>
+        <linearGradient id="_Linear1" x1="0" y1="0" x2="1" y2="0" gradientUnits="userSpaceOnUse" gradientTransform="matrix(-489.07,88.192,-88.192,-489.07,781.312,412.938)"><stop offset="0" style="stop-color:rgb(100,49,149);stop-opacity:1"/><stop offset="1" style="stop-color:rgb(88,49,149);stop-opacity:0.5"/></linearGradient>
+        <linearGradient id="_Linear2" x1="0" y1="0" x2="1" y2="0" gradientUnits="userSpaceOnUse" gradientTransform="matrix(-489.07,88.192,-88.192,-489.07,872.723,458.574)"><stop offset="0" style="stop-color:rgb(25,74,160);stop-opacity:1"/><stop offset="1" style="stop-color:rgb(34,67,156);stop-opacity:0.5"/></linearGradient>
+    </defs>
+</svg>
