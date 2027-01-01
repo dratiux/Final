@@ -4,6 +4,31 @@ All notable changes to Final are documented in this file.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2027-01-01
+
+Simplified release returning Final to its core identity: a focused,
+language-agnostic eight-stage workflow Skill with a thin optional plugin.
+Release notes: [v0.7.0](docs/releases/v0.7.0.md).
+
+### Removed
+
+- GitHub PR Review Action (`action/final-review/`,
+  `.github/workflows/final-review.yml`, `.final.yml`).
+- Custom AST / static-analysis engines and tests (`code_review.py`,
+  `semantic_map.py`, `import_sarif.py`, `final_config.py`,
+  `tests/test_code_review.py`, `tests/test_semantic_map.py`).
+- Standalone CLI packaging (`pyproject.toml`) and external network test
+  (`tests/readme_example.py`).
+- Associated docs (`docs/code-review.md`, `docs/semantic-map.md`,
+  `docs/final-review-action.md`).
+
+### Changed
+
+- Updated `README.md`, `skills/final/SKILL.md`,
+  `skills/final-verification/SKILL.md`, `docs/`, `scripts/version_carriers.py`,
+  `tests/install_smoke.py`, and `.github/workflows/ci.yml` to focus on the
+  eight-stage workflow Skill across any language.
+
 ## [0.6.0] - 2027-01-01
 
 ### Added

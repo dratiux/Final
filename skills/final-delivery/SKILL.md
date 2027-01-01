@@ -4,7 +4,7 @@ description: "Delivery stage of Final (stage 8 of 8). Prepares the completed wor
 ---
 
 # Delivery — what the finished work contains, and how to take it back
-Version: 0.6.0
+Version: 0.7.0
 
 Delivery is the eighth and final stage of Final. It does **not** deploy,
 and it does not claim the work is safe because it was checked. It does

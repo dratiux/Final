@@ -4,7 +4,7 @@ description: "Discovery stage of Final (stage 1 of 8). Turns an incomplete idea 
 ---
 
 # Discovery — understand before anything else
-Version: 0.6.0
+Version: 0.7.0
 
 Discovery is the first stage of Final. Its job is simple: make sure the
 problem is understood completely enough that every later stage can build on

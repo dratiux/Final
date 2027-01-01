@@ -4,7 +4,7 @@ description: "Requirements stage of Final (stage 2 of 8). Turns the confirmed di
 ---
 
 # Requirements — what "done" means
-Version: 0.6.0
+Version: 0.7.0
 
 Requirements is the second stage of Final. Discovery said *what problem and
 why*; Requirements says *exactly what must be true* for the work to count as
