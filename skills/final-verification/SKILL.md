@@ -4,7 +4,7 @@ description: "Verification stage of Final (stage 7 of 8). Checks the finished wo
 ---
 
 # Verification — what has been checked, what hasn't, and is it ready
-Version: 0.5.1
+Version: 0.6.0
 
 Verification is the seventh stage of Final. It answers one question honestly:
 **does the work do what it claimed, and what do we actually know?** Its

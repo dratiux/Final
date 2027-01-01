@@ -4,7 +4,7 @@ description: "Architecture stage of Final (stage 3 of 8). Defines how the system
 ---
 
 # Architecture — why the system is shaped this way
-Version: 0.5.1
+Version: 0.6.0
 
 Architecture is the third stage of Final. Requirements said *what must be
 true*; Architecture says *how the system will be shaped* to make it true, and

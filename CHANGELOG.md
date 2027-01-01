@@ -4,6 +4,37 @@ All notable changes to Final are documented in this file.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2027-01-01
+
+### Added
+
+- Five new Python security rules (`WU08-SEC-006`..`010`, `RULE_SET_VERSION = "2"`):
+  dynamic SQL in `.execute()`, weak MD5/SHA-1 hashes, disabled TLS verification,
+  `tempfile.mktemp()`, and unsafe stdlib XML parsing.
+- Bounded, auditable inline suppressions (`# final: ignore <RULE_ID> [-- reason]`)
+  with blanket-ignore rejection and `validate`/`replay` coverage.
+- Optional SARIF 2.1.0 ingestion bridge (`import_sarif.py`, `final.sarif-import/1`)
+  and `sarif_inputs` / `external_findings_count` in `action/final-review`.
+- Optional `.final/state.json` session-resume helper (`workflow_state.py`, `final.state/1`).
+- Standalone zero-dependency `pyproject.toml` (`final-cli`) exposing
+  `final-review-cli`, `final-semantic-map`, `final-import-sarif`, and `final-state`,
+  tracked by `version_carriers.py`.
+- Worked examples (`docs/examples/tiny-project.md`, `docs/examples/standard-project.md`),
+  sizing profiles, host-neutral `SKILL_DIR` guidance, `docs/live-host-testing.md`,
+  `pull_request` vs `pull_request_target` security guidance, and README Mermaid/PR preview.
+
+### Fixed
+
+- Non-Python source classification (`semantic_map.py`, `ANALYZER_VERSION = "2"`)
+  and generalized `NOT REVIEWED` contract across all unsupported source languages.
+- `final_review.py`: dynamic `version.json` SARIF driver version, `upsert_comment()`
+  pagination (`per_page=100` + `Link: rel="next"`), and explicit `strict_integrity`
+  / `integrity_ok` gate.
+- Hardened `WU08-SEC-001..005` and `WU08-ERR-001` (aliases, `SafeLoader`/`CSafeLoader`,
+  placeholder secret filtering, `...` handlers).
+- Host-neutral OpenCode/Gemini skill lookup paths and isolated non-gating
+  `readme-example` CI job.
+
 ## [0.5.1] - 2026-12-31
 
 Trust fixes to what a stranger reads: the README example now reproduces

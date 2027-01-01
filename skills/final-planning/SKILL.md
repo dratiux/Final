@@ -4,7 +4,7 @@ description: "Planning stage of Final (stage 5 of 8). Turns the approved design 
 ---
 
 # Planning — in what order, and how will we know each piece worked
-Version: 0.5.1
+Version: 0.6.0
 
 Planning is the fifth stage of Final. Design said *what exists*; Planning
 says *in what order it gets built, how each piece is proven to work, and what
