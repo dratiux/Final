@@ -59,24 +59,11 @@ A verification report containing:
    run. A test runner that doesn't exist in this environment is recorded as
    not-evaluated with the reason — the report says "no pytest in this
    environment", not "tests pass".
-3. **Run the deterministic engineering tools where they apply.** The sibling
-   `final` skill ships two (standard-library Python 3). Commands resolve from
-   `${CLAUDE_SKILL_DIR}` (this skill's directory), and artifacts are written
-   outside the reviewed repository (`../`):
-   - `semantic_map.py` — maps the repository's structure and dependencies
-     (Python parsed with the stdlib `ast`; other languages classified and
-     reported as unsupported). Useful for impact analysis: what does a change
-     touch?
-   - `code_review.py` — a deterministic, diff-aware review of an explicit git
-     change set against bounded Python rules. It never executes repository
-     code; a clean review means the configured rules found nothing in their
-     documented coverage — it is evidence, not a seal of quality.
-
-   ```
-   python3 "${CLAUDE_SKILL_DIR}/../final/scripts/engines/semantic_map.py" build --root . --output ../map.json
-   python3 "${CLAUDE_SKILL_DIR}/../final/scripts/engines/semantic_map.py" impact --map ../map.json --file <changed-file>
-   python3 "${CLAUDE_SKILL_DIR}/../final/scripts/engines/code_review.py" review --root . --base <rev> --working-tree --semantic-map ../map.json --output ../review.json
-   ```
+3. **Run the project's linters, type-checkers, and security scanners where they exist.**
+   Use whatever real tools the repository already configures (for example
+   `ruff`, `pytest`, `eslint`, `tsc`, `go test`, `cargo test`, `semgrep`).
+   Capture each tool's actual output and record what is not installed as
+   `not-evaluated` with the reason. Do not claim a tool ran if it did not.
 4. **Apply engineering review.** Read the changed code the way a cautious
    reviewer would: correctness, error handling, security (input validation,
    authorization enforced where it belongs, secrets not committed, known

@@ -9,7 +9,7 @@
 
 <p>&nbsp;</p>
 
-<p><strong>Evidence-bound eight-stage workflow &amp; deterministic PR code review for AI coding agents.</strong></p>
+<p><strong>Evidence-bound eight-stage workflow Skill for AI coding agents.</strong></p>
 
 [![Release](https://img.shields.io/github/v/release/dratiux/Final?style=flat)](https://github.com/dratiux/Final/releases)
 [![License](https://img.shields.io/badge/License-MIT-1A2332?style=flat)](https://github.com/dratiux/Final/blob/main/LICENSE)
@@ -21,17 +21,15 @@
 
 ---
 
-> **Python only:** Final's deterministic code review has rules for Python only — no rules for other languages yet, so nothing is reviewed there (the verdict is `NOT REVIEWED`, never a clean pass).
-
 ## 1. What Final is
 
-Final is an evidence-bound AI Skill, optional plugin, and zero-dependency
-Python CLI that guides projects through a structured eight-stage lifecycle —
-from initial discovery to final delivery — paired with deterministic,
-diff-aware pull request code review. It works with any AI coding agent: you
-give Final a natural-language request ("build me X", "improve this system",
-"investigate this question") and it keeps the work understood, specified,
-planned, built, verified, and explained, without auto-advancing past you.
+Final is an evidence-bound AI Skill and optional thin plugin that guides
+projects through a structured eight-stage lifecycle — from initial discovery
+to final delivery. It works with any AI coding agent and any programming
+language: you give Final a natural-language request ("build me X", "improve
+this system", "investigate this question") and it keeps the work understood,
+specified, planned, built, verified, and explained, without auto-advancing
+past you.
 
 ```mermaid
 flowchart LR
@@ -280,18 +278,15 @@ re-prompts for the same unchanged credential, writes a secret into a file
 or a stage document, or works around branch protection and required
 reviews.
 
-## 10. Deterministic tools
+## 10. Helper scripts
 
-The repository ships small, standard-library Python 3 tools. They are
-optional cross-checks: they verify structure and hashes, they never
-create any workflow state by themselves.
+The repository ships small, standard-library Python 3 helper scripts. They
+are optional cross-checks: they verify structure and hashes, and never
+grant approval or auto-advance stages.
 
 | Tool | Where | What it checks |
 |---|---|---|
-| `code_review.py` | `skills/final/scripts/engines/` | Diff-aware, bounded Python rule review of an explicit change set; evidence-bound findings; inline suppressions; `validate`, `replay`, `findings`, `impact`. |
-| `import_sarif.py` | `skills/final/scripts/engines/` | Optional SARIF 2.1.0 importer grounding external tool findings (Ruff, Bandit, Semgrep, ESLint, etc.) against repo bytes. |
 | `workflow_state.py` | `skills/final/scripts/engines/` | Optional `.final/state.json` (`final.state/1`) session-resume helper with hash-drift detection and secret guards. |
-| `semantic_map.py` | `skills/final/scripts/engines/` | Repository structure map (Python via `ast`); `build`, `validate`, `summary`, `symbols`, `deps`, `impact`, `callers`. |
 | `artifact_identity.py` | `skills/final/scripts/engines/` | Canonical, bounded hashing used for release artifacts and change-manifest verification. |
 | `validate_findings.py` | `skills/final/scripts/engines/` | Finding schema, IDs, severities, and optional score/grade agreement. |
 | `validate_skill_integrity.py` | `skills/final/scripts/engines/` | Checks every skill's SKILL.md: name/description frontmatter, Version line, and broken/orphaned file references. |
@@ -300,155 +295,19 @@ create any workflow state by themselves.
 | `test_install_matrix.py` | `scripts/install-hosts/` | Deterministic install matrix (core install, detection, optional plugin, safety, verification failure modes) in temporary directories. |
 | Stage helpers (e.g. `requirements_stage.py`, `verification_stage.py`, `delivery_stage.py`) | `skills/final-*/scripts/` | Structural validation of stage artifacts (baseline, record, report, manifest). |
 
-Each tool has a `--self-test`. Details: [Code review](docs/code-review.md) and [Semantic map](docs/semantic-map.md).
-
-## 10.5 Configuration (`.final.yml`) and CI
-
-Copy this `.final.yml` into your repository root (all keys optional):
-
-```yaml
-# Path globs excluded from review. Test directories and fixtures are also
-# excluded by built-in default, even without this file.
-ignore:
-  - "tests/*"
-  - "*/tests/*"
-  - "fixtures/*"
-  - "*/fixtures/*"
-  - "test_*.py"
-  - "*/test_*.py"
-rules:
-  WU08-SEC-001: on
-# Deliberate default: High — a High eval() finding fails the check.
-fail_on_severity: High
-max_findings: 50
-```
-
-**What fails the build:** the action (and the CLI with this config) exits
-non-zero only when a finding is at or above `fail_on_severity`. The default
-is **High** (raised from Critical in 0.5.0), so a High `eval()` finding
-fails the check; Medium/Low/Informational findings are reported (comment,
-annotation, SARIF) but do not fail it. A malformed `.final.yml` warns and
-falls back to built-in defaults. In this repository the check runs itself:
-see [.github/workflows/final-review.yml](.github/workflows/final-review.yml),
-which uses the local action.
-
-In **your** repository, copy this workflow (note the remote `@v1` reference —
-a moving major tag that advances with each release; see
-[the action page](docs/final-review-action.md)):
-
-```yaml
-name: Final Review
-on:
-  pull_request:
-    types: [opened, synchronize, reopened]
-permissions:
-  contents: read
-  pull-requests: write
-  security-events: write
-jobs:
-  final-review:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha }}
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.x"
-      - uses: dratiux/Final/action/final-review@v1
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-      - if: always()
-        uses: github/codeql-action/upload-sarif@v4
-        with:
-          sarif_file: final.sarif
-```
-
-Each finding also appears as an inline `::warning` annotation on the Files
-changed tab and in `final.sarif` (SARIF 2.1.0) for the Security tab. A pull
-request containing only unsupported source language(s) yields verdict
-`NOT REVIEWED` with "No rules for <language> yet; nothing was reviewed"
-— never a clean pass. Full details: [Final Review Action](docs/final-review-action.md) and
-[Code review](docs/code-review.md).
-
-<details>
-<summary>Preview: managed PR comment posted by Final Review Action</summary>
-
-> ## Final Review — COMPLETE
->
-> Static-analysis observations from the deterministic Final engine. Findings are `Detected` or `Needs Verification` — pattern- and source-validated, **not confirmed defects**; nothing here was executed.
->
-> - Completeness: `complete` | Findings: **1** | Suppressed: **0**
-> - Reviewed bytes: 1842 across 2 target file(s) — digest `sha256:9f2c...`
-> - Integrity: `pass` (validate: pass, replay: pass)
->
-> | Severity | Count |
-> |---|---:|
-> | High | 1 |
->
-> - **[High]** `WU08-SEC-001` — Dynamic code execution (Detected, Security Vulnerability) — `app.py:3`
-
-</details>
-
-## 10.6 A real example, reproducible today
-
-The public repository [dratiux/final-review-scratch](https://github.com/dratiux/final-review-scratch)
-(`main` at `d83170e`, branch `demo-finding`) contains one genuine
-static-analysis finding (`eval(user_input)` in `app.py:3`) alongside a
-docs-only change. Copy-paste (starts from a clean clone of Final):
-
-```bash
-WORK="$(mktemp -d)"
-git -c core.autocrlf=false clone -q https://github.com/dratiux/Final.git "$WORK/final-run"
-cd "$WORK/final-run"
-git -c core.autocrlf=false clone -q --branch demo-finding \
-  https://github.com/dratiux/final-review-scratch.git "$WORK/final-example"
-git -C "$WORK/final-example" checkout -q aa0f6a77178ece510dbab7b90af72a34d50b825f
-python3 skills/final/scripts/engines/code_review.py review \
-  --root "$WORK/final-example" \
-  --base d83170ecdd1ec59c023c54b0907c60e20b1b1824 \
-  --target aa0f6a77178ece510dbab7b90af72a34d50b825f \
-  --output "$WORK/final-example-review.json"
-python3 skills/final/scripts/engines/code_review.py validate \
-  --artifact "$WORK/final-example-review.json" --root "$WORK/final-example"
-python3 skills/final/scripts/engines/code_review.py replay \
-  --artifact "$WORK/final-example-review.json" --root "$WORK/final-example"
-python3 skills/final/scripts/engines/code_review.py findings \
-  --artifact "$WORK/final-example-review.json"
-```
-
-Expected: `review` prints `"completeness": "complete"` with verdict
-`COMPLETE`, `findings: 1`, `reviewed_source_files: 1`, `clean: false`, and a
-`sha256:` digest — the digest is printed by the tool, and `replay`
-reproduces exactly that digest (`"match": true`). It is deliberately not
-hardcoded here: the digest binds the Python parser version, so its value
-differs across Python versions. `validate` → `{"valid": true, "errors": []}`;
-`findings` lists one entry:
-
-```text
-[High] WU08-SEC-001 — Dynamic code execution (Detected, Security Vulnerability)
-  app.py:3 — "    return eval(user_input)"
-  evidence: eval() call | verification: Deterministic AST rule plus source-byte validation
-  recommended fix: Replace dynamic execution with an explicit typed dispatch.
-```
-
-`Detected` means the deterministic AST rule matched and the finding was
-validated against the source bytes; it is not a confirmed exploit. The
-docs-only change in the same revision is reviewed as `text` and produces no
-spurious finding or incomplete verdict.
+Each tool has a `--self-test`. See [Host workflow examples](docs/host-examples.md).
 
 ## 11. Checks and testing
 
-- Every deterministic script has a `--self-test`; CI runs all of them.
-- CI validates the nine skills, the stage helper self-tests, the engine
-  self-tests, and the repo hygiene checks (branding, doc links, public
-  identity, version sync).
+- Every helper script has a `--self-test`; CI runs all of them.
+- CI validates the nine skills, the stage helper self-tests, the plugin
+  tests, and the repo hygiene checks (branding, doc links, public identity,
+  version sync).
 - Run the checks yourself:
 
 ```bash
 python3 skills/final/scripts/engines/validate_skill_integrity.py
-for s in skills/final-*/scripts/*.py skills/final/scripts/engines/*.py skills/final/scripts/engines/tests/*.py; do
+for s in skills/final-*/scripts/*.py skills/final/scripts/engines/*.py; do
   python3 "$s" --self-test
 done
 python3 scripts/verify-installation.py --self-test

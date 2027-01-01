@@ -20,9 +20,6 @@ from pathlib import Path
 SEMVER = re.compile(r"\d+\.\d+\.\d+")
 CHANGELOG_HEADING = re.compile(r"^## \[(\d+\.\d+\.\d+)\]", re.MULTILINE)
 SKILL_VERSION = re.compile(r"(?im)^(\s*Version:\s*)(\d+\.\d+\.\d+)(\s*)$")
-PYPROJECT_VERSION = re.compile(
-    r"(?ms)(^\[project\][^\[]*?^\s*version\s*=\s*\")(\d+\.\d+\.\d+)(\")"
-)
 
 
 def load_version(root):
@@ -73,16 +70,6 @@ def carriers(root):
     tag = supported_tag(version)
     sec_ok = re.search(rf"\|\s*{re.escape(tag)}\s*\|\s*Yes\s*\|", sec_text) is not None
     rows.append(("SECURITY.md supported line", tag if sec_ok else None, sec_ok))
-
-    pyproject = root / "pyproject.toml"
-    if pyproject.is_file():
-        py_match = PYPROJECT_VERSION.search(
-            pyproject.read_text(encoding="utf-8", errors="replace"))
-        rows.append(("pyproject.toml project.version",
-                     py_match.group(2) if py_match else None,
-                     bool(py_match) and py_match.group(2) == version))
-    else:
-        rows.append(("pyproject.toml project.version", None, False))
     return version, rows
 
 
@@ -208,18 +195,6 @@ def plan_sync(root, version):
     updated = _rotate_security(text, old_tag, new_tag)
     if updated != text:
         changes.append({"path": str(security), "old": old_tag, "new": new_tag,
-                        "content": updated})
-
-    pyproject = root / "pyproject.toml"
-    if not pyproject.is_file():
-        raise ValueError("pyproject.toml is missing")
-    py_text = pyproject.read_text(encoding="utf-8")
-    py_match = PYPROJECT_VERSION.search(py_text)
-    if py_match is None:
-        raise ValueError("pyproject.toml has no [project] version")
-    if py_match.group(2) != version:
-        updated = py_text[:py_match.start(2)] + version + py_text[py_match.end(2):]
-        changes.append({"path": str(pyproject), "old": py_match.group(2), "new": version,
                         "content": updated})
 
     notes = root / "docs" / "releases" / f"v{version}.md"

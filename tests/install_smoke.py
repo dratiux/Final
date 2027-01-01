@@ -42,7 +42,7 @@ SKILL_NAMES = (
 # Documents whose script commands must resolve from the installed skill dir.
 SKILL_DOCS = tuple(BASE / "skills" / name / "SKILL.md" for name in SKILL_NAMES)
 DOC_FILES = (
-    "docs/code-review.md", "docs/semantic-map.md", "docs/verification.md",
+    "docs/verification.md",
     "docs/host-examples.md", "docs/installation/AI-INSTALLATION.md",
 )
 STAGE_HELPERS = ("discovery", "requirements_stage", "design_stage",
@@ -54,8 +54,6 @@ RELATIVE_CMD = re.compile(
 SKILL_REF = re.compile(r"""python3\s+"\$\{CLAUDE_SKILL_DIR\}(/[^"]+\.py)" """.strip())
 # Documentation files that describe a specific installed skill's helpers.
 DOC_SKILLS = {
-    "docs/code-review.md": "final",
-    "docs/semantic-map.md": "final",
     "docs/host-examples.md": "final",
     "docs/verification.md": "final-verification",
     "docs/installation/AI-INSTALLATION.md": "final",
