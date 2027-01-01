@@ -45,7 +45,11 @@ import artifact_identity  # noqa: E402
 MAP_ARTIFACT = "final.semantic-map/1"
 SCHEMA_VERSION = 1
 ANALYZER_NAME = "final-semantic-map"
-ANALYZER_VERSION = "1"
+# Bumped to 2: the file language classifier now returns named source
+# languages (javascript, typescript, go, rust, java, ruby, php, c, cpp,
+# csharp, kotlin, swift, shell, sql) instead of lumping them as
+# "javascript"/"unknown". The identity digest and every run id change.
+ANALYZER_VERSION = "2"
 PYTHON_PARSER_VERSION = f"{sys.version_info.major}.{sys.version_info.minor}"
 
 MAX_FILES = 20000
@@ -97,12 +101,32 @@ BINARY_SUFFIXES = frozenset({
     ".npy", ".npz", ".model", ".onnx", ".pt", ".pth", ".h5", ".hdf5",
     ".safetensors",
 })
+# Source-language suffixes → language name.  Every language here is
+# classified by name but has no bundled parser (Python is the exception).
+SOURCE_SUFFIXES = {
+    ".js": "javascript", ".mjs": "javascript", ".jsx": "javascript",
+    ".ts": "typescript", ".tsx": "typescript",
+    ".go": "go",
+    ".rs": "rust",
+    ".java": "java",
+    ".rb": "ruby",
+    ".php": "php",
+    ".c": "c", ".h": "c",
+    ".cc": "cpp", ".cpp": "cpp", ".hpp": "cpp",
+    ".cs": "csharp",
+    ".kt": "kotlin",
+    ".swift": "swift",
+    ".sh": "shell",
+    ".sql": "sql",
+}
+# Prose / configuration / markup extensions — not source languages.
 TEXT_SUFFIXES = frozenset({
-    ".md", ".rst", ".json", ".toml", ".yml", ".yaml", ".sh", ".c", ".h", ".txt",
-    ".js", ".mjs", ".ts", ".tsx", ".jsx", ".css", ".html", ".xml", ".sql",
-    ".go", ".rs", ".java", ".rb", ".php",
+    ".md", ".rst", ".json", ".toml", ".yml", ".yaml", ".txt",
+    ".css", ".html", ".xml",
 })
-SCRIPT_SUFFIXES = frozenset({".js", ".mjs", ".ts", ".tsx", ".jsx"})
+# Source languages recognised by the classifier.
+SUPPORTED_SOURCE_LANGUAGES = frozenset({"python"})
+UNSUPPORTED_SOURCE_LANGUAGES = frozenset(SOURCE_SUFFIXES.values())
 DYNAMIC_CALLS = frozenset({"getattr", "setattr", "eval", "exec", "__import__",
                           "globals", "locals", "import_module"})
 
@@ -325,8 +349,9 @@ def _language(rel):
     suffix = Path(rel).suffix.lower()
     if suffix == ".py":
         return "python", "supported", None
-    if suffix in SCRIPT_SUFFIXES:
-        return "javascript", "unsupported", "no bundled JavaScript parser"
+    if suffix in SOURCE_SUFFIXES:
+        language = SOURCE_SUFFIXES[suffix]
+        return language, "unsupported", f"no bundled {language} parser"
     if suffix in BINARY_SUFFIXES:
         return "binary", "excluded", "binary artifact"
     if suffix in TEXT_SUFFIXES:
@@ -960,8 +985,7 @@ def analyze(root, *, tracked_only=False, includes=(), excludes=()):
                      "parsers": [{"language": "python", "parser": "ast",
                                   "version": PYTHON_PARSER_VERSION,
                                   "supported": True}],
-                     "unsupported_languages": ["javascript", "typescript",
-                                               "other"]},
+                     "unsupported_languages": sorted(UNSUPPORTED_SOURCE_LANGUAGES)},
         "run": {"id": run_id, "generated_at": None,
                 "config": config, "config_digest": config_digest},
         "repository": {"root": str(root), "commit": metadata["commit"],

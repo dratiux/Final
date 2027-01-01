@@ -38,6 +38,24 @@ Dry-run is the default: without `--apply`, the plan is printed and nothing
 is written. Add `--apply` to write, and `--uninstall` / `--verify` to
 remove or check an installation. See [hosts.md](hosts.md).
 
+## Standalone CLI tools (`pipx` / `uvx`)
+
+If you only want the deterministic Python CLI tools (zero runtime
+dependencies, Python 3.9+ stdlib only) without installing the agent skills:
+
+```bash
+pipx install "git+https://github.com/dratiux/Final.git"
+# or run one-off without installing:
+uvx --from "git+https://github.com/dratiux/Final.git" final-review-cli --self-test
+```
+
+Console scripts exposed by `pyproject.toml`:
+
+- `final-review-cli` (`code_review:main`)
+- `final-semantic-map` (`semantic_map:main`)
+- `final-import-sarif` (`import_sarif:main`)
+- `final-state` (`workflow_state:main`)
+
 ## OpenCode repository-local
 
 Repo-local registration files are `.opencode/agent/final.md` and

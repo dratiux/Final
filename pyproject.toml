@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "final-cli"
+version = "0.5.1"
+description = "Standalone deterministic CLI tools from Final (stdlib only)."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "dratiux" }]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/dratiux/Final"
+Repository = "https://github.com/dratiux/Final"
+
+[project.scripts]
+final-review-cli = "code_review:main"
+final-semantic-map = "semantic_map:main"
+final-import-sarif = "import_sarif:main"
+final-state = "workflow_state:main"
+
+[tool.setuptools]
+py-modules = [
+  "artifact_identity",
+  "code_review",
+  "final_config",
+  "import_sarif",
+  "semantic_map",
+  "validate_findings",
+  "workflow_state",
+]
+
+[tool.setuptools.package-dir]
+"" = "skills/final/scripts/engines"

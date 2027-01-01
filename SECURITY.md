@@ -72,3 +72,12 @@ Out of scope:
 
 No approval, signature, or non-repudiation mechanism is claimed. Decisions
 remain with the owner, expressed in the conversation.
+
+## Note on Snyk W013 (skills.sh)
+
+Snyk rule **W013** ("attempt to modify system services", confidence `0.10`)
+flags the documented, opt-in `plugin/` OpenCode registration and `hosts/`
+install instructions referenced from `skills/final/SKILL.md`. It is a text
+heuristic on documentation, not a code vulnerability: Final never installs
+or modifies an agent environment unless the owner explicitly runs those
+commands.

@@ -11,6 +11,9 @@ eight-stage workflow expressed as Skills.
 | [Installation](installation.md) | Requirements and installation paths (human-facing). |
 | [AI agent installation guide](installation/AI-INSTALLATION.md) | The authoritative environment-detection, install, verification, and removal procedure an AI agent follows; the README's copy-ready prompt points here. |
 | [Hosts](hosts.md) | Host support and its verified limits. |
+| [Live-host testing checklist](live-host-testing.md) | Repeatable manual protocol and evidence template for verifying hosts live. |
+| [Worked example: tiny project](examples/tiny-project.md) | End-to-end 8-stage walkthrough for a 1-file Python CLI (`tiny` profile). |
+| [Worked example: standard project](examples/standard-project.md) | End-to-end 8-stage walkthrough for a paginated web API (`standard` profile). |
 | [Architecture](architecture.md) | The repository as implemented. |
 | [Verification](verification.md) | What the Verification stage checks and reports. |
 | [Code review](code-review.md) | The deterministic diff-aware code review tool. |

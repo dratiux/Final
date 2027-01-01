@@ -38,12 +38,15 @@ Git rename/copy detection is recorded as metadata, not semantic identity.
 
 ## Supported languages
 
-Python only, using the standard-library `ast` parser. JavaScript,
-TypeScript, and other languages are recorded as unsupported; binary
-changes are recorded without source findings. A change set containing only
-unsupported source (for example a JavaScript-only diff) is **NOT
-REVIEWED** — never `COMPLETE`/`PARTIAL`-as-clean — with the limitation
-"No rules for javascript yet; nothing was reviewed".
+Python only, using the standard-library `ast` parser. Other source
+languages (`javascript`, `typescript`, `go`, `rust`, `java`, `ruby`,
+`php`, `c`, `cpp`, `csharp`, `kotlin`, `swift`, `shell`, `sql`) are
+classified by name and recorded as unsupported; prose/config files remain
+`text` and binary changes remain excluded without source findings. A change
+set containing only unsupported source language(s) (with no Python source
+changes) is **NOT REVIEWED** — never `COMPLETE`/`PARTIAL`-as-clean — with
+the limitation "No rules for <language> yet; nothing was reviewed" for each
+language.
 
 ## Semantic-map requirements
 
@@ -61,23 +64,67 @@ and the review is marked partial — never complete.
 
 Every rule has a stable ID and version, category, severity,
 classification, confidence, limitations, and false-positive
-considerations. Local rules are deterministic AST checks. Rule set
-version: `1`.
+considerations. Local rules are deterministic AST checks. Rule set version: `2`.
 
 | Rule | Category | Severity | Detects |
 |---|---|---|---|
-| `WU08-SEC-001` | Security | High | `eval()` / `exec()` |
-| `WU08-SEC-002` | Security | High | `pickle.load(s)` / `yaml.load` |
-| `WU08-SEC-003` | Security | High | `subprocess.*(shell=True)` |
-| `WU08-SEC-004` | Security | High | `os.system()` |
-| `WU08-SEC-005` | Security | Medium | Hardcoded credential-shaped assignment |
-| `WU08-ERR-001` | Error Handling | Medium | Exception handler containing only `pass` |
+| `WU08-SEC-001` | Security | High | `eval()` / `exec()` / `compile()` / `__import__()` (including `builtins.*` & simple aliases) |
+| `WU08-SEC-002` | Security | High | `pickle.load(s)` / `marshal.load(s)` / `shelve.open()` / `yaml.unsafe_load()` / `yaml.load()` without `SafeLoader`/`CSafeLoader` |
+| `WU08-SEC-003` | Security | High | `subprocess.*(shell=True)` / `subprocess.getoutput()` / `subprocess.getstatusoutput()` |
+| `WU08-SEC-004` | Security | High | `os.system()` / `os.popen()` |
+| `WU08-SEC-005` | Security | Medium | Hardcoded credential-shaped assignment (`Name`, `AnnAssign`, attribute, dict literal); placeholder literals skipped and evidence redacted |
+| `WU08-SEC-006` | Security | High | Dynamic SQL string construction (`f-string`, `.format()`, `%`, `+`) passed directly to `.execute()` / `.executemany()` |
+| `WU08-SEC-007` | Security | Medium | Weak hash `hashlib.md5()` / `hashlib.sha1()` without `usedforsecurity=False` |
+| `WU08-SEC-008` | Security | High | Disabled TLS verification (`requests.*`/`httpx.*` with `verify=False`, or `ssl._create_unverified_context()`) |
+| `WU08-SEC-009` | Security | Medium | Insecure temporary file creation (`tempfile.mktemp()`) |
+| `WU08-SEC-010` | Security | Medium | Unsafe stdlib XML parsing (`xml.etree.ElementTree`, `xml.dom.minidom`, `xml.sax` — `parse`/`fromstring`/`parseString`) |
+| `WU08-ERR-001` | Error Handling | Medium | Exception handler containing only `pass` or `...` |
 | `WU08-ERR-002` | Error Handling | Medium | Bare `except:` |
 | `WU08-COR-001` | Correctness | Low | Statement after unconditional `return`/`raise`/`break`/`continue` |
 | `WU08-CON-001` | Change Consistency | Medium | Removed definition still referenced by a mapped caller |
 
-`WU08-ERR-001` (`except …: pass`) inside a `tests/` path is capped at
+`WU08-ERR-001` (`except …: pass` / `...`) inside a `tests/` path is capped at
 Informational severity; test paths are excluded by default regardless.
+
+## Inline suppressions
+
+Suppress a specific intentional finding inline with a strict, auditable comment:
+
+```python
+eval(expr)  # final: ignore WU08-SEC-001 -- sandboxed expression
+# final: ignore WU08-SEC-003, WU08-SEC-007 -- legacy helper
+subprocess.run(cmd, shell=True)
+```
+
+- A trailing inline comment applies only to the same line; a comment-only line
+  applies only to the line immediately below.
+- Blanket `# final: ignore` with no rule IDs is **rejected** and recorded as a
+  limitation warning — it never suppresses findings.
+- Every applied suppression is recorded in the artifact under
+  `suppressions: [{file, line, rule_id, reason}]`, counted in the PR comment
+  (`Suppressed: N`), and covered by the review digest, `validate`, and `replay`.
+
+## Optional SARIF 2.1.0 import (`import_sarif.py`)
+
+For multi-language coverage without writing language parsers, ingest SARIF
+2.1.0 reports from external tools (Ruff, Bandit, Semgrep, ESLint, CodeQL,
+`tsc`, etc.):
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/scripts/engines/import_sarif.py" import \
+  --root . --sarif ruff.sarif semgrep.sarif \
+  [--changed-files review.json | --base HEAD~1 [--target HEAD]] \
+  --output /tmp/external-findings.json --force
+```
+
+It emits `final.sarif-import/1` with a canonical digest, tool inventory,
+`counts` (`findings`, `rejected`, `filtered_out`), and `findings` validated
+against `validate_findings`. Every finding is grounded against actual source
+bytes under `--root` (`source_file_sha256`, bounded `excerpt`, verified line
+bounds), rejects paths escaping `--root` or missing/out-of-bounds files as
+limitations, and always uses `status: "Detected"` (never `"Confirmed"`).
+SARIF levels map to `error` → `High`, `warning` → `Medium`, `note` → `Low`,
+`none` → `Informational`.
 
 Rules run only on added/changed lines for local findings. `WU08-CON-001`
 is an impact finding on an unchanged caller line and is marked

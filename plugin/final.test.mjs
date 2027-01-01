@@ -29,11 +29,13 @@ test("command table matches the nine current commands", () => {
   // Each stage command points at the stage skill; nothing references
   // retired machinery (project state, stage runner, specs contracts).
   for (const [name, def] of Object.entries(FINAL_COMMANDS)) {
+    assert.ok(def.template.includes(".agents/skills/"), name);
     assert.ok(def.template.includes("skills/"), name);
+    assert.ok(def.template.includes("global skills directory"), name);
     assert.ok(!/project_state|stage_runner|specs\/|governance|approval/.test(def.template), name);
   }
-  assert.match(FINAL_COMMANDS["final-verification"].template, /skills\/final-verification/);
-  assert.match(FINAL_COMMANDS["final-delivery"].template, /skills\/final-delivery/);
+  assert.match(FINAL_COMMANDS["final-verification"].template, /\.agents\/skills\/final-verification\/SKILL\.md/);
+  assert.match(FINAL_COMMANDS["final-delivery"].template, /\.agents\/skills\/final-delivery\/SKILL\.md/);
 });
 
 test("registers missing final agent and all nine commands", async () => {
@@ -136,8 +138,8 @@ test("setup(app): registers final agent and all nine commands when missing", () 
   assert.match(agent.description, /Final parent agent/);
   assert.match(agent.prompt, /workflow orchestrator/);
   assert.deepEqual([...host.commands.keys()].sort(), [...EXPECTED_COMMANDS].sort());
-  assert.match(host.commands.get("final").template, /skills\/final\/SKILL\.md/);
-  assert.match(host.commands.get("final-verification").template, /skills\/final-verification/);
+  assert.match(host.commands.get("final").template, /\.agents\/skills\/final\/SKILL\.md/);
+  assert.match(host.commands.get("final-verification").template, /\.agents\/skills\/final-verification\/SKILL\.md/);
 });
 
 test("setup(app): an existing final agent always wins", () => {

@@ -9,7 +9,7 @@
 
 <p>&nbsp;</p>
 
-<p><strong>A practical eight-stage Skill</strong></p>
+<p><strong>Evidence-bound eight-stage workflow &amp; deterministic PR code review for AI coding agents.</strong></p>
 
 [![Release](https://img.shields.io/github/v/release/dratiux/Final?style=flat)](https://github.com/dratiux/Final/releases)
 [![License](https://img.shields.io/badge/License-MIT-1A2332?style=flat)](https://github.com/dratiux/Final/blob/main/LICENSE)
@@ -25,12 +25,34 @@
 
 ## 1. What Final is
 
-Final is a practical AI Skill and optional plugin that guides projects
-through a structured eight-stage lifecycle. It works with any AI coding
-agent: you give Final a natural-language request — "build me X", "improve
-this system", "investigate this question" — and it walks the work from
-initial discovery to final delivery, keeping it understood, specified,
-planned, built, checked, and explained.
+Final is an evidence-bound AI Skill, optional plugin, and zero-dependency
+Python CLI that guides projects through a structured eight-stage lifecycle —
+from initial discovery to final delivery — paired with deterministic,
+diff-aware pull request code review. It works with any AI coding agent: you
+give Final a natural-language request ("build me X", "improve this system",
+"investigate this question") and it keeps the work understood, specified,
+planned, built, verified, and explained, without auto-advancing past you.
+
+```mermaid
+flowchart LR
+  D[1. Discovery] --> R[2. Requirements]
+  R --> A[3. Architecture]
+  A --> Ds[4. Design]
+  Ds --> P[5. Planning]
+  P --> Dev[6. Development]
+  Dev --> V[7. Verification]
+  V --> Del[8. Delivery]
+  V -. "finding / revisit" .-> R
+  V -. "reopen" .-> A
+  V -. "rework" .-> Dev
+```
+
+Each arrow forward is an **owner stop/gate**: Final reports what was done,
+what is recorded, and open items — then waits for your decision. Moving
+backwards from Verification is normal whenever evidence exposes a gap.
+
+See worked examples: [tiny 1-file CLI](docs/examples/tiny-project.md) ·
+[standard web API feature](docs/examples/standard-project.md).
 
 Final ships as nine Skills that the agent in your current environment
 (OpenCode, Codex, Claude Code, Gemini CLI, or any other host) follows
@@ -167,12 +189,10 @@ installs all nine skills (the parent `final` plus the eight stages) into
 symlinks them into each detected host's skills directory (for example
 `.claude/skills/` for Claude Code) when that host's project directory exists.
 
-> **About the Snyk Medium on skills.sh:** Snyk rule W013 flags the
-> *documented, opt-in* `plugin/` OpenCode registration and `hosts/` install
-> notes in `skills/final/SKILL.md` as "attempt to modify system services"
-> (its own confidence is low, 0.10) — a heuristic on the skill text, not a
-> vulnerability in any code Final runs for you; nothing installs or modifies
-> an agent environment unless you run those documented steps yourself.
+> **Note on Snyk W013:** A low-confidence (`0.10`) heuristic on the
+> documented, opt-in `plugin/` and `hosts/` install instructions in
+> `skills/final/SKILL.md`. Nothing modifies your environment unless you run
+> those steps — see [SECURITY.md](SECURITY.md#note-on-snyk-w013-skillssh).
 
 Manual installation: copy the skill directories (`skills/`) into a Skills
 directory your agent scans. Details in [Installation](docs/installation.md).
@@ -268,7 +288,9 @@ create any workflow state by themselves.
 
 | Tool | Where | What it checks |
 |---|---|---|
-| `code_review.py` | `skills/final/scripts/engines/` | Diff-aware, bounded Python rule review of an explicit change set; evidence-bound findings; `validate`, `replay`, `findings`, `impact`. |
+| `code_review.py` | `skills/final/scripts/engines/` | Diff-aware, bounded Python rule review of an explicit change set; evidence-bound findings; inline suppressions; `validate`, `replay`, `findings`, `impact`. |
+| `import_sarif.py` | `skills/final/scripts/engines/` | Optional SARIF 2.1.0 importer grounding external tool findings (Ruff, Bandit, Semgrep, ESLint, etc.) against repo bytes. |
+| `workflow_state.py` | `skills/final/scripts/engines/` | Optional `.final/state.json` (`final.state/1`) session-resume helper with hash-drift detection and secret guards. |
 | `semantic_map.py` | `skills/final/scripts/engines/` | Repository structure map (Python via `ast`); `build`, `validate`, `summary`, `symbols`, `deps`, `impact`, `callers`. |
 | `artifact_identity.py` | `skills/final/scripts/engines/` | Canonical, bounded hashing used for release artifacts and change-manifest verification. |
 | `validate_findings.py` | `skills/final/scripts/engines/` | Finding schema, IDs, severities, and optional score/grade agreement. |
@@ -344,11 +366,30 @@ jobs:
 ```
 
 Each finding also appears as an inline `::warning` annotation on the Files
-changed tab and in `final.sarif` (SARIF 2.1.0) for the Security tab. A
-JavaScript-only pull request yields verdict `NOT REVIEWED` with the first
-line "No rules for javascript yet; nothing was reviewed" — never a clean
-pass. Full details: [Final Review Action](docs/final-review-action.md) and
+changed tab and in `final.sarif` (SARIF 2.1.0) for the Security tab. A pull
+request containing only unsupported source language(s) yields verdict
+`NOT REVIEWED` with "No rules for <language> yet; nothing was reviewed"
+— never a clean pass. Full details: [Final Review Action](docs/final-review-action.md) and
 [Code review](docs/code-review.md).
+
+<details>
+<summary>Preview: managed PR comment posted by Final Review Action</summary>
+
+> ## Final Review — COMPLETE
+>
+> Static-analysis observations from the deterministic Final engine. Findings are `Detected` or `Needs Verification` — pattern- and source-validated, **not confirmed defects**; nothing here was executed.
+>
+> - Completeness: `complete` | Findings: **1** | Suppressed: **0**
+> - Reviewed bytes: 1842 across 2 target file(s) — digest `sha256:9f2c...`
+> - Integrity: `pass` (validate: pass, replay: pass)
+>
+> | Severity | Count |
+> |---|---:|
+> | High | 1 |
+>
+> - **[High]** `WU08-SEC-001` — Dynamic code execution (Detected, Security Vulnerability) — `app.py:3`
+
+</details>
 
 ## 10.6 A real example, reproducible today
 

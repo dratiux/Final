@@ -38,6 +38,25 @@ not an ADR folder — but the stage itself is still named, its output still
 produced at the right size, and nothing later is done without its result
 being recorded somewhere the next stage can read.
 
+### Sizing profiles
+
+Choose the smallest profile that honestly fits the risk. Every profile keeps
+all eight stages; only depth scales.
+
+| Stage | `tiny` (1-file tool / tweak) | `standard` (feature / small service) | `critical` (payments / auth / safety) |
+|---|---|---|---|
+| Discovery | 3–5 bullet notes | Confirmed problem, constraints, open questions | Stakeholder sign-off, threat & compliance framing |
+| Requirements | 2–5 Must bullets | Prioritized IDs + acceptance criteria | Full baseline, edge cases, non-functional budgets |
+| Architecture | 1–2 sentences | Components, interfaces, key ADRs | Threat model, trust boundaries, failure modes, ADRs |
+| Design | CLI flags / I/O sketch | Flows, states, API/data contracts | Full contracts, error taxonomy, accessibility & migrations |
+| Planning | 2–4 ordered steps | Milestones, task DAG, test plan, rollback | Staged rollout, backout triggers, risk register |
+| Development | Diff + real test output | Record, manifest hashes, deviations | Peer-reviewed diff, signed/hashed manifest, full test log |
+| Verification | Checks run + limits | Acceptance matrix + deterministic review | Full matrix, security/SARIF review, explicit non-evaluated list |
+| Delivery | Artifact hash + rollback | Release notes, checklist, limits | Formal manifest, version sync, monitoring & rollback drill |
+
+For concrete walkthroughs, see `docs/examples/tiny-project.md` and
+`docs/examples/standard-project.md`.
+
 ## How the workflow runs
 
 1. **Find the starting point.** Look at what exists: a repository, existing
@@ -148,6 +167,8 @@ skills/final/                  # this file + shared helpers
   scripts/engines/             # optional deterministic tools:
     code_review.py             #   diff-aware Python code review of a git change set
     semantic_map.py            #   repo structure map (Python via ast)
+    import_sarif.py            #   optional SARIF 2.1.0 importer for external tools
+    workflow_state.py          #   optional .final/state.json session-resume helper
     artifact_identity.py       #   safe bounded file hashing (used by the two above)
     validate_findings.py       #   findings schema check (used by code_review)
 skills/final-<stage>/SKILL.md  # one skill per stage, each with a scripts/ helper
@@ -157,23 +178,28 @@ docs/                          # human documentation
 ```
 
 The helper scripts are standard-library-only Python 3. They are optional
-cross-checks, never the source of truth for project state.
+cross-checks, never mandatory. If you want cross-session resume metadata,
+`workflow_state.py` can optionally maintain `.final/state.json`
+(`final.state/1`: sizing, stage statuses, artifact SHA-256 hashes, and owner
+decisions); it never auto-advances stages or grants approval.
 
-**Resolving helper paths.** After installation, skills are laid out flat under
-a skills root (`<skills-root>/<skill-name>/scripts/...`), not under this
-repository's `skills/` tree. Always address a helper relative to the skill's
-own directory using `${CLAUDE_SKILL_DIR}` (Claude Code substitutes it with the
-directory containing this `SKILL.md`), never relative to the current working
-directory. For example, from `final-verification`:
+**Resolving helper paths (host-neutral).** After installation, skills are
+laid out flat under a skills root (`<skills-root>/<skill-name>/scripts/...`),
+not under this repository's `skills/` tree. Always address a helper relative
+to the skill's own directory, never relative to the current working
+directory. Claude Code sets `${CLAUDE_SKILL_DIR}` automatically; on other
+hosts (OpenCode, Codex CLI, Cursor, Gemini CLI), use a host-neutral fallback:
 
+```bash
+# Claude Code uses CLAUDE_SKILL_DIR; other hosts fall back to the installed path
+SKILL_DIR="${CLAUDE_SKILL_DIR:-.agents/skills/final}"
+python3 "${SKILL_DIR}/scripts/engines/code_review.py" --self-test
+python3 "${SKILL_DIR}/../final-verification/scripts/verification_stage.py" --self-test
 ```
-python3 "${CLAUDE_SKILL_DIR}/scripts/engines/code_review.py" --self-test
-python3 "${CLAUDE_SKILL_DIR}/../final-verification/scripts/verification_stage.py" --self-test
-```
 
-Both commands resolve identically no matter which directory the session is in.
-When running a helper outside Claude Code, set `CLAUDE_SKILL_DIR` to the
-directory containing the installed skill's `SKILL.md`.
+If installed globally or from a local checkout, set `SKILL_DIR` to the
+directory containing the installed `final` skill's `SKILL.md` (for example
+`./skills/final` inside this repository).
 
 ## Invariants
 

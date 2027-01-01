@@ -46,6 +46,8 @@ def self_test():
         (root / "docs" / "releases" / "v7.1.0.md").write_text("# v7.1\n", encoding="utf-8")
         (root / "SECURITY.md").write_text(
             "| Version | Supported |\n|---|---|\n| 7.0.x | Yes |\n", encoding="utf-8")
+        (root / "pyproject.toml").write_text(
+            '[project]\nname = "final-cli"\nversion = "7.0.0"\n', encoding="utf-8")
         os.chmod(root / "SECURITY.md", 0o644)
         (root / "unrelated.txt").write_text("keep me\n", encoding="utf-8")
         (root / "CHANGELOG.md").write_text(

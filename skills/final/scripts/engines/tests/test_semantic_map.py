@@ -121,7 +121,64 @@ def _submodule_case(tmp):
     _git(child, "config", "--unset", "core.fsmonitor")
 
 
+def _classify_language_cases():
+    """Named language labels: source extensions name their language, prose
+    stays "text", binaries stay "excluded", the rest stay "unknown"."""
+    expected = {
+        # (language, support, reason)
+        "a.py": ("python", "supported", None),
+        "a.mjs": ("javascript", "unsupported", "no bundled javascript parser"),
+        "a.jsx": ("javascript", "unsupported", "no bundled javascript parser"),
+        "nested/a.tsx": ("typescript", "unsupported", "no bundled typescript parser"),
+        "a.go": ("go", "unsupported", "no bundled go parser"),
+        "a.rs": ("rust", "unsupported", "no bundled rust parser"),
+        "a.java": ("java", "unsupported", "no bundled java parser"),
+        "a.rb": ("ruby", "unsupported", "no bundled ruby parser"),
+        "a.php": ("php", "unsupported", "no bundled php parser"),
+        "a.c": ("c", "unsupported", "no bundled c parser"),
+        "a.h": ("c", "unsupported", "no bundled c parser"),
+        "a.cpp": ("cpp", "unsupported", "no bundled cpp parser"),
+        "a.hpp": ("cpp", "unsupported", "no bundled cpp parser"),
+        "a.cs": ("csharp", "unsupported", "no bundled csharp parser"),
+        "a.kt": ("kotlin", "unsupported", "no bundled kotlin parser"),
+        "a.swift": ("swift", "unsupported", "no bundled swift parser"),
+        "a.sh": ("shell", "unsupported", "no bundled shell parser"),
+        "a.sql": ("sql", "unsupported", "no bundled sql parser"),
+        # Prose / configuration / markup: "text", never a source language.
+        "README.md": ("text", "unsupported", "not a source language"),
+        "a.rst": ("text", "unsupported", "not a source language"),
+        "a.json": ("text", "unsupported", "not a source language"),
+        "a.toml": ("text", "unsupported", "not a source language"),
+        "a.yml": ("text", "unsupported", "not a source language"),
+        "a.yaml": ("text", "unsupported", "not a source language"),
+        "a.txt": ("text", "unsupported", "not a source language"),
+        "a.css": ("text", "unsupported", "not a source language"),
+        "a.html": ("text", "unsupported", "not a source language"),
+        "a.xml": ("text", "unsupported", "not a source language"),
+        # Case-insensitive suffixes.
+        "a.GO": ("go", "unsupported", "no bundled go parser"),
+        "a.Py": ("python", "supported", None),
+        # Binaries excluded, unknown suffixes stay "unknown".
+        "a.pyc": ("binary", "excluded", "binary artifact"),
+        "a.wasm": ("binary", "excluded", "binary artifact"),
+        "a": ("unknown", "unsupported", "unrecognized extension"),
+        "a.xyz": ("unknown", "unsupported", "unrecognized extension"),
+    }
+    for path, want in expected.items():
+        assert sm.classify_language(path) == want, (path, sm.classify_language(path))
+    # The public surface the review engine relies on.
+    assert sm.SUPPORTED_SOURCE_LANGUAGES == frozenset({"python"})
+    assert "javascript" not in sm.SUPPORTED_SOURCE_LANGUAGES
+    assert sm.UNSUPPORTED_SOURCE_LANGUAGES == frozenset(sm.SOURCE_SUFFIXES.values())
+    assert "python" not in sm.UNSUPPORTED_SOURCE_LANGUAGES
+    prose = {".md", ".rst", ".json", ".toml", ".yml"}
+    assert prose <= sm.TEXT_SUFFIXES
+    assert sm.TEXT_SUFFIXES.isdisjoint(sm.SOURCE_SUFFIXES)
+    assert sm.TEXT_SUFFIXES.isdisjoint(sm.BINARY_SUFFIXES)
+
+
 def self_test():
+    _classify_language_cases()
     with tempfile.TemporaryDirectory(prefix="wu07_map_") as tmpdir:
         tmp = Path(tmpdir)
         repo, sentinel, danger = _fixture(tmp)
@@ -133,6 +190,14 @@ def self_test():
         assert "OUTSIDE-SENTINEL-CONTENT" not in text, "symlink escaped the root"
         assert map_data["digest"] == sm.map_digest(map_data)
         assert map_data["repository"]["dirty"] is True
+        # Analyzer identity: named unsupported languages, no "other" bucket.
+        assert map_data["analyzer"]["version"] == sm.ANALYZER_VERSION == "2"
+        assert map_data["analyzer"]["unsupported_languages"] == \
+            sorted(sm.UNSUPPORTED_SOURCE_LANGUAGES)
+        assert "other" not in map_data["analyzer"]["unsupported_languages"]
+        assert map_data["run"]["id"].startswith("run-")
+        assert by_path["script.js"]["language"] == "javascript"
+        assert by_path["README.md"]["language"] == "text"
         forged = copy.deepcopy(map_data)
         forged["symbols"][0]["name"] = "forged"
         assert any("canonical digest" in e for e in sm.validate_map(forged, repo))
