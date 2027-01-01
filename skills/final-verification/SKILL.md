@@ -67,9 +67,10 @@ A verification report containing:
 4. **Apply engineering review.** Read the changed code the way a cautious
    reviewer would: correctness, error handling, security (input validation,
    authorization enforced where it belongs, secrets not committed, known
-   vulnerability patterns), resource handling, and consistency with the
-   rest of the codebase. This is judgment, and it is allowed to be judgment —
-   just record what you looked at and what you found.
+   vulnerability patterns), resource handling, consistency with the rest of
+   the codebase, and accidental complexity (unrequested abstractions, dead
+   code, or bloated wrappers). This is judgment, and it is allowed to be
+   judgment — just record what you looked at and what you found.
 5. **Check security basics explicitly.** Even where a full security review
    is out of scope: no credentials in the tree, no unvalidated external
    input crossing a trust boundary without handling, dependencies not

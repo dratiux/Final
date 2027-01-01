@@ -57,7 +57,10 @@ system as it is, not as a template says it should be.
    reason).
 4. **Define the interfaces** between them.
 5. **Record the technology decisions** with context, alternatives, and
-   consequences.
+   consequences. Prefer the language's standard library, built-in framework
+   features, and existing repository patterns before introducing a new
+   dependency or abstraction layer; any new dependency or wrapper must
+   justify why existing primitives are insufficient.
 6. **Model the data and integrations.**
 7. **Name the trust boundaries and risks.**
 8. **Review with the owner.** Walk the significant decisions and the

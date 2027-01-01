@@ -46,6 +46,10 @@ before/after hashes.
    and what you chose not to touch. Never edit a file you didn't look at.
 2. **Work the tasks in the plan's order**, respecting dependencies. Small,
    verifiable steps.
+   - **Minimal diff / YAGNI:** write the smallest change that satisfies the
+     plan. Reuse existing helpers and patterns; do not invent unrequested
+     wrappers, abstractions, speculative extension points, or new
+     dependencies.
 3. **Run the tests the plan named.** Record each real result. If a test
    fails, record the failure and report it — do not silently skip it, do not
    claim a pass you didn't observe. If you genuinely cannot run a test
