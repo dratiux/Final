@@ -66,3 +66,22 @@ Any stage can be run on its own: `/final-verification` on a finished
 feature, `/final-architecture` on an existing codebase. A standalone stage
 reads whatever upstream context exists and says plainly what it is doing
 without.
+
+## Optional session-resume state (`workflow_state.py`)
+
+Markdown-only workflows require no state file. When you want structured
+cross-session resume tracking (project sizing, stage statuses, SHA-256 hashes
+of recorded artifacts, and non-sensitive owner decisions), use the optional
+`final.state/1` helper at `.final/state.json`:
+
+```bash
+python3 skills/final/scripts/engines/workflow_state.py init --project my-app --sizing standard
+python3 skills/final/scripts/engines/workflow_state.py record-stage --stage discovery --status completed --output docs/discovery.md --root .
+python3 skills/final/scripts/engines/workflow_state.py record-decision --id DEC-001 --question "Exclude soft-deleted?" --decision "Yes, by default"
+python3 skills/final/scripts/engines/workflow_state.py status --root .
+python3 skills/final/scripts/engines/workflow_state.py validate --root .
+```
+
+`workflow_state.py` writes atomically, detects artifact hash drift, rejects
+obvious secret/token patterns, never auto-advances to the next stage, and
+never grants approval authority.

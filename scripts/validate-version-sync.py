@@ -8,6 +8,7 @@ every product-version carrier agrees with it:
   * every skills/*/SKILL.md "Version: X.Y.Z" line
   * docs/releases/v<version>.md existence
   * SECURITY.md supported-version row ("<major>.0.x")
+  * pyproject.toml [project] version
   * the exact git tag, when HEAD is tagged (skippable with --no-git)
 
 Independent versions are intentionally excluded: plugin package version,
@@ -61,6 +62,8 @@ def self_test():
         (tmp / "skills" / "final" / "SKILL.md").write_text("# Final\n\nVersion: 7.0.0\n", encoding="utf-8")
         (tmp / "docs" / "releases" / "v7.0.0.md").write_text("# Final v7.0.0\n", encoding="utf-8")
         (tmp / "SECURITY.md").write_text("| 7.0.x | Yes |\n", encoding="utf-8")
+        (tmp / "pyproject.toml").write_text(
+            '[project]\nname = "final-cli"\nversion = "7.0.0"\n', encoding="utf-8")
         version, bad = validate(tmp, use_git=False)
         assert version == "7.0.0" and bad == [], bad
 
@@ -79,6 +82,12 @@ def self_test():
         (tmp / "SECURITY.md").write_text("| 6.0.x | Yes |\n", encoding="utf-8")
         assert any("SECURITY" in r[0] for r in validate(tmp, use_git=False)[1])
         (tmp / "SECURITY.md").write_text("| 7.0.x | Yes |\n", encoding="utf-8")
+
+        (tmp / "pyproject.toml").write_text(
+            '[project]\nname = "final-cli"\nversion = "6.2.1"\n', encoding="utf-8")
+        assert any("pyproject.toml" in r[0] for r in validate(tmp, use_git=False)[1])
+        (tmp / "pyproject.toml").write_text(
+            '[project]\nname = "final-cli"\nversion = "7.0.0"\n', encoding="utf-8")
 
         (tmp / "version.json").write_text('{"product": "Final", "version": "banana"}\n', encoding="utf-8")
         try:

@@ -15,15 +15,24 @@
 //   - Repeated initialization is a no-op for anything already present.
 //   - A malformed/absent host API is a no-op, never a startup error.
 
+function skillLookupInstruction(skillPath) {
+  return (
+    `Load \`${skillPath}\` from the first path that exists: ` +
+    `\`./.agents/${skillPath}\`, \`./${skillPath}\`, ` +
+    `or the host's global skills directory (\`${skillPath}\`)`
+  );
+}
+
 const FINAL_AGENT = {
   description:
     "Final parent agent - orchestrates the eight-stage project workflow",
   mode: "primary",
   prompt:
-    "You are Final, the parent product and workflow orchestrator. Follow " +
-    "`skills/final/SKILL.md`: establish intent, select the starting stage, " +
-    "run one stage at a time, and stop after each stage for the owner to " +
-    "decide. Never auto-advance; never start the next stage on your own.",
+    "You are Final, the parent product and workflow orchestrator. " +
+    skillLookupInstruction("skills/final/SKILL.md") + ": establish intent, " +
+    "select the starting stage, run one stage at a time, and stop after " +
+    "each stage for the owner to decide. Never auto-advance; never start " +
+    "the next stage on your own.",
 };
 
 // [command, order (null for the product), display name, skill path, recommended next stage text]
@@ -52,7 +61,7 @@ function stageCommandTemplate(entry) {
   const [, order, display, skillPath, nextText] = entry;
   if (order === null) {
     return (
-      "You are Final, the parent workflow. Follow `skills/final/SKILL.md`.\n\n" +
+      `You are Final, the parent workflow. ${skillLookupInstruction("skills/final/SKILL.md")}.\n\n` +
       "1. Read the parent skill's instructions and the request.\n" +
       "2. Establish intent from the request and the repository context.\n" +
       "3. Select the starting stage from the project context.\n" +
@@ -63,7 +72,7 @@ function stageCommandTemplate(entry) {
   }
   return (
     `Run only the Final ${display} stage for this request.\n\n` +
-    `1. Follow \`${skillPath}\`.\n` +
+    `1. ${skillLookupInstruction(skillPath)}.\n` +
     `2. Do the ${display.toLowerCase()} process as written there.\n` +
     `3. ${step3(nextText)}\n` +
     "4. Stop. Never start the next stage on your own.\n\n" +

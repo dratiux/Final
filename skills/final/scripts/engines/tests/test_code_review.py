@@ -100,7 +100,17 @@ RULE_FIXTURES = {
     "WU08-SEC-004": ('def ok():\n    return 1\n',
                      'import os\n\ndef bad(cmd):\n    return os.system(cmd)\n'),
     "WU08-SEC-005": ('API_TOKEN = "short"\n',
-                     'API_TOKEN = "supersecretvalue"\n'),
+                     'API_TOKEN = "s3cr3t9876543210"\n'),
+    "WU08-SEC-006": ('def ok(cur, uid):\n    return cur.execute("SELECT * FROM users WHERE id = ?", (uid,))\n',
+                     'def bad(cur, uid):\n    return cur.execute(f"SELECT * FROM users WHERE id = {uid}")\n'),
+    "WU08-SEC-007": ('import hashlib\ndef ok(d):\n    return hashlib.sha256(d).hexdigest()\n',
+                     'import hashlib\ndef bad(d):\n    return hashlib.md5(d).hexdigest()\n'),
+    "WU08-SEC-008": ('import requests\ndef ok(u):\n    return requests.get(u, verify=True)\n',
+                     'import requests\ndef bad(u):\n    return requests.get(u, verify=False)\n'),
+    "WU08-SEC-009": ('import tempfile\ndef ok():\n    return tempfile.mkstemp()\n',
+                     'import tempfile\ndef bad():\n    return tempfile.mktemp()\n'),
+    "WU08-SEC-010": ('import xml.etree.ElementTree as ET\ndef ok():\n    return 1\n',
+                     'import xml.etree.ElementTree as ET\ndef bad(s):\n    return ET.fromstring(s)\n'),
     "WU08-ERR-001": ('def ok():\n    return 1\n',
                      'def bad():\n    try:\n        return 1\n    except Exception:\n        pass\n'),
     "WU08-ERR-002": ('def ok():\n    return 1\n',
@@ -289,6 +299,75 @@ def _docs_only_cases(tmp):
         artifact["findings"]
     assert artifact["verdict"]["clean"] is False
     assert cr.validate_review(artifact, repo) == [], cr.validate_review(artifact, repo)
+
+
+def _language_cases(tmp):
+    """Named source languages are reviewed as not-reviewed, prose stays clean.
+
+    Go-only, TS-only, docs-only and mixed Python+TS change sets: each must
+    produce the right language label, the right completeness status and never
+    a clean pass for a change set this review cannot cover.
+    """
+    def only_source(path, base_text, new_text, language):
+        repo, base = _repo(tmp, {path: base_text})
+        _write(repo, path, new_text)
+        artifact = cr.review(repo, base, working_tree=True)
+        record = artifact["change_set"]["files"][0]
+        assert record["new_language"] == language, record
+        assert record["binary"] is False, record
+        assert artifact["completeness"]["status"] == "not-reviewed", \
+            artifact["completeness"]
+        assert artifact["verdict"]["review"] == "NOT REVIEWED", artifact["verdict"]
+        assert artifact["verdict"]["clean"] is False
+        assert artifact["findings"] == []
+        assert any(f"No rules for {language} yet; nothing was reviewed" in r
+                   for r in artifact["limitations"]), artifact["limitations"]
+        assert cr.validate_review(artifact, repo) == [], cr.validate_review(artifact, repo)
+        assert cr.replay_review(artifact, repo)["match"] is True
+        return artifact
+
+    only_source("main.go", "package main\n\nfunc main() {}\n",
+                "package main\n\nfunc main() { println(1) }\n", "go")
+    only_source("only.ts", "export const x = 1;\n",
+                "export const x = 2;\n", "typescript")
+    only_source("only.js", "export const x = 1;\n",
+                "export const x = 2;\n", "javascript")
+
+    # Docs-only change set stays a clean COMPLETE review (prose, not source).
+    repo, base = _repo(tmp, {"app.py": "def run():\n    return 1\n",
+                             "notes.md": "# Title\n\nIntro.\n"})
+    _git(repo, "checkout", "-qb", "md-pr")
+    _write(repo, "notes.md", "# Title\n\nRewritten intro.\n")
+    _git(repo, "commit", "-qam", "docs")
+    artifact = cr.review(repo, base, target=_head(repo))
+    record = [f for f in artifact["change_set"]["files"]
+              if f["new_path"] == "notes.md"][0]
+    assert record["new_language"] == "text", record
+    assert artifact["completeness"]["status"] == "complete", artifact["completeness"]
+    assert artifact["verdict"]["review"] == "COMPLETE"
+    assert artifact["verdict"]["clean"] is True
+
+    # Mixed Python + TypeScript: Python is analyzed and its finding is found;
+    # the TS file is labelled, not-reviewed limitation recorded, PARTIAL.
+    repo, base = _repo(tmp, {"app.py": "def run():\n    return 1\n",
+                             "only.ts": "export const x = 1;\n"})
+    _write(repo, "app.py", "def run():\n    return eval('1')\n")
+    _write(repo, "only.ts", "export const x = 2;\n")
+    artifact = cr.review(repo, base, working_tree=True)
+    labels = {f["new_path"]: f["new_language"]
+              for f in artifact["change_set"]["files"]}
+    assert labels == {"app.py": "python", "only.ts": "typescript"}, labels
+    assert artifact["completeness"]["status"] == "partial", artifact["completeness"]
+    assert artifact["verdict"]["review"] == "PARTIAL", artifact["verdict"]
+    assert artifact["verdict"]["clean"] is False
+    assert any(f["rule_id"] == "WU08-SEC-001" and f["file"] == "app.py"
+               for f in artifact["findings"]), artifact["findings"]
+    assert not any(f["file"] == "only.ts" for f in artifact["findings"]), \
+        artifact["findings"]
+    assert any("only.ts: unsupported source language typescript" in r
+               for r in artifact["limitations"]), artifact["limitations"]
+    assert cr.validate_review(artifact, repo) == [], cr.validate_review(artifact, repo)
+    assert cr.replay_review(artifact, repo)["match"] is True
 
 
 def _base_parse_case(tmp):
@@ -601,15 +680,141 @@ def _unsupported_and_test_path_cases(tmp):
     assert err and err[0]["severity"] == "Informational", direct
 
 
+def _phase2_rule_cases(tmp):
+    """True-positive and safe-pattern checks for Phase 2 hardened/new rules.
+
+    Runs directly against AST + _run_local_rules so the full matrix stays fast;
+    end-to-end Git review coverage for every rule ID runs in _rule_cases.
+    """
+    import ast as _ast
+
+    def check_rule(_base_text, new_text, rule_id, expect_hit):
+        tree = _ast.parse(new_text, filename="app.py")
+        lines = set(range(1, len(new_text.splitlines()) + 2))
+        findings = cr._run_local_rules(
+            tree, "app.py", "target", lines, new_text.splitlines(),
+            "0" * 64, None, None, None, frozenset())
+        hits = [f for f in findings if f["rule_id"] == rule_id]
+        if expect_hit:
+            assert hits, (rule_id, new_text, findings)
+        else:
+            assert not hits, (rule_id, new_text, hits)
+        return {"findings": findings}
+
+    # SEC-001: builtins.eval, compile, __import__, import alias
+    check_rule("x = 1\n", "import builtins as b\nx = b.eval('1')\n", "WU08-SEC-001", True)
+    check_rule("x = 1\n", "from builtins import exec\nexec('x=1')\n", "WU08-SEC-001", True)
+    check_rule("x = 1\n", "c = compile('1+1', '<s', 'eval')\n", "WU08-SEC-001", True)
+    check_rule("x = 1\n", "m = __import__('os')\n", "WU08-SEC-001", True)
+    check_rule("x = 1\n", "import re\np = re.compile('a+')\n", "WU08-SEC-001", False)
+    check_rule("x = 1\n", "model.eval()\n", "WU08-SEC-001", False)
+
+    # SEC-002: from-imports, yaml.unsafe_load, marshal, shelve, SafeLoader/CSafeLoader
+    check_rule("x = 1\n", "from pickle import loads\nx = loads(b'')\n", "WU08-SEC-002", True)
+    check_rule("x = 1\n", "import yaml\nx = yaml.unsafe_load(s)\n", "WU08-SEC-002", True)
+    check_rule("x = 1\n", "import marshal\nx = marshal.loads(b'')\n", "WU08-SEC-002", True)
+    check_rule("x = 1\n", "import shelve\nx = shelve.open('db')\n", "WU08-SEC-002", True)
+    check_rule("x = 1\n", "import yaml\nx = yaml.load(s, Loader=yaml.SafeLoader)\n", "WU08-SEC-002", False)
+    check_rule("x = 1\n", "import yaml\nx = yaml.load(s, Loader=yaml.CSafeLoader)\n", "WU08-SEC-002", False)
+    check_rule("x = 1\n", "from yaml import CSafeLoader, load\nx = load(s, Loader=CSafeLoader)\n", "WU08-SEC-002", False)
+
+    # SEC-003 & SEC-004
+    check_rule("x = 1\n", "import subprocess\nx = subprocess.getoutput('ls')\n", "WU08-SEC-003", True)
+    check_rule("x = 1\n", "import subprocess\nx = subprocess.getstatusoutput('ls')\n", "WU08-SEC-003", True)
+    check_rule("x = 1\n", "import os\nx = os.popen('ls')\n", "WU08-SEC-004", True)
+
+    # SEC-005: AnnAssign, attribute assign, dict literal, placeholder skip, redaction
+    art = check_rule("x = 1\n", "api_key: str = 'sk_live_9876543210'\n", "WU08-SEC-005", True)
+    assert "sk_live_9876543210" not in art["findings"][0]["evidence"]
+    assert "<18-char literal>" in art["findings"][0]["evidence"]
+    check_rule("x = 1\n", "class C:\n    def f(self):\n        self.password = 'P@ssw0rd12345'\n", "WU08-SEC-005", True)
+    check_rule("x = 1\n", "cfg = {'api_key': 'sk_live_9876543210'}\n", "WU08-SEC-005", True)
+    for safe in (
+        "api_key = 'changeme'\n",
+        "api_key = 'placeholder_val'\n",
+        "api_key = 'your_api_key_here'\n",
+        "api_key = '<YOUR_TOKEN_HERE>'\n",
+        "api_key = '${API_KEY_ENV}'\n",
+        "api_key = 'env:API_KEY'\n",
+        "api_key = 'example_value_1'\n",
+    ):
+        check_rule("x = 1\n", safe, "WU08-SEC-005", False)
+
+    # ERR-001: ellipsis handler
+    check_rule("x = 1\n", "try:\n    x = 2\nexcept Exception:\n    ...\n", "WU08-ERR-001", True)
+
+    # SEC-006: SQL dynamic construction vs parameterized
+    check_rule("x = 1\n", "cur.execute('SELECT * FROM t WHERE id = {}'.format(uid))\n", "WU08-SEC-006", True)
+    check_rule("x = 1\n", "cur.execute('DELETE FROM t WHERE id = %s' % uid)\n", "WU08-SEC-006", True)
+    check_rule("x = 1\n", "cur.execute('SELECT * FROM t WHERE id = ' + uid)\n", "WU08-SEC-006", True)
+    check_rule("x = 1\n", "cur.execute('SELECT * FROM t WHERE id = ?', (uid,))\n", "WU08-SEC-006", False)
+    check_rule("x = 1\n", "cur.execute(f'SELECT 1')\n", "WU08-SEC-006", False)
+
+    # SEC-007: md5/sha1 vs usedforsecurity=False
+    check_rule("x = 1\n", "import hashlib\nh = hashlib.sha1(b'x')\n", "WU08-SEC-007", True)
+    check_rule("x = 1\n", "from hashlib import md5\nh = md5(b'x', usedforsecurity=False)\n", "WU08-SEC-007", False)
+
+    # SEC-008: requests/httpx verify=False & ssl._create_unverified_context
+    check_rule("x = 1\n", "import httpx\nr = httpx.get('https://x', verify=False)\n", "WU08-SEC-008", True)
+    check_rule("x = 1\n", "import ssl\nc = ssl._create_unverified_context()\n", "WU08-SEC-008", True)
+    check_rule("x = 1\n", "import requests\nr = requests.get('https://x', verify=True)\n", "WU08-SEC-008", False)
+
+    # SEC-010: minidom / sax vs defusedxml
+    check_rule("x = 1\n", "import xml.dom.minidom as m\nm.parseString(s)\n", "WU08-SEC-010", True)
+    check_rule("x = 1\n", "from xml.sax import parse\nparse('a.xml', h)\n", "WU08-SEC-010", True)
+    check_rule("x = 1\n", "import defusedxml.ElementTree as ET\nET.fromstring(s)\n", "WU08-SEC-010", False)
+
+
+def _inline_suppression_cases(tmp):
+    """Inline `# final: ignore` comments are strict, auditable, and replay-safe."""
+    # Single rule ignore with reason (same line) + previous-line multi-rule ignore.
+    repo, base = _repo(tmp, {"app.py": "def run():\n    return 1\n"})
+    _write(
+        repo, "app.py",
+        "import hashlib, subprocess\n"
+        "def run(cmd):\n"
+        "    eval('1')  # final: ignore WU08-SEC-001 -- sandboxed expr\n"
+        "    # final: ignore WU08-SEC-003, WU08-SEC-007 -- legacy helper\n"
+        "    subprocess.run(cmd, shell=True)\n"
+        "    return hashlib.md5(b'a').hexdigest()\n",
+    )
+    art = cr.review(repo, base, working_tree=True)
+    ids = {f["rule_id"] for f in art["findings"]}
+    # SEC-001 (same line) and SEC-003 (line immediately below comment) suppressed;
+    # SEC-007 (two lines below comment) is NOT suppressed.
+    assert "WU08-SEC-001" not in ids, ids
+    assert "WU08-SEC-003" not in ids, ids
+    assert "WU08-SEC-007" in ids, ids
+    sups = art["suppressions"]
+    assert len(sups) == 2, sups
+    assert any(s["rule_id"] == "WU08-SEC-001" and s["reason"] == "sandboxed expr" for s in sups)
+    assert any(s["rule_id"] == "WU08-SEC-003" and s["reason"] == "legacy helper" for s in sups)
+    assert cr.validate_review(art, repo) == [], cr.validate_review(art, repo)
+    assert cr.replay_review(art, repo)["match"] is True
+
+    # Blanket ignore (no rule IDs) is rejected with a limitation warning and does NOT suppress.
+    repo2, base2 = _repo(tmp, {"app.py": "def run():\n    return 1\n"})
+    _write(repo2, "app.py", "def run():\n    return eval('1')  # final: ignore -- skip all\n")
+    art2 = cr.review(repo2, base2, working_tree=True)
+    assert any(f["rule_id"] == "WU08-SEC-001" for f in art2["findings"]), art2["findings"]
+    assert art2["suppressions"] == []
+    assert any("blanket '# final: ignore'" in lim for lim in art2["limitations"]), art2["limitations"]
+    assert cr.validate_review(art2, repo2) == [], cr.validate_review(art2, repo2)
+    assert cr.replay_review(art2, repo2)["match"] is True
+
+
 def self_test():
     with tempfile.TemporaryDirectory(prefix="wu08_review_") as tmpdir:
         tmp = Path(tmpdir)
         _rule_cases(tmp)
+        _phase2_rule_cases(tmp)
+        _inline_suppression_cases(tmp)
         _impact_rule_case(tmp)
         _con_rule_off_case(tmp)
         _change_modes(tmp)
         _semantic_cases(tmp)
         _docs_only_cases(tmp)
+        _language_cases(tmp)
         _base_parse_case(tmp)
         _validation_cases(tmp)
         _determinism_cases(tmp)

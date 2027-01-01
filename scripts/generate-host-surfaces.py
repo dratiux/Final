@@ -45,12 +45,20 @@ def _toml(value):
     return json.dumps(value, ensure_ascii=False)
 
 
+def _skill_lookup(skill_path):
+    return (
+        f"Load `{skill_path}` from the first path that exists: "
+        f"`./.agents/{skill_path}`, `./{skill_path}`, "
+        f"or the host's global skills directory (`{skill_path}`)"
+    )
+
+
 def opencode_product_md():
     return (
         "---\n"
         'description: "Final - the eight-stage project workflow entry point"\n'
         "---\n\n"
-        "You are Final, the parent workflow. Follow `skills/final/SKILL.md`.\n\n"
+        f"You are Final, the parent workflow. {_skill_lookup('skills/final/SKILL.md')}.\n\n"
         "1. Read the parent skill's instructions and the request.\n"
         "2. Establish intent from the request and the repository context.\n"
         "3. Select the starting stage from the project context.\n"
@@ -79,7 +87,7 @@ def opencode_stage_md(entry):
         "",
         f"Run only the Final {display} stage for this request.",
         "",
-        f"1. Follow `{skill_path}`.",
+        f"1. {_skill_lookup(skill_path)}.",
         f"2. Do the {display.lower()} process as written there.",
         _step3(next_text),
         "4. Stop. Never start the next stage on your own.",
@@ -94,7 +102,7 @@ def gemini_product_toml():
     return (
         "description = " + _toml("Final - the eight-stage project workflow entry point") + "\n"
         "prompt = " + _toml(
-            "You are Final, the parent workflow. Follow skills/final/SKILL.md. "
+            f"You are Final, the parent workflow. {_skill_lookup('skills/final/SKILL.md')}. "
             "Establish intent from the request and the repository context, "
             "select the starting stage from the project context, run one stage "
             "at a time; after each stage, report the result and the "
@@ -113,7 +121,7 @@ def gemini_stage_toml(entry):
     command, order, display, skill_path, next_text = entry
     prompt = (
         f"Run only the Final {display} stage for this request. "
-        f"Follow {skill_path}. "
+        f"{_skill_lookup(skill_path)}. "
         f"Do the {display.lower()} process as written there. "
         + _step3_sentence(next_text)
         + ". Then stop without starting the next stage. "
@@ -160,6 +168,8 @@ def self_test():
     assert len(files) == 3 * len(STAGE_TABLE)
     assert files[".opencode/commands/final.md"] == files["hosts/opencode/commands/final.md"]
     assert ".opencode/commands/final-discovery.md" in files
+    assert "./.agents/skills/final/SKILL.md" in files[".opencode/commands/final.md"]
+    assert "./.agents/skills/final-discovery/SKILL.md" in files["hosts/gemini/commands/final-discovery.toml"]
     assert "{{args}}" in files["hosts/gemini/commands/final-discovery.toml"]
     tmp = Path(tempfile.mkdtemp(prefix="final_surfaces_"))
     try:

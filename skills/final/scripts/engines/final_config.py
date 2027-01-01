@@ -365,6 +365,21 @@ max_findings: 50
     assert rules_disabled({"rules": {"WU08-SEC-001": "off", "WU08-SEC-002": "on"}}) == \
         {"WU08-SEC-001"}
     assert rules_disabled(parsed) == {"WU08-SEC-003"}
+    # Phase 2 rule IDs WU08-SEC-006..010 toggle cleanly and reject invalid flags.
+    new_rules_yaml = ("rules:\n"
+                      "  WU08-SEC-006: off\n"
+                      "  WU08-SEC-007: on\n"
+                      "  WU08-SEC-008: off\n"
+                      "  WU08-SEC-009: false\n"
+                      "  WU08-SEC-010: no\n")
+    new_cfg = normalize_config(parse_final_yml(new_rules_yaml))
+    assert rules_disabled(new_cfg) == {
+        "WU08-SEC-006", "WU08-SEC-008", "WU08-SEC-009", "WU08-SEC-010"}, new_cfg
+    try:
+        parse_final_yml("rules:\n  WU08-SEC-006: invalid\n")
+        raise AssertionError("invalid flag for WU08-SEC-006 must fail")
+    except ConfigParseError:
+        pass
     records = [{"new_path": "vendor/app.py"}, {"new_path": "src/app.py"},
                {"new_path": "dist/build.log"}, {"new_path": "docs/readme.rst"}]
     removed = drop_ignored(records, parsed)

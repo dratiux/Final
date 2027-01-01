@@ -27,6 +27,7 @@ import copy
 import datetime
 import difflib
 import hashlib
+import io
 import json
 import os
 import re
@@ -34,6 +35,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import tokenize
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -50,7 +52,12 @@ ARTIFACT = "final.code-review/1"
 SCHEMA_VERSION = 1
 ANALYZER_NAME = "final-code-review"
 ANALYZER_VERSION = "1"
-RULE_SET_VERSION = "1"
+RULE_SET_VERSION = "2"
+# Every source language the classifier can name: the supported one (python)
+# plus the unsupported ones. Drives the blocked/not-reviewed cascade so a
+# source-language file the review cannot cover is never a clean pass.
+SOURCE_LANGUAGES = (semantic_map.SUPPORTED_SOURCE_LANGUAGES
+                    | semantic_map.UNSUPPORTED_SOURCE_LANGUAGES)
 COMPLETENESS = ("complete", "partial", "blocked", "invalid", "not-reviewed")
 VERDICT_BY_STATUS = {"complete": "COMPLETE", "partial": "PARTIAL",
                      "blocked": "BLOCKED", "invalid": "INVALID",
@@ -65,6 +72,27 @@ MAX_DIFF_LINES = 20000
 MAX_REVIEW_BYTES = 256 * 1024 * 1024
 
 SECRET_NAME_RE = re.compile(r"(?i)(password|passwd|secret|token|api[_-]?key|apikey)")
+_PLACEHOLDER_EXACT = frozenset({
+    "changeme", "change_me", "change-me", "placeholder", "example", "dummy",
+    "secret", "password", "your_api_key", "your-api-key", "your_secret",
+    "your_token", "xxx", "xxxxxxxx", "todo", "tbd", "none", "null",
+})
+_PLACEHOLDER_PREFIXES = (
+    "env:", "${", "your_", "your-", "example", "placeholder", "changeme",
+    "change_me", "change-me", "dummy", "fake", "sample", "test_", "mock_",
+    "replace_", "replace-",
+)
+_SQL_VERB_RE = re.compile(
+    r"(?is)\b(select|insert|update|delete|drop|alter|create)\b"
+)
+_SAFE_YAML_LOADERS = frozenset({
+    "SafeLoader", "CSafeLoader", "yaml.SafeLoader", "yaml.CSafeLoader",
+})
+INLINE_IGNORE_RE = re.compile(
+    r"^\s*#\s*final:\s*ignore\b(.*)$",
+    re.IGNORECASE,
+)
+RULE_ID_TOKEN_RE = re.compile(r"\bWU\d{2}-[A-Z]+-\d{3}\b")
 SEVERITY_RANK = {"Critical": 4, "High": 3, "Medium": 2, "Low": 1,
                  "Informational": 0}
 
@@ -86,51 +114,91 @@ _review_config_errors = {"yml": (), "ignored": ()}
 
 
 RULES = (
-    {"rule_id": "WU08-SEC-001", "version": "1", "title": "Dynamic code execution",
+    {"rule_id": "WU08-SEC-001", "version": "2", "title": "Dynamic code execution",
      "category": "Security", "severity": "High", "classification": "Security Vulnerability",
      "confidence": "High", "status": "Detected",
-     "description": "eval()/exec() executes dynamically constructed code.",
-     "limitations": "Dynamic dispatch through other APIs is out of scope.",
-     "false_positives": "Sanctioned sandboxes may use these deliberately.",
+     "description": "eval()/exec()/compile()/__import__() executes or compiles dynamically constructed code.",
+     "limitations": "Dynamic dispatch through other APIs or getattr chains is out of scope.",
+     "false_positives": "Sanctioned sandboxes or plugin loaders may use these deliberately.",
      "recommended_fix": "Replace dynamic execution with an explicit typed dispatch.",
      "preventive_recommendation": "Ban dynamic execution in reviewed code."},
-    {"rule_id": "WU08-SEC-002", "version": "1", "title": "Insecure deserialization",
+    {"rule_id": "WU08-SEC-002", "version": "2", "title": "Insecure deserialization",
      "category": "Security", "severity": "High", "classification": "Security Vulnerability",
      "confidence": "High", "status": "Detected",
-     "description": "pickle/yaml.load can execute arbitrary constructors from untrusted data.",
-     "limitations": "Only direct attribute calls are recognized.",
-     "false_positives": "Trusted local caches may accept pickle.",
-     "recommended_fix": "Use a data-only format with a safe loader.",
-     "preventive_recommendation": "Never deserialize untrusted input with pickle."},
-    {"rule_id": "WU08-SEC-003", "version": "1", "title": "Subprocess shell invocation",
+     "description": "pickle/marshal/shelve/unsafe yaml.load can execute arbitrary constructors from untrusted data.",
+     "limitations": "Simple module and from-import aliases are tracked; dynamic calls are out of scope.",
+     "false_positives": "Trusted local caches may accept pickle; yaml.SafeLoader/CSafeLoader are allowed.",
+     "recommended_fix": "Use a data-only format (JSON) or yaml.safe_load/SafeLoader/CSafeLoader.",
+     "preventive_recommendation": "Never deserialize untrusted input with pickle, marshal, shelve, or unsafe YAML loaders."},
+    {"rule_id": "WU08-SEC-003", "version": "2", "title": "Subprocess shell invocation",
      "category": "Security", "severity": "High", "classification": "Security Vulnerability",
      "confidence": "High", "status": "Detected",
-     "description": "subprocess with shell=True interprets a command string.",
-     "limitations": "Only literal shell=True keywords are recognized.",
+     "description": "subprocess with shell=True or getoutput/getstatusoutput interprets a command string via a shell.",
+     "limitations": "Only literal shell=True keywords and direct/aliased subprocess helpers are recognized.",
      "false_positives": "A fully constant, non-user-controlled command may be acceptable.",
      "recommended_fix": "Pass an argument list with shell=False.",
      "preventive_recommendation": "Never build shell strings from input."},
-    {"rule_id": "WU08-SEC-004", "version": "1", "title": "OS shell command execution",
+    {"rule_id": "WU08-SEC-004", "version": "2", "title": "OS shell command execution",
      "category": "Security", "severity": "High", "classification": "Security Vulnerability",
      "confidence": "High", "status": "Detected",
-     "description": "os.system passes a string to the platform shell.",
-     "limitations": "Only os.system calls are recognized.",
+     "description": "os.system/os.popen passes a string to the platform shell.",
+     "limitations": "Only direct/aliased os.system and os.popen calls are recognized.",
      "false_positives": "A constant command with no input is still shell-interpreted.",
-     "recommended_fix": "Use subprocess with an argument list.",
-     "preventive_recommendation": "Avoid os.system entirely."},
-    {"rule_id": "WU08-SEC-005", "version": "1", "title": "Hardcoded credential",
+     "recommended_fix": "Use subprocess with an argument list and shell=False.",
+     "preventive_recommendation": "Avoid os.system and os.popen entirely."},
+    {"rule_id": "WU08-SEC-005", "version": "2", "title": "Hardcoded credential",
      "category": "Security", "severity": "Medium",
      "classification": "Security Vulnerability", "confidence": "High",
      "status": "Detected",
-     "description": "A credential-shaped name is assigned a non-trivial string literal.",
-     "limitations": "Only simple Name assignment targets are recognized.",
-     "false_positives": "Documented fake/test fixtures match the shape.",
-     "recommended_fix": "Load the value from an owner-controlled secret source.",
+     "description": "A credential-shaped variable, attribute, or dict key is assigned a non-trivial string literal.",
+     "limitations": "Obvious placeholder literals are filtered; indirect construction is out of scope.",
+     "false_positives": "Documented fake/test fixtures that do not use placeholder prefixes may match.",
+     "recommended_fix": "Load the value from an owner-controlled secret source or environment variable.",
      "preventive_recommendation": "Scan and rotate committed credentials."},
-    {"rule_id": "WU08-ERR-001", "version": "1", "title": "Exception swallowed",
+    {"rule_id": "WU08-SEC-006", "version": "1", "title": "SQL string construction in execute",
+     "category": "Security", "severity": "High", "classification": "Security Vulnerability",
+     "confidence": "High", "status": "Detected",
+     "description": "A SQL query built via f-string, .format(), % formatting, or + concatenation is passed directly to execute/executemany.",
+     "limitations": "Only inline string expressions containing a SQL verb are matched; queries built in prior variables are out of scope.",
+     "false_positives": "Queries that only interpolate trusted table/column constants still trigger.",
+     "recommended_fix": "Use parameterized queries with driver placeholders instead of string interpolation.",
+     "preventive_recommendation": "Enforce parameterized SQL queries in data-access layers."},
+    {"rule_id": "WU08-SEC-007", "version": "1", "title": "Weak hash algorithm",
+     "category": "Security", "severity": "Medium", "classification": "Security Vulnerability",
+     "confidence": "High", "status": "Detected",
+     "description": "hashlib.md5()/sha1() is used without usedforsecurity=False.",
+     "limitations": "Only direct/aliased hashlib.md5 and hashlib.sha1 calls are recognized.",
+     "false_positives": "Non-cryptographic checksums or cache keys should pass usedforsecurity=False.",
+     "recommended_fix": "Use SHA-256/SHA-3 for security contexts, or pass usedforsecurity=False for non-security digests.",
+     "preventive_recommendation": "Reserve MD5/SHA-1 strictly for legacy non-security compatibility."},
+    {"rule_id": "WU08-SEC-008", "version": "1", "title": "Disabled TLS verification",
+     "category": "Security", "severity": "High", "classification": "Security Vulnerability",
+     "confidence": "High", "status": "Detected",
+     "description": "TLS certificate verification is disabled via requests/httpx verify=False or ssl._create_unverified_context().",
+     "limitations": "Only literal verify=False and direct/aliased ssl._create_unverified_context calls are recognized.",
+     "false_positives": "Isolated local test harnesses using self-signed certificates may suppress inline with a reason.",
+     "recommended_fix": "Keep verify=True and configure a trusted CA bundle path when using internal CAs.",
+     "preventive_recommendation": "Never ship disabled TLS verification to production."},
+    {"rule_id": "WU08-SEC-009", "version": "1", "title": "Insecure temporary file creation",
+     "category": "Security", "severity": "Medium", "classification": "Security Vulnerability",
+     "confidence": "High", "status": "Detected",
+     "description": "tempfile.mktemp() returns a filename without atomically creating it, exposing a TOCTOU race.",
+     "limitations": "Only direct/aliased tempfile.mktemp calls are recognized.",
+     "false_positives": "Rare cases requiring only a unique non-file name still match.",
+     "recommended_fix": "Use tempfile.mkstemp(), NamedTemporaryFile(), or TemporaryDirectory().",
+     "preventive_recommendation": "Never use tempfile.mktemp()."},
+    {"rule_id": "WU08-SEC-010", "version": "1", "title": "Unsafe XML parsing",
+     "category": "Security", "severity": "Medium", "classification": "Security Vulnerability",
+     "confidence": "High", "status": "Detected",
+     "description": "xml.etree.ElementTree, xml.dom.minidom, or xml.sax parses XML without entity-expansion protections.",
+     "limitations": "Only parse, fromstring, and parseString calls on those stdlib XML modules are recognized.",
+     "false_positives": "Parsing strictly trusted static XML generated internally still matches.",
+     "recommended_fix": "Use defusedxml (for example defusedxml.ElementTree) for untrusted XML input.",
+     "preventive_recommendation": "Prefer defusedxml or strict data formats such as JSON."},
+    {"rule_id": "WU08-ERR-001", "version": "2", "title": "Exception swallowed",
      "category": "Error Handling", "severity": "Medium", "classification": "Potential Defect",
      "confidence": "High", "status": "Detected",
-     "description": "An exception handler contains only pass.",
+     "description": "An exception handler contains only pass or ellipsis (...).",
      "limitations": "A handler that logs or returns a sentinel is not flagged.",
      "false_positives": "Intentional best-effort cleanup may do this.",
      "recommended_fix": "Record the error or re-raise a narrower exception.",
@@ -324,57 +392,338 @@ def _module_symbols(tree):
     return names
 
 
-def _rule_match(rule_id, node, lines):
+def _import_aliases(tree):
+    """Collect simple module and from-import aliases from an AST."""
+    module_aliases = {}
+    name_aliases = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                bound = alias.asname or alias.name.split(".")[0]
+                if alias.asname:
+                    module_aliases[bound] = alias.name
+                else:
+                    module_aliases[bound] = bound
+        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            for alias in node.names:
+                if alias.name == "*":
+                    continue
+                bound = alias.asname or alias.name
+                name_aliases[bound] = f"{node.module}.{alias.name}"
+    return module_aliases, name_aliases
+
+
+def _attr_chain(node):
+    parts = []
+    cur = node
+    while isinstance(cur, ast.Attribute):
+        parts.append(cur.attr)
+        cur = cur.value
+    if isinstance(cur, ast.Name):
+        parts.append(cur.id)
+        return list(reversed(parts))
+    return None
+
+
+def _resolve_symbol(node, module_aliases, name_aliases):
+    """Resolve a Name or Attribute AST node to a canonical dotted name."""
+    if isinstance(node, ast.Name):
+        if name_aliases and node.id in name_aliases:
+            return name_aliases[node.id]
+        return node.id
+    chain = _attr_chain(node)
+    if not chain:
+        return None
+    head = chain[0]
+    rest = ".".join(chain[1:])
+    if name_aliases and head in name_aliases:
+        return f"{name_aliases[head]}.{rest}"
+    if module_aliases and head in module_aliases:
+        return f"{module_aliases[head]}.{rest}"
+    return ".".join(chain)
+
+
+def _is_placeholder_secret(value):
+    stripped = value.strip()
+    low = stripped.lower()
+    if low in _PLACEHOLDER_EXACT:
+        return True
+    if low.startswith(_PLACEHOLDER_PREFIXES):
+        return True
+    if low.startswith("<") and low.endswith(">"):
+        return True
+    if set(low) <= set("x*-_."):
+        return True
+    return False
+
+
+def _secret_target_label(target):
+    if isinstance(target, ast.Name) and SECRET_NAME_RE.search(target.id):
+        return target.id
+    if isinstance(target, ast.Attribute) and SECRET_NAME_RE.search(target.attr):
+        return f".{target.attr}" if not isinstance(target.value, ast.Name) else f"{target.value.id}.{target.attr}"
+    return None
+
+
+def _is_sql_constant(node):
+    return (isinstance(node, ast.Constant) and isinstance(node.value, str)
+            and bool(_SQL_VERB_RE.search(node.value)))
+
+
+def _flatten_add(node):
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        return _flatten_add(node.left) + _flatten_add(node.right)
+    return [node]
+
+
+def _sql_construction_kind(arg):
+    """Return a description if arg dynamically builds SQL, else None."""
+    if isinstance(arg, ast.JoinedStr):
+        static = "".join(
+            p.value for p in arg.values
+            if isinstance(p, ast.Constant) and isinstance(p.value, str))
+        has_dynamic = any(isinstance(p, ast.FormattedValue) for p in arg.values)
+        if has_dynamic and _SQL_VERB_RE.search(static):
+            return "f-string"
+        return None
+    if (isinstance(arg, ast.Call) and isinstance(arg.func, ast.Attribute)
+            and arg.func.attr == "format" and _is_sql_constant(arg.func.value)):
+        return ".format()"
+    if isinstance(arg, ast.BinOp) and isinstance(arg.op, ast.Mod) \
+            and _is_sql_constant(arg.left):
+        return "% formatting"
+    if isinstance(arg, ast.BinOp) and isinstance(arg.op, ast.Add):
+        parts = _flatten_add(arg)
+        has_sql = any(_is_sql_constant(p) for p in parts)
+        has_non_const = any(not isinstance(p, ast.Constant) for p in parts)
+        if has_sql and has_non_const:
+            return "+ concatenation"
+    return None
+
+
+def _is_ellipsis_stmt(stmt):
+    return (isinstance(stmt, ast.Expr)
+            and isinstance(stmt.value, ast.Constant)
+            and stmt.value.value is Ellipsis)
+
+
+def _rule_match(rule_id, node, lines, module_aliases=None, name_aliases=None):
     """Return (start, end, evidence, root_cause) or None for one AST node."""
     if not _overlaps(node, lines):
         return None
-    if rule_id == "WU08-SEC-001" and isinstance(node, ast.Call) \
-            and isinstance(node.func, ast.Name) and node.func.id in ("eval", "exec"):
-        return (node.lineno, node.end_lineno, f"{node.func.id}() call",
-                "Dynamic execution of constructed code.")
-    if rule_id == "WU08-SEC-002" and isinstance(node, ast.Call) \
-            and isinstance(node.func, ast.Attribute):
-        base = node.func.value
-        name = getattr(base, "id", None)
-        if (name == "pickle" and node.func.attr in ("load", "loads")) or \
-                (name == "yaml" and node.func.attr == "load"
-                 and not any(k.arg == "Loader" and
-                             (getattr(k.value, "id", None) == "SafeLoader"
-                              or getattr(k.value, "attr", None) == "SafeLoader")
-                             for k in node.keywords)):
+    mod_aliases = module_aliases or {}
+    nm_aliases = name_aliases or {}
+    if rule_id == "WU08-SEC-001" and isinstance(node, ast.Call):
+        resolved = _resolve_symbol(node.func, mod_aliases, nm_aliases)
+        if resolved in ("eval", "exec", "compile", "__import__",
+                        "builtins.eval", "builtins.exec",
+                        "builtins.compile", "builtins.__import__"):
+            short = resolved.split(".")[-1]
+            return (node.lineno, node.end_lineno, f"{resolved}() call",
+                    f"Dynamic execution or compilation via {short}().")
+    if rule_id == "WU08-SEC-002" and isinstance(node, ast.Call):
+        resolved = _resolve_symbol(node.func, mod_aliases, nm_aliases)
+        if resolved in ("pickle.load", "pickle.loads",
+                        "marshal.load", "marshal.loads",
+                        "shelve.open", "yaml.unsafe_load"):
             return (node.lineno, node.end_lineno,
-                    f"{name}.{node.func.attr}() deserialization",
+                    f"{resolved}() deserialization",
                     "Deserializing untrusted bytes can execute constructors.")
-    if rule_id == "WU08-SEC-003" and isinstance(node, ast.Call) \
-            and isinstance(node.func, ast.Attribute) \
-            and isinstance(node.func.value, ast.Name) and node.func.value.id == "subprocess" \
-            and node.func.attr in ("run", "call", "Popen", "check_output", "check_call"):
-        for keyword in node.keywords:
-            if keyword.arg == "shell" and isinstance(keyword.value, ast.Constant) \
-                    and keyword.value.value is True:
+        if resolved == "yaml.load":
+            safe = False
+            for kw in node.keywords:
+                if kw.arg == "Loader":
+                    loader = _resolve_symbol(kw.value, mod_aliases, nm_aliases)
+                    if loader in _SAFE_YAML_LOADERS:
+                        safe = True
+                        break
+            if not safe:
                 return (node.lineno, node.end_lineno,
-                        f"subprocess.{node.func.attr}(shell=True)",
-                        "A shell interprets the command string.")
-    if rule_id == "WU08-SEC-004" and isinstance(node, ast.Call) \
-            and isinstance(node.func, ast.Attribute) and node.func.attr == "system" \
-            and isinstance(node.func.value, ast.Name) and node.func.value.id == "os":
-        return (node.lineno, node.end_lineno, "os.system()", "The platform shell executes the string.")
-    if rule_id == "WU08-SEC-005" and isinstance(node, ast.Assign) \
-            and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str) \
-            and len(node.value.value) >= 8:
-        for target in node.targets:
-            if isinstance(target, ast.Name) and SECRET_NAME_RE.search(target.id):
+                        "yaml.load() deserialization",
+                        "Deserializing YAML without SafeLoader/CSafeLoader can execute constructors.")
+    if rule_id == "WU08-SEC-003" and isinstance(node, ast.Call):
+        resolved = _resolve_symbol(node.func, mod_aliases, nm_aliases)
+        if resolved in ("subprocess.getoutput", "subprocess.getstatusoutput"):
+            return (node.lineno, node.end_lineno,
+                    f"{resolved}()",
+                    "A shell interprets the command string.")
+        if resolved in ("subprocess.run", "subprocess.call", "subprocess.Popen",
+                        "subprocess.check_output", "subprocess.check_call"):
+            for keyword in node.keywords:
+                if keyword.arg == "shell" and isinstance(keyword.value, ast.Constant) \
+                        and keyword.value.value is True:
+                    return (node.lineno, node.end_lineno,
+                            f"{resolved}(shell=True)",
+                            "A shell interprets the command string.")
+    if rule_id == "WU08-SEC-004" and isinstance(node, ast.Call):
+        resolved = _resolve_symbol(node.func, mod_aliases, nm_aliases)
+        if resolved in ("os.system", "os.popen"):
+            return (node.lineno, node.end_lineno, f"{resolved}()",
+                    "The platform shell executes the string.")
+    if rule_id == "WU08-SEC-005":
+        if isinstance(node, ast.Assign) \
+                and isinstance(node.value, ast.Constant) \
+                and isinstance(node.value.value, str) \
+                and len(node.value.value) >= 8 \
+                and not _is_placeholder_secret(node.value.value):
+            for target in node.targets:
+                label = _secret_target_label(target)
+                if label:
+                    return (node.lineno, node.end_lineno,
+                            f"{label} = <{len(node.value.value)}-char literal>",
+                            "A credential-shaped value is committed in source.")
+        if isinstance(node, ast.AnnAssign) \
+                and node.value is not None \
+                and isinstance(node.value, ast.Constant) \
+                and isinstance(node.value.value, str) \
+                and len(node.value.value) >= 8 \
+                and not _is_placeholder_secret(node.value.value):
+            label = _secret_target_label(node.target)
+            if label:
                 return (node.lineno, node.end_lineno,
-                        f"{target.id} = <{len(node.value.value)}-char literal>",
+                        f"{label} = <{len(node.value.value)}-char literal>",
                         "A credential-shaped value is committed in source.")
+        if isinstance(node, ast.Dict):
+            for key, val in zip(node.keys, node.values):
+                if (isinstance(key, ast.Constant) and isinstance(key.value, str)
+                        and SECRET_NAME_RE.search(key.value)
+                        and isinstance(val, ast.Constant) and isinstance(val.value, str)
+                        and len(val.value) >= 8
+                        and not _is_placeholder_secret(val.value)
+                        and _overlaps(val, lines)):
+                    return (key.lineno, val.end_lineno,
+                            f"{key.value}: <{len(val.value)}-char literal>",
+                            "A credential-shaped value is committed in source.")
+    if rule_id == "WU08-SEC-006" and isinstance(node, ast.Call) \
+            and isinstance(node.func, ast.Attribute) \
+            and node.func.attr in ("execute", "executemany") \
+            and node.args:
+        kind = _sql_construction_kind(node.args[0])
+        if kind:
+            return (node.lineno, node.end_lineno,
+                    f".{node.func.attr}() with SQL {kind}",
+                    "Dynamic SQL string construction risks SQL injection.")
+    if rule_id == "WU08-SEC-007" and isinstance(node, ast.Call):
+        resolved = _resolve_symbol(node.func, mod_aliases, nm_aliases)
+        if resolved in ("hashlib.md5", "hashlib.sha1"):
+            non_sec = any(
+                kw.arg == "usedforsecurity"
+                and isinstance(kw.value, ast.Constant)
+                and kw.value.value is False
+                for kw in node.keywords)
+            if not non_sec:
+                return (node.lineno, node.end_lineno,
+                        f"{resolved}() without usedforsecurity=False",
+                        "MD5 and SHA-1 are cryptographically weak hash algorithms.")
+    if rule_id == "WU08-SEC-008" and isinstance(node, ast.Call):
+        resolved = _resolve_symbol(node.func, mod_aliases, nm_aliases)
+        if resolved == "ssl._create_unverified_context":
+            return (node.lineno, node.end_lineno,
+                    "ssl._create_unverified_context()",
+                    "TLS certificate verification is disabled.")
+        if resolved and (resolved.startswith("requests.")
+                         or resolved.startswith("httpx.")):
+            if any(kw.arg == "verify"
+                   and isinstance(kw.value, ast.Constant)
+                   and kw.value.value is False
+                   for kw in node.keywords):
+                return (node.lineno, node.end_lineno,
+                        f"{resolved}(verify=False)",
+                        "TLS certificate verification is disabled.")
+    if rule_id == "WU08-SEC-009" and isinstance(node, ast.Call):
+        resolved = _resolve_symbol(node.func, mod_aliases, nm_aliases)
+        if resolved == "tempfile.mktemp":
+            return (node.lineno, node.end_lineno,
+                    "tempfile.mktemp()",
+                    "mktemp() creates a race condition (TOCTOU) before file creation.")
+    if rule_id == "WU08-SEC-010" and isinstance(node, ast.Call):
+        resolved = _resolve_symbol(node.func, mod_aliases, nm_aliases)
+        if resolved in (
+                "xml.etree.ElementTree.parse",
+                "xml.etree.ElementTree.fromstring",
+                "xml.dom.minidom.parse",
+                "xml.dom.minidom.parseString",
+                "xml.sax.parse",
+                "xml.sax.parseString"):
+            return (node.lineno, node.end_lineno,
+                    f"{resolved}() unsafe XML parse",
+                    "Stdlib XML parsers do not protect against entity-expansion attacks.")
     if rule_id == "WU08-ERR-001" and isinstance(node, ast.ExceptHandler) \
-            and node.body and all(isinstance(stmt, ast.Pass) for stmt in node.body):
-        return (node.lineno, node.end_lineno, "except ...: pass",
+            and node.body and all(isinstance(stmt, ast.Pass)
+                                  or _is_ellipsis_stmt(stmt)
+                                  for stmt in node.body):
+        has_pass = any(isinstance(stmt, ast.Pass) for stmt in node.body)
+        has_ellipsis = any(_is_ellipsis_stmt(stmt) for stmt in node.body)
+        label = ("except ...: pass/..." if (has_pass and has_ellipsis)
+                 else ("except ...: ..." if has_ellipsis else "except ...: pass"))
+        return (node.lineno, node.end_lineno, label,
                 "The error is silently discarded.")
     if rule_id == "WU08-ERR-002" and isinstance(node, ast.ExceptHandler) \
             and node.type is None:
         return (node.lineno, node.end_lineno, "bare except:",
                 "BaseException, including interrupts and exits, is caught.")
+    return None
+
+
+def _parse_suppressions(source_text, path):
+    """Parse strict `# final: ignore <RULE_ID[, ...]> [-- reason]` comments.
+
+    Uses ``tokenize`` so comment-like strings inside literals are ignored.
+    Comment-only lines apply to the line immediately below; trailing inline
+    comments apply to the same line. Blanket ignores with no rule IDs are
+    rejected and returned as limitation warnings.
+    """
+    suppressions = {}
+    warnings = []
+    source_lines = source_text.splitlines()
+    try:
+        tokens = list(tokenize.generate_tokens(io.StringIO(source_text).readline))
+    except (tokenize.TokenError, IndentationError):
+        return suppressions, warnings
+    for tok in tokens:
+        if tok.type != tokenize.COMMENT:
+            continue
+        row = tok.start[0]
+        match = INLINE_IGNORE_RE.match(tok.string)
+        if not match:
+            continue
+        body = match.group(1) or ""
+        if " -- " in body:
+            ids_part, _, reason_part = body.partition(" -- ")
+            ids_part, reason = ids_part.strip(), reason_part.strip()
+        elif body.strip().startswith("--"):
+            ids_part, reason = "", body.strip()[2:].strip()
+        else:
+            ids_part, reason = body.strip(), ""
+        rule_ids = sorted(set(RULE_ID_TOKEN_RE.findall(ids_part.upper())))
+        if not rule_ids:
+            warnings.append(
+                f"{path}:{row}: blanket '# final: ignore' without rule IDs "
+                "is not allowed and was ignored")
+            continue
+        line_text = source_lines[row - 1] if 1 <= row <= len(source_lines) else ""
+        target_line = (row + 1) if line_text.lstrip().startswith("#") else row
+        for rule_id in rule_ids:
+            if rule_id not in RULE_BY_ID:
+                warnings.append(
+                    f"{path}:{row}: inline ignore references unknown rule {rule_id}")
+                continue
+            suppressions[(target_line, rule_id)] = {
+                "file": path,
+                "line": target_line,
+                "rule_id": rule_id,
+                "reason": reason,
+            }
+    return suppressions, warnings
+
+
+def _matching_suppression(suppressions, rule_id, start, end):
+    if not suppressions or start is None:
+        return None
+    for line in range(start, (end or start) + 1):
+        entry = suppressions.get((line, rule_id))
+        if entry is not None:
+            return entry
     return None
 
 
@@ -434,13 +783,20 @@ def _finding(rule, path, side, start, end, evidence, root_cause, source_lines,
 
 def _run_local_rules(tree, path, side, lines, source_lines, file_sha, target,
                      change_digest, map_digest, disabled,
-                     effective_cap=MAX_FINDINGS):
+                     effective_cap=MAX_FINDINGS, suppressions=None,
+                     applied_suppressions=None):
     local_findings = []
+    module_aliases, name_aliases = _import_aliases(tree)
     for rule in RULES:
         if rule["rule_id"] == "WU08-CON-001" or rule["rule_id"] in disabled:
             continue
         if rule["rule_id"] == "WU08-COR-001":
             for start, end, evidence, cause in _unreachable(tree, lines):
+                sup = _matching_suppression(suppressions, rule["rule_id"], start, end)
+                if sup is not None:
+                    if applied_suppressions is not None:
+                        applied_suppressions.append(dict(sup))
+                    continue
                 local_findings.append(_finding(rule, path, side, start, end,
                                                evidence, cause, source_lines,
                                                file_sha, True,
@@ -449,10 +805,17 @@ def _run_local_rules(tree, path, side, lines, source_lines, file_sha, target,
                                                map_digest=map_digest))
             continue
         for node in ast.walk(tree):
-            match = _rule_match(rule["rule_id"], node, lines)
+            match = _rule_match(rule["rule_id"], node, lines,
+                                module_aliases=module_aliases,
+                                name_aliases=name_aliases)
             if match:
                 start, end, evidence, cause = match
-                # `except ...: pass` inside a tests/ path is Informational
+                sup = _matching_suppression(suppressions, rule["rule_id"], start, end)
+                if sup is not None:
+                    if applied_suppressions is not None:
+                        applied_suppressions.append(dict(sup))
+                    continue
+                # `except ...: pass` / `...` inside a tests/ path is Informational
                 # at most: test fixtures use it deliberately. (Test paths
                 # are also excluded by default in drop_ignored; this caps
                 # severity if such a file is ever reviewed directly.)
@@ -730,7 +1093,7 @@ def review(root, base, *, target=None, working_tree=False, merge_base=False,
                        if working_tree else
                        {"mode": "commit", "id": f"{target_commit}"})
 
-    findings, impact, limitations = [], [], []
+    findings, impact, limitations, applied_suppressions = [], [], [], []
     total_bytes = 0
     impact_budget = MAX_IMPACT
     # max_findings (from .final.yml) is a reporting cap applied at the
@@ -805,7 +1168,7 @@ def review(root, base, *, target=None, working_tree=False, merge_base=False,
         language = semantic_map.classify_language(path)[0]
         record["new_language"] = language
         if language != "python":
-            if language in ("javascript", "unknown"):
+            if language in semantic_map.UNSUPPORTED_SOURCE_LANGUAGES or language == "unknown":
                 limitations.append(f"{path}: unsupported source language {language}")
             continue
         try:
@@ -838,10 +1201,14 @@ def review(root, base, *, target=None, working_tree=False, merge_base=False,
         if ranges.get("algorithm") == "bounded-hash-multiset":
             limitations.append(f"{path}: bounded hash-multiset diff used")
         source_lines = target_text.splitlines()
+        file_suppressions, sup_warnings = _parse_suppressions(target_text, path)
+        limitations.extend(sup_warnings)
         findings.extend(_run_local_rules(
             target_tree, path, "target", set(ranges["added_lines"]), source_lines,
             record["new_sha256"], target_identity, change_digest, map_digest,
-            _disabled, effective_cap=effective_cap))
+            _disabled, effective_cap=effective_cap,
+            suppressions=file_suppressions,
+            applied_suppressions=applied_suppressions))
         # Change-consistency rule against the semantic map.
         changed_lines_by_file[path] = set(ranges["added_lines"])
         if map_usable:
@@ -884,11 +1251,20 @@ def review(root, base, *, target=None, working_tree=False, merge_base=False,
     for index, finding in enumerate(deduped, 1):
         finding["id"] = f"FC-REV-{index:03d}"
 
+    deduped_suppressions = []
+    seen_sup = set()
+    for sup in sorted(applied_suppressions,
+                      key=lambda s: (s["file"], s["line"], s["rule_id"], s["reason"])):
+        key = (sup["file"], sup["line"], sup["rule_id"], sup["reason"])
+        if key not in seen_sup:
+            seen_sup.add(key)
+            deduped_suppressions.append(sup)
+
     reasons = list(limitations) + [f"semantic map: {r}" for r in map_reasons]
     unsupported_languages = sorted({
         c.get("new_language") for c in changes
         if c.get("change_type") != "deleted" and not c.get("binary")
-        and c.get("new_language") == "javascript"})
+        and c.get("new_language") in semantic_map.UNSUPPORTED_SOURCE_LANGUAGES})
     has_python_change = any(
         c.get("change_type") != "deleted" and not c.get("binary")
         and c.get("new_language") == "python" for c in changes)
@@ -906,8 +1282,8 @@ def review(root, base, *, target=None, working_tree=False, merge_base=False,
         status = "partial"
     elif analyzed_python == 0 and any(
             change.get("change_type") != "deleted" and not change.get("binary")
-            and (change.get("new_language") in ("python", "javascript")
-                 or change.get("old_language") in ("python", "javascript"))
+            and (change.get("new_language") in SOURCE_LANGUAGES
+                 or change.get("old_language") in SOURCE_LANGUAGES)
             for change in changes):
         status = "blocked"
     else:
@@ -937,7 +1313,7 @@ def review(root, base, *, target=None, working_tree=False, merge_base=False,
                          "config": (map_data.get("run") or {}).get("config"),
                          "usable": map_usable, "reasons": map_reasons,
                          "completeness": map_data.get("completeness")},
-        "findings": deduped, "impact": impact,
+        "findings": deduped, "suppressions": deduped_suppressions, "impact": impact,
         # "unresolved" lists findings that are not proven by execution. The
         # "Detected" rules are evidence-checked but not executed, so they are
         # resolved-in-report; only "Needs Verification" heuristics (and the
@@ -1055,6 +1431,25 @@ def validate_review(artifact, root):
         files = [f for f in files if isinstance(f, dict)]
     if "findings" in artifact and not isinstance(artifact.get("findings"), list):
         errs.append("findings must be a list")
+    if "suppressions" in artifact:
+        raw_sup = artifact.get("suppressions")
+        if not isinstance(raw_sup, list):
+            errs.append("suppressions must be a list")
+        else:
+            for item in raw_sup:
+                if (not isinstance(item, dict)
+                        or not isinstance(item.get("file"), str)
+                        or not isinstance(item.get("line"), int) or item.get("line") < 1
+                        or item.get("rule_id") not in RULE_BY_ID
+                        or not isinstance(item.get("reason"), str)):
+                    errs.append("invalid suppression entry")
+                    break
+            else:
+                sorted_sup = sorted(
+                    raw_sup,
+                    key=lambda s: (s["file"], s["line"], s["rule_id"], s["reason"]))
+                if raw_sup != sorted_sup:
+                    errs.append("suppressions are not in canonical order")
     mode = base.get("mode") or config.get("mode") or "base-target"
     if files and change_set.get("digest") != _change_digest(
             mode, base_commit, target_commit, files):
@@ -1318,6 +1713,7 @@ def _summary(artifact):
             "completeness": (artifact.get("completeness") or {}).get("status"),
             "verdict": artifact.get("verdict"),
             "findings": len(artifact.get("findings") or []),
+            "suppressed": len(artifact.get("suppressions") or []),
             "rules": sorted({f.get("rule_id") for f in artifact.get("findings") or []})}
 
 

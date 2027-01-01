@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+  schedule:
+    # Nightly run of the external network README example smoke test.
+    - cron: "0 4 * * *"
 
 permissions:
   contents: read
@@ -49,11 +53,6 @@ jobs:
           python3 scripts/verify-installation.py --self-test
           python3 scripts/install-hosts/test_install_matrix.py --self-test
 
-      # Network test: runs the README example block exactly as written
-      # against the public scratch repo and asserts its documented output.
-      - name: Run README example (network)
-        run: python3 tests/readme_example.py --self-test
-
       - name: Public identity scan
         run: python3 scripts/check-public-identity.py
 
@@ -69,6 +68,16 @@ jobs:
       - name: Plugin registration tests
         working-directory: plugin
         run: node --test final.test.mjs
+
+      - name: Smoke-test standalone CLI packaging (clean venv)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/final-cli-venv"
+          "$RUNNER_TEMP/final-cli-venv/bin/python" -m pip install --quiet setuptools
+          "$RUNNER_TEMP/final-cli-venv/bin/python" -m pip install --quiet --no-build-isolation .
+          "$RUNNER_TEMP/final-cli-venv/bin/final-review-cli" --self-test
+          "$RUNNER_TEMP/final-cli-venv/bin/final-semantic-map" --self-test
+          "$RUNNER_TEMP/final-cli-venv/bin/final-import-sarif" --self-test
+          "$RUNNER_TEMP/final-cli-venv/bin/final-state" --self-test
 
   python-floor:
     name: Python support floor (${{ matrix.python-version }})
@@ -124,9 +133,29 @@ jobs:
         working-directory: plugin
         run: node --test final.test.mjs
 
+  # External network test isolated from the offline deterministic suite so a
+  # transient GitHub/network blip cloning dratiux/final-review-scratch cannot
+  # block PR merges. No job-level continue-on-error so needs.readme-example.result
+  # reports its real outcome honestly; `aggregate` treats it as informational.
+  readme-example:
+    name: README example (network, informational)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.x"
+
+      - name: Run README example (network)
+        run: python3 tests/readme_example.py --self-test
+
   aggregate:
     name: Aggregate result
-    needs: [deterministic, python-floor, node-floor]
+    needs: [deterministic, python-floor, node-floor, readme-example]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -135,6 +164,7 @@ jobs:
           DETERMINISTIC: ${{ needs.deterministic.result }}
           PYTHON_FLOOR: ${{ needs.python-floor.result }}
           NODE_FLOOR: ${{ needs.node-floor.result }}
+          README_EXAMPLE: ${{ needs.readme-example.result }}
         run: |
           python3 - <<'PY'
           import json, os, sys
@@ -143,8 +173,24 @@ jobs:
           det = status(os.environ.get("DETERMINISTIC", ""))
           py = status(os.environ.get("PYTHON_FLOOR", ""))
           node = status(os.environ.get("NODE_FLOOR", ""))
+          raw_readme = os.environ.get("README_EXAMPLE", "")
+          readme_map = {
+              "success": "PASS",
+              "failure": "FAIL",
+              "cancelled": "CANCELLED",
+              "skipped": "SKIPPED",
+          }
+          readme = readme_map.get(raw_readme, raw_readme.upper() or "UNKNOWN")
+          # External network test is informational so transient GitHub blips
+          # do not fail PR merges; it is still reported explicitly below.
           overall = "PASS" if det == "PASS" and py == "PASS" and node == "PASS" else "FAIL"
-          summary = {"deterministic": det, "python_floor": py, "node_floor": node, "overall": overall}
+          summary = {
+              "deterministic": det,
+              "python_floor": py,
+              "node_floor": node,
+              "readme_example": f"{readme} (informational)",
+              "overall": overall,
+          }
           print(json.dumps(summary, indent=2))
           sys.exit(0 if overall == "PASS" else 1)
           PY

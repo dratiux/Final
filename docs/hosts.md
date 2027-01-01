@@ -49,4 +49,5 @@ follow their own Skills conventions; consult their documentation.
 ## No universal claim
 
 Support is per host, per version and per platform. Only the entries above with
-recorded evidence are claimed.
+recorded evidence are claimed. To test a host live and record verifiable
+evidence, follow the [live-host verification checklist](live-host-testing.md).

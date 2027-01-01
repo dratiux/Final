@@ -37,17 +37,45 @@ HERE = Path(__file__).resolve().parent
 ENGINES = (HERE / ".." / ".." / "skills" / "final" / "scripts" / "engines").resolve()
 sys.path.insert(0, str(ENGINES))
 import final_config  # noqa: E402
+import import_sarif  # noqa: E402
 
 MARKER = "<!-- final-review:managed -->"
 SEVERITIES = ("Critical", "High", "Medium", "Low", "Informational")
 SEVERITY_RANK = {name: len(SEVERITIES) - index
                  for index, name in enumerate(SEVERITIES)}
 DEFAULT_FAIL_SEVERITY = "High"
+NON_UNSUPPORTED_SOURCE_LANGUAGES = frozenset(
+    {"python", "text", "binary", "unknown"})
+COMMENT_PAGE_SIZE = 100
+MAX_COMMENT_PAGES = 20
+VERSION_FILE = (HERE / ".." / ".." / "version.json").resolve()
 DISCLAIMER = (
     "Static-analysis observations from the deterministic Final engine. "
     "Findings are `Detected` or `Needs Verification` — pattern- and "
     "source-validated, **not confirmed defects**; nothing here was executed."
 )
+
+
+def _product_version(path=VERSION_FILE):
+    """Read the product version from version.json instead of hardcoding it."""
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return "unknown"
+    version = data.get("version") if isinstance(data, dict) else None
+    return version if isinstance(version, str) and version.strip() else "unknown"
+
+
+def _parse_bool(value):
+    if isinstance(value, bool):
+        return value
+    text = str(value).strip().lower()
+    if text in ("1", "true", "yes", "on"):
+        return True
+    if text in ("0", "false", "no", "off"):
+        return False
+    raise argparse.ArgumentTypeError(
+        f"expected boolean (true/false), got {value!r}")
 
 
 class CommentAccessError(Exception):
@@ -190,7 +218,7 @@ def build_sarif(artifact):
         "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
         "version": "2.1.0",
         "runs": [{
-            "tool": {"driver": {"name": "Final", "version": "0.5.1",
+            "tool": {"driver": {"name": "Final", "version": _product_version(),
                                 "informationUri": "https://github.com/dratiux/Final",
                                 "rules": rules}},
             "results": results,
@@ -221,7 +249,8 @@ def _finding_anchor(finding, server_url, repo, head_sha):
 
 def render_comment(artifact, digest_info, *, server_url="https://github.com",
                    repo="", head_sha="", pr_number=None,
-                   yml_config=None, yml_warnings=()):
+                   yml_config=None, yml_warnings=(), integrity=None,
+                   external_sarif=None):
     """Render the single managed PR comment.
 
     Never uses the word "confirmed" for engine findings.
@@ -229,6 +258,7 @@ def render_comment(artifact, digest_info, *, server_url="https://github.com",
     verdict = (artifact.get("verdict") or {}).get("review", "UNKNOWN")
     completeness = (artifact.get("completeness") or {}).get("status", "unknown")
     findings = artifact.get("findings") or []
+    suppressions = artifact.get("suppressions") or []
     counts = severity_counts(findings)
     files = [r.get("new_path") for r in
              (artifact.get("change_set") or {}).get("files") or []
@@ -236,22 +266,36 @@ def render_comment(artifact, digest_info, *, server_url="https://github.com",
     unsupported = sorted({
         r.get("new_language") for r in
         (artifact.get("change_set") or {}).get("files") or []
-        if r.get("new_language") == "javascript"
-        and r.get("change_type") != "deleted"})
+        if r.get("change_type") != "deleted"
+        and not r.get("binary")
+        and r.get("new_language")
+        and r.get("new_language") not in NON_UNSUPPORTED_SOURCE_LANGUAGES})
     lines = [MARKER]
     if verdict == "NOT REVIEWED" and unsupported:
         for lang in unsupported:
             lines.append(f"No rules for {lang} yet; nothing was reviewed.")
+    summary_line = f"- Completeness: `{completeness}` | Findings: **{len(findings)}**"
+    if suppressions:
+        summary_line += f" | Suppressed: **{len(suppressions)}**"
     lines.extend([
         f"## Final Review — {verdict}",
         "",
         DISCLAIMER,
         "",
-        f"- Completeness: `{completeness}` | Findings: **{len(findings)}**",
+        summary_line,
         f"- Reviewed bytes: {digest_info['bytes']} across "
         f"{digest_info['files']} target file(s) — "
         f"digest `{digest_info['digest']}`",
     ])
+    if integrity is not None:
+        val_label = "pass" if integrity.get("validate_ok") else "FAIL"
+        rep_label = "pass" if integrity.get("replay_ok") else "FAIL"
+        overall_label = "pass" if integrity.get("ok") else "FAIL"
+        lines.append(
+            f"- Integrity: `{overall_label}` "
+            f"(validate: {val_label}, replay: {rep_label})")
+        for detail in integrity.get("failures") or []:
+            lines.append(f"  - Integrity failure: {detail}")
     if yml_config:
         lines.append("- `.final.yml`: applied "
                      f"(fail_on_severity: "
@@ -289,6 +333,40 @@ def render_comment(artifact, digest_info, *, server_url="https://github.com",
     else:
         lines.append("No findings from the deterministic rule registry in "
                      "the reviewed change set. This is evidence, not approval.")
+    if suppressions:
+        lines.extend(["", f"### Inline suppressions ({len(suppressions)})", ""])
+        for sup in suppressions:
+            reason = f" — {sup.get('reason')}" if sup.get("reason") else ""
+            lines.append(
+                f"- `{sup.get('rule_id')}` at `{sup.get('file')}:{sup.get('line')}`{reason}")
+    if external_sarif is not None:
+        ext_findings = external_sarif.get("findings") or []
+        ext_counts = external_sarif.get("counts") or {}
+        ext_tools = ", ".join(
+            f"{t.get('name')} ({t.get('findings', 0)})"
+            for t in external_sarif.get("tools") or []) or "(none)"
+        lines.extend([
+            "",
+            "### External findings (SARIF 2.1.0 import)",
+            "",
+            f"- Tools: {ext_tools}",
+            f"- Imported: **{ext_counts.get('findings', len(ext_findings))}** "
+            f"| Rejected: {ext_counts.get('rejected', 0)} "
+            f"| Filtered (outside change set): {ext_counts.get('filtered_out', 0)} "
+            f"| Digest: `{external_sarif.get('digest')}`",
+            "",
+        ])
+        if ext_findings:
+            for finding in ext_findings:
+                anchor = _finding_anchor(finding, server_url, repo, head_sha)
+                lines.append(
+                    f"- **[{finding.get('severity')}]** "
+                    f"`{finding.get('tool')}` / `{finding.get('external_rule_id')}` "
+                    f"— {finding.get('title', '')} ({finding.get('status', 'Detected')}) — {anchor}")
+        else:
+            lines.append("No external SARIF findings matched the reviewed change set.")
+        for item in external_sarif.get("limitations") or []:
+            lines.append(f"- SARIF import limitation: {item}")
     limitations = artifact.get("limitations") or []
     if limitations:
         lines.extend(["", "### Limitations", ""])
@@ -300,26 +378,75 @@ def render_comment(artifact, digest_info, *, server_url="https://github.com",
     return "\n".join(lines) + "\n"
 
 
-def upsert_comment(api_url, repo, pr_number, token, body, transport=_http_json):
-    """Create or edit the single managed comment. Raises CommentAccessError."""
-    base = f"{api_url.rstrip('/')}/repos/{repo}"
-    status, comments = transport("GET", f"{base}/issues/{pr_number}/comments",
-                                 token)
-    if status == 403 or status == 404:
-        raise CommentAccessError("cannot read issue comments")
-    managed = None
-    for comment in comments or []:
-        if MARKER in (comment.get("body") or ""):
-            managed = comment
+def _unpack_response(response):
+    """Accept (status, data) or (status, data, headers) from transport."""
+    if isinstance(response, tuple) and len(response) == 3:
+        return response[0], response[1], response[2]
+    return response[0], response[1], None
+
+
+def _next_link(headers):
+    """Extract rel="next" URL from HTTP response headers if present."""
+    if not headers:
+        return None
+    link_value = None
+    for key, value in headers.items():
+        if str(key).lower() == "link":
+            link_value = value or ""
             break
+    if link_value is None:
+        return None
+    for part in link_value.split(","):
+        if 'rel="next"' in part:
+            start, end = part.find("<"), part.find(">")
+            if 0 <= start < end:
+                return part[start + 1:end]
+    return ""
+
+
+def upsert_comment(api_url, repo, pr_number, token, body, transport=_http_json):
+    """Create or edit the single managed comment. Raises CommentAccessError.
+
+    Paginates through issue comments with ``per_page=100&page=<n>`` (and
+    follows ``Link: rel="next"`` when headers are supplied), capped at
+    ``MAX_COMMENT_PAGES`` pages so it can never loop indefinitely.
+    """
+    base = f"{api_url.rstrip('/')}/repos/{repo}"
+    managed = None
+    page = 1
+    next_url = f"{base}/issues/{pr_number}/comments?per_page={COMMENT_PAGE_SIZE}&page={page}"
+    for _ in range(MAX_COMMENT_PAGES):
+        if not next_url:
+            break
+        status, comments, headers = _unpack_response(
+            transport("GET", next_url, token))
+        if status == 403 or status == 404:
+            raise CommentAccessError("cannot read issue comments")
+        page_items = comments or []
+        for comment in page_items:
+            if MARKER in (comment.get("body") or ""):
+                managed = comment
+                break
+        if managed is not None:
+            break
+        link_next = _next_link(headers)
+        if link_next:
+            next_url = link_next
+        elif link_next == "":
+            break
+        elif len(page_items) < COMMENT_PAGE_SIZE:
+            break
+        else:
+            page += 1
+            next_url = f"{base}/issues/{pr_number}/comments?per_page={COMMENT_PAGE_SIZE}&page={page}"
     if managed is not None:
-        status, result = transport(
+        status, result, _ = _unpack_response(transport(
             "PATCH", f"{base}/issues/comments/{managed['id']}",
-            token, {"body": body})
+            token, {"body": body}))
     else:
-        status, result = transport(
+        status, result, _ = _unpack_response(transport(
             "POST", f"{base}/issues/{pr_number}/comments",
-            token, {"body": body})
+            token, {"body": body}))
     return "updated" if managed is not None else "created", result
 
 
@@ -333,7 +460,8 @@ def _set_output(name, value):
 
 def run(root, event, *, engines=ENGINES, token=None, api_url=None,
         server_url=None, fallback_threshold=DEFAULT_FAIL_SEVERITY,
-        transport=_http_json, sarif_output=None, verbose=False):
+        transport=_http_json, sarif_output=None, verbose=False,
+        strict_integrity=True, sarif_inputs=None):
     pr = event.get("pull_request") or {}
     pr_number = event.get("number") or pr.get("number")
     repo = (event.get("repository") or {}).get("full_name") or ""
@@ -348,6 +476,8 @@ def run(root, event, *, engines=ENGINES, token=None, api_url=None,
     api_url = api_url or os.environ.get("GITHUB_API_URL", "https://api.github.com")
     server_url = server_url or os.environ.get("GITHUB_SERVER_URL", "https://github.com")
 
+    integrity = {"ok": True, "validate_ok": True, "replay_ok": True,
+                 "failures": []}
     with tempfile.TemporaryDirectory(prefix="final_review_") as tmp:
         artifact_path = Path(tmp) / "review.json"
         cmd = [sys.executable, str(code_review), "review",
@@ -365,8 +495,13 @@ def run(root, event, *, engines=ENGINES, token=None, api_url=None,
                  "--root", str(Path(root).resolve())],
                 capture_output=True, text=True)
             if check.returncode != 0:
-                print(f"::warning::Final {sub} reported an issue: "
-                      f"{check.stdout.strip()} {check.stderr.strip()}")
+                detail = f"{check.stdout.strip()} {check.stderr.strip()}".strip()
+                integrity[f"{sub}_ok"] = False
+                integrity["ok"] = False
+                integrity["failures"].append(
+                    f"{sub} exited {check.returncode}"
+                    + (f": {detail}" if detail else ""))
+                print(f"::warning::Final {sub} reported an issue: {detail}")
 
     for annotation in render_annotations(artifact.get("findings") or []):
         print(annotation)
@@ -381,9 +516,29 @@ def run(root, event, *, engines=ENGINES, token=None, api_url=None,
 
     yml_config, yml_warnings = final_config.load_config(root)
     digest_info = reviewed_bytes_digest(root, artifact)
+    external_sarif = None
+    input_paths = []
+    if sarif_inputs:
+        raw_items = (sarif_inputs.split(",") if isinstance(sarif_inputs, str)
+                     else list(sarif_inputs))
+        for item in raw_items:
+            text = str(item).strip()
+            if not text:
+                continue
+            cand = Path(text)
+            if not cand.is_absolute():
+                cand = Path(root).resolve() / cand
+            input_paths.append(cand)
+    if input_paths:
+        changed = [r.get("new_path") for r in
+                   (artifact.get("change_set") or {}).get("files") or []
+                   if r.get("new_path") and r.get("change_type") != "deleted"]
+        external_sarif = import_sarif.import_sarif(
+            root, input_paths, changed_files=changed)
     body = render_comment(artifact, digest_info, server_url=server_url,
                           repo=repo, head_sha=head_sha, pr_number=pr_number,
-                          yml_config=yml_config, yml_warnings=yml_warnings)
+                          yml_config=yml_config, yml_warnings=yml_warnings,
+                          integrity=integrity, external_sarif=external_sarif)
     skipped = False
     try:
         action, comment = upsert_comment(api_url, repo, pr_number, token,
@@ -401,18 +556,51 @@ def run(root, event, *, engines=ENGINES, token=None, api_url=None,
 
     verdict = (artifact.get("verdict") or {}).get("review", "UNKNOWN")
     count = len(artifact.get("findings") or [])
+    ext_count = len((external_sarif or {}).get("findings") or [])
     _set_output("verdict", verdict)
     _set_output("findings_count", str(count))
     _set_output("comment_skipped", "true" if skipped else "false")
     _set_output("sarif_path", sarif_path)
+    _set_output("integrity_ok", "true" if integrity["ok"] else "false")
+    _set_output("external_findings_count", str(ext_count))
     failed = threshold_failed(artifact, root, fallback=fallback_threshold)
-    print(json.dumps({"verdict": verdict, "findings": count,
-                      "reviewed_bytes": digest_info["bytes"],
-                      "reviewed_bytes_digest": digest_info["digest"],
-                      "comment_skipped": skipped,
-                      "sarif_path": sarif_path,
-                      "threshold_failed": failed}, indent=2))
+    summary = {"verdict": verdict, "findings": count,
+               "suppressed": len(artifact.get("suppressions") or []),
+               "reviewed_bytes": digest_info["bytes"],
+               "reviewed_bytes_digest": digest_info["digest"],
+               "comment_skipped": skipped,
+               "sarif_path": sarif_path,
+               "integrity_ok": integrity["ok"],
+               "integrity": integrity,
+               "external_findings_count": ext_count,
+               "threshold_failed": failed}
+    if external_sarif is not None:
+        summary["external_sarif_digest"] = external_sarif.get("digest")
+    print(json.dumps(summary, indent=2))
+    if not integrity["ok"] and strict_integrity:
+        print("::error::Final integrity verification failed "
+              f"({'; '.join(integrity['failures'])})", file=sys.stderr)
+        return 2
     return 1 if failed else 0
+
+
+def _write_sample_sarif(path, rel_file):
+    payload = {
+        "version": "2.1.0",
+        "runs": [{
+            "tool": {"driver": {"name": "ruff", "version": "0.8.0"}},
+            "results": [{
+                "ruleId": "S307",
+                "level": "error",
+                "message": {"text": "Use of eval"},
+                "locations": [{"physicalLocation": {
+                    "artifactLocation": {"uri": rel_file},
+                    "region": {"startLine": 2}}}],
+            }],
+        }],
+    }
+    Path(path).write_text(json.dumps(payload), encoding="utf-8")
+    return path
 
 
 def self_test():
@@ -453,11 +641,15 @@ def self_test():
         assert annotations == [
             "::warning file=app.py,line=2,title=Dynamic code execution::"
             "WU08-SEC-001: Dynamic code execution"], annotations
-        # SARIF 2.1.0 shape.
+        # SARIF 2.1.0 shape and version sync against version.json.
+        expected_version = json.loads(
+            VERSION_FILE.read_text(encoding="utf-8"))["version"]
         sarif = build_sarif(artifact)
         assert sarif["version"] == "2.1.0"
         run0 = sarif["runs"][0]
         assert run0["tool"]["driver"]["name"] == "Final"
+        assert run0["tool"]["driver"]["version"] == expected_version, (
+            run0["tool"]["driver"]["version"], expected_version)
         assert run0["tool"]["driver"]["rules"][0]["id"] == "WU08-SEC-001"
         result = run0["results"][0]
         assert result["ruleId"] == "WU08-SEC-001" and result["level"] == "error"
@@ -467,19 +659,37 @@ def self_test():
         sarif_file = root / "out.sarif"
         write_sarif(artifact, sarif_file)
         assert json.loads(sarif_file.read_text(encoding="utf-8"))["version"] == "2.1.0"
-        # NOT REVIEWED: first line after the marker states the language limit.
-        js_artifact = dict(artifact)
-        js_artifact["verdict"] = {"review": "NOT REVIEWED"}
-        js_artifact["completeness"] = {"status": "not-reviewed"}
-        js_artifact["change_set"] = {"files": [
-            {"new_path": "app.js", "new_language": "javascript",
-             "change_type": "modified"}]}
-        js_artifact["findings"] = []
-        js_body = render_comment(js_artifact, digest, repo="o/r",
-                                 head_sha="abc123", pr_number=1)
-        assert js_body.splitlines()[1] == \
-            "No rules for javascript yet; nothing was reviewed.", js_body
-        assert "NOT REVIEWED" in js_body
+        # NOT REVIEWED: first line after the marker states the language limit
+        # for any unsupported source language (not only JavaScript).
+        for path, lang in (("app.js", "javascript"),
+                           ("app.ts", "typescript"),
+                           ("main.go", "go")):
+            nr_artifact = dict(artifact)
+            nr_artifact["verdict"] = {"review": "NOT REVIEWED"}
+            nr_artifact["completeness"] = {"status": "not-reviewed"}
+            nr_artifact["change_set"] = {"files": [
+                {"new_path": path, "new_language": lang,
+                 "change_type": "modified", "binary": False}]}
+            nr_artifact["findings"] = []
+            nr_body = render_comment(nr_artifact, digest, repo="o/r",
+                                     head_sha="abc123", pr_number=1)
+            assert nr_body.splitlines()[1] == \
+                f"No rules for {lang} yet; nothing was reviewed.", nr_body
+            assert "NOT REVIEWED" in nr_body
+        # Deleted/binary/prose files do not trigger unsupported language lines.
+        clean_nr = dict(artifact)
+        clean_nr["verdict"] = {"review": "NOT REVIEWED"}
+        clean_nr["change_set"] = {"files": [
+            {"new_path": "old.go", "new_language": "go",
+             "change_type": "deleted", "binary": False},
+            {"new_path": "img.png", "new_language": "binary",
+             "change_type": "added", "binary": True},
+            {"new_path": "README.md", "new_language": "text",
+             "change_type": "modified", "binary": False}]}
+        clean_nr["findings"] = []
+        clean_nr_body = render_comment(clean_nr, digest, repo="o/r",
+                                       head_sha="abc123", pr_number=1)
+        assert "No rules for" not in clean_nr_body, clean_nr_body
         # Default threshold is High: a High finding fails by default.
         assert DEFAULT_FAIL_SEVERITY == "High"
         assert threshold_failed(artifact, root, fallback=DEFAULT_FAIL_SEVERITY) is True
@@ -498,6 +708,52 @@ def self_test():
         action, _ = upsert_comment("https://api.github.com", "o/r", 1, "tok",
                                    body, transport=fake_transport)
         assert action == "updated" and [c[0] for c in calls] == ["GET", "PATCH"]
+        # Pagination: >100 comments with the managed comment on page 2 must
+        # update that comment rather than posting a duplicate.
+        page_calls = []
+        page1 = [{"id": i, "body": f"noise {i}"} for i in range(1, 101)]
+        page2 = [{"id": 101, "body": "more noise"},
+                 {"id": 102, "body": MARKER + "\npage2 old"}]
+        def paged_transport(method, url, token, payload=None):
+            page_calls.append((method, url, payload))
+            if method == "GET":
+                if "&page=1" in url:
+                    return 200, page1
+                if "&page=2" in url:
+                    return 200, page2
+                return 200, []
+            return 200, {"id": 102, "html_url": "https://example/comment/102"}
+        paged_action, _ = upsert_comment("https://api.github.com", "o/r", 1,
+                                         "tok", body, transport=paged_transport)
+        assert paged_action == "updated", paged_action
+        assert [c[0] for c in page_calls] == ["GET", "GET", "PATCH"], page_calls
+        assert "per_page=100&page=1" in page_calls[0][1], page_calls[0][1]
+        assert "per_page=100&page=2" in page_calls[1][1], page_calls[1][1]
+        assert page_calls[2][1].endswith("/issues/comments/102"), page_calls[2][1]
+        # Pagination with Link headers (3-tuple transport).
+        link_calls = []
+        def link_transport(method, url, token, payload=None):
+            link_calls.append((method, url))
+            if method == "GET":
+                if "&page=1" in url:
+                    return (200, page1,
+                            {"Link": '<https://api.github.com/repos/o/r/issues/1/comments?per_page=100&page=2>; rel="next"'})
+                return (200, page2, {})
+            return 200, {"id": 102, "html_url": "https://example/comment/102"}
+        link_action, _ = upsert_comment("https://api.github.com", "o/r", 1,
+                                        "tok", body, transport=link_transport)
+        assert link_action == "updated" and [c[0] for c in link_calls] == ["GET", "GET", "PATCH"]
+        # Pagination cap: never loop beyond MAX_COMMENT_PAGES.
+        cap_calls = []
+        def infinite_transport(method, url, token, payload=None):
+            cap_calls.append((method, url))
+            if method == "GET":
+                return 200, [{"id": i, "body": "noise"} for i in range(100)]
+            return 200, {"id": 999, "html_url": "https://example/comment/999"}
+        cap_action, _ = upsert_comment("https://api.github.com", "o/r", 1,
+                                       "tok", body, transport=infinite_transport)
+        assert cap_action == "created"
+        assert sum(1 for c in cap_calls if c[0] == "GET") == MAX_COMMENT_PAGES
         # Fork / no-write-access fails soft: CommentAccessError is raised and
         # handled by run() as a skipped comment, never as a crash.
         def deny(method, url, token, payload=None):
@@ -552,6 +808,74 @@ def self_test():
             assert "Skipping Final review comment" in buf.getvalue(), \
                 buf.getvalue()
             assert "403" in buf.getvalue()
+            # Integrity failure: strict_integrity=True exits 2 and records
+            # validate_ok/replay_ok/failures; strict_integrity=False exits 0
+            # (no threshold crossed) while still recording integrity_ok=false.
+            fake_engines = root / "fake_engines"
+            fake_engines.mkdir()
+            (fake_engines / "code_review.py").write_text(
+                "import json, sys\n"
+                "from pathlib import Path\n"
+                "cmd = sys.argv[1]\n"
+                "if cmd == 'review':\n"
+                "    out = Path(sys.argv[sys.argv.index('--output') + 1])\n"
+                "    out.write_text(json.dumps({\n"
+                "        'verdict': {'review': 'COMPLETE'},\n"
+                "        'completeness': {'status': 'complete'},\n"
+                "        'change_set': {'files': []},\n"
+                "        'findings': [], 'limitations': []}))\n"
+                "    sys.exit(0)\n"
+                "if cmd == 'validate':\n"
+                "    print('digest mismatch'); sys.exit(1)\n"
+                "if cmd == 'replay':\n"
+                "    print('replay diverged'); sys.exit(1)\n",
+                encoding="utf-8")
+            posted = []
+            def capture_transport(method, url, token, payload=None):
+                posted.append((method, url, payload))
+                if method == "GET":
+                    return 200, []
+                return 200, {"id": 55, "html_url": "https://example/comment/55"}
+            out_file = out / "github_output"
+            out_file.write_text("", encoding="utf-8")
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
+                code = run(repo, event, engines=fake_engines, token="tok",
+                           transport=capture_transport, strict_integrity=True)
+            assert code == 2, code
+            assert "integrity_ok=false" in out_file.read_text(encoding="utf-8")
+            assert '"integrity_ok": false' in buf.getvalue()
+            assert '"validate_ok": false' in buf.getvalue()
+            assert '"replay_ok": false' in buf.getvalue()
+            assert "Integrity: `FAIL`" in posted[-1][2]["body"]
+            assert "digest mismatch" in posted[-1][2]["body"]
+            out_file.write_text("", encoding="utf-8")
+            posted.clear()
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                code = run(repo, event, engines=fake_engines, token="tok",
+                           transport=capture_transport, strict_integrity=False)
+            assert code == 0, code
+            assert "integrity_ok=false" in out_file.read_text(encoding="utf-8")
+            assert '"integrity_ok": false' in buf.getvalue()
+            assert "Integrity: `FAIL`" in posted[-1][2]["body"]
+            # Inline suppressions and optional external SARIF import render
+            # transparently without claiming Confirmed.
+            sup_artifact = dict(artifact)
+            sup_artifact["suppressions"] = [
+                {"file": "app.py", "line": 2, "rule_id": "WU08-SEC-001",
+                 "reason": "sandboxed test"}]
+            ext_sarif = import_sarif.import_sarif(
+                root,
+                [_write_sample_sarif(root / "ruff.sarif", "app.py")])
+            combo_body = render_comment(
+                sup_artifact, digest, repo="o/r", head_sha="abc123",
+                pr_number=1, external_sarif=ext_sarif)
+            assert "Suppressed: **1**" in combo_body, combo_body
+            assert "sandboxed test" in combo_body, combo_body
+            assert "External findings (SARIF 2.1.0 import)" in combo_body, combo_body
+            assert "ruff" in combo_body and "(Detected)" in combo_body, combo_body
+            assert "Confirmed" not in combo_body, combo_body
         finally:
             if output_path is None:
                 os.environ.pop("GITHUB_OUTPUT", None)
@@ -563,7 +887,8 @@ def self_test():
         import shutil
         shutil.rmtree(root, ignore_errors=True)
     print("final_review self-test OK (comment rendering, anchors, digest, "
-          "severity threshold, single-comment edit, fork fail-soft)")
+          "severity threshold, version sync, pagination, integrity gate, "
+          "single-comment edit, fork fail-soft)")
 
 
 def main(argv=None):
@@ -581,6 +906,12 @@ def main(argv=None):
     parser.add_argument("--fail-on-severity", default=DEFAULT_FAIL_SEVERITY)
     parser.add_argument("--sarif-output",
                         default=os.environ.get("FINAL_SARIF_OUTPUT") or None)
+    parser.add_argument("--sarif-inputs",
+                        default=os.environ.get("FINAL_SARIF_INPUTS") or None)
+    parser.add_argument("--strict-integrity", type=_parse_bool, nargs="?",
+                        const=True,
+                        default=_parse_bool(os.environ.get(
+                            "FINAL_STRICT_INTEGRITY", "true")))
     parser.add_argument("--verbose", action="store_true",
                         default=os.environ.get("FINAL_REVIEW_VERBOSE") in
                         ("1", "true", "True"))
@@ -593,8 +924,11 @@ def main(argv=None):
         return run(args.root, event, engines=args.engines, token=args.token,
                    api_url=args.api_url, server_url=args.server_url,
                    fallback_threshold=args.fail_on_severity,
-                   sarif_output=args.sarif_output, verbose=args.verbose)
-    except (ValueError, RuntimeError, OSError, CommentAccessError) as exc:
+                   sarif_output=args.sarif_output, verbose=args.verbose,
+                   strict_integrity=args.strict_integrity,
+                   sarif_inputs=args.sarif_inputs)
+    except (ValueError, RuntimeError, OSError, CommentAccessError,
+            import_sarif.SarifImportError) as exc:
         print(f"::error::Final review failed: {exc}", file=sys.stderr)
         return 2
 

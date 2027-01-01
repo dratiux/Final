@@ -28,6 +28,20 @@ inputs:
     description: Path (relative to the checked-out repo) for the SARIF 2.1.0 file. Empty disables it.
     required: false
     default: final.sarif
+  sarif_inputs:
+    description: >-
+      Optional comma-separated paths to external SARIF 2.1.0 files (e.g.
+      from Ruff, Bandit, Semgrep, ESLint) to import and ground under the repo
+      root for inclusion in the PR comment. Empty disables import.
+    required: false
+    default: ""
+  strict_integrity:
+    description: >-
+      Exit non-zero (code 2) if code_review.py validate or replay fails.
+      Set to false to report integrity failures in the comment, JSON summary,
+      and integrity_ok output without failing the check.
+    required: false
+    default: "true"
 
 outputs:
   verdict:
@@ -42,6 +56,12 @@ outputs:
   sarif_path:
     description: Path of the written SARIF file (empty when disabled).
     value: ${{ steps.final_review.outputs.sarif_path }}
+  integrity_ok:
+    description: "true when both validate and replay succeeded, false otherwise."
+    value: ${{ steps.final_review.outputs.integrity_ok }}
+  external_findings_count:
+    description: Number of external SARIF 2.1.0 findings imported into the PR comment (0 when disabled).
+    value: ${{ steps.final_review.outputs.external_findings_count }}
 
 runs:
   using: composite
@@ -57,4 +77,6 @@ runs:
           --event "$GITHUB_EVENT_PATH" \
           --engines "${{ github.action_path }}/../../skills/final/scripts/engines" \
           --fail-on-severity "${{ inputs.fail_on_severity }}" \
-          --sarif-output "${{ inputs.sarif_output }}"
+          --sarif-output "${{ inputs.sarif_output }}" \
+          --sarif-inputs "${{ inputs.sarif_inputs }}" \
+          --strict-integrity "${{ inputs.strict_integrity }}"
