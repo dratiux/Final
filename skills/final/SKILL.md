@@ -167,12 +167,10 @@ system) use the authentication the environment already provides. The agent:
 ```
 skills/final/                  # this file + shared helpers
   scripts/engines/             # optional deterministic tools:
-    code_review.py             #   diff-aware Python code review of a git change set
-    semantic_map.py            #   repo structure map (Python via ast)
-    import_sarif.py            #   optional SARIF 2.1.0 importer for external tools
+    artifact_identity.py       #   safe bounded file hashing (used by stage helpers)
+    validate_findings.py       #   findings schema check (used by verification)
+    validate_skill_integrity.py #  skill layout and reference checks
     workflow_state.py          #   optional session-resume state helper
-    artifact_identity.py       #   safe bounded file hashing (used by the two above)
-    validate_findings.py       #   findings schema check (used by code_review)
 skills/final-<stage>/SKILL.md  # one skill per stage, each with a scripts/ helper
 hosts/                         # per-host install notes (opencode, gemini, claude-code, ...)
 plugin/                        # OpenCode registration plugin
@@ -196,7 +194,7 @@ hosts (OpenCode, Codex CLI, Cursor, Gemini CLI), use a host-neutral fallback:
 ```bash
 # Claude Code uses CLAUDE_SKILL_DIR; other hosts fall back to the installed path
 SKILL_DIR="${CLAUDE_SKILL_DIR:-.agents/skills/final}"
-python3 "${SKILL_DIR}/scripts/engines/code_review.py" --self-test
+python3 "${SKILL_DIR}/scripts/engines/workflow_state.py" --self-test
 python3 "${SKILL_DIR}/../final-verification/scripts/verification_stage.py" --self-test
 ```
 

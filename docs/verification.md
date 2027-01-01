@@ -14,14 +14,10 @@ is Development's job, when routed.
    is captured. A runner that does not exist in this environment is
    recorded as not-evaluated with the reason — the report says
    "no pytest in this environment", not "tests pass".
-2. **Deterministic tools where they apply.** This skill ships two
-   standard-library Python 3 tools:
-   - `semantic_map.py` — repository structure and dependencies
-     (Python parsed with the stdlib `ast`).
-   - `code_review.py` — a deterministic, diff-aware review of an explicit
-     change set against bounded Python rules. It never executes repository
-     code; a clean review means the configured rules found nothing in
-     their documented coverage.
+2. **Existing linters and checks where they apply.** Run the repository's
+   own configured tools (for example `ruff`, `eslint`, `tsc`, `go test`,
+   `cargo test`, or security scanners) and record their real outputs. If a
+   tool is not installed, record it as `not-evaluated` with the reason.
 3. **Engineering review.** Read the changed code the way a cautious
    reviewer would: correctness, error handling, security (input
    validation, authorization enforced where it belongs, secrets not
@@ -77,5 +73,3 @@ depends on the current working directory.
 python3 "${CLAUDE_SKILL_DIR}/scripts/verification_stage.py" --validate report.json [--requirements baseline.json]
 python3 "${CLAUDE_SKILL_DIR}/scripts/verification_stage.py" --self-test
 ```
-
-Details of the code review and semantic map tools: [code-review.md](code-review.md), [semantic-map.md](semantic-map.md).

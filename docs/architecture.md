@@ -10,12 +10,13 @@ for each stage lives in that stage's Skill; this page is orientation.
   with the stage's purpose, process, boundaries, and outputs, plus a
   deterministic helper script (where the stage has an artifact to validate)
   and, where useful, a references file.
-- **Shared helpers.** Under `skills/final/scripts/engines/`: `code_review.py`
-  (diff-aware bounded Python rule review), `semantic_map.py` (repository
-  structure map), `artifact_identity.py` (canonical bounded hashing),
-  `validate_findings.py` (finding schema), and `validate_skill_integrity.py`
-  (skill layout checks). These are optional cross-checks; they never create
-  any workflow state by themselves.
+- **Shared helpers.** Under `skills/final/scripts/engines/`:
+  `artifact_identity.py` (canonical bounded hashing),
+  `validate_findings.py` (finding schema),
+  `validate_skill_integrity.py` (skill layout checks), and
+  `workflow_state.py` (optional `.final/state.json` session-resume helper).
+  These are optional cross-checks; they never grant approval or auto-advance
+  any stage.
 - **Stage helper scripts.** One per stage under `skills/final-<stage>/scripts/`,
   used to validate that stage's artifacts (baseline, record, report,
   manifest). Each has a `--self-test`.

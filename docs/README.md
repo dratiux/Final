@@ -16,10 +16,7 @@ eight-stage workflow expressed as Skills.
 | [Worked example: standard project](examples/standard-project.md) | End-to-end 8-stage walkthrough for a paginated web API (`standard` profile). |
 | [Architecture](architecture.md) | The repository as implemented. |
 | [Verification](verification.md) | What the Verification stage checks and reports. |
-| [Code review](code-review.md) | The deterministic diff-aware code review tool. |
-| [Final Review Action](final-review-action.md) | The GitHub Action: install snippet, inputs/outputs, tags (`v1` moving, `vX.Y.Z` fixed), annotations and SARIF. |
-| [Semantic map](semantic-map.md) | The repository semantic map tool. |
-| [Host workflow examples](host-examples.md) | Runnable examples for the tools and installers. |
+| [Host workflow examples](host-examples.md) | Runnable examples for the helpers and installers. |
 
 The stage substance lives in the stage Skills: [final-discovery](../skills/final-discovery/SKILL.md),
 [final-requirements](../skills/final-requirements/SKILL.md),
