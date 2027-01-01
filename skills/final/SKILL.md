@@ -54,8 +54,10 @@ all eight stages; only depth scales.
 | Verification | Checks run + limits | Acceptance matrix + deterministic review | Full matrix, security/SARIF review, explicit non-evaluated list |
 | Delivery | Artifact hash + rollback | Release notes, checklist, limits | Formal manifest, version sync, monitoring & rollback drill |
 
-For concrete walkthroughs, see `docs/examples/tiny-project.md` and
-`docs/examples/standard-project.md`.
+For concrete walkthroughs, see the tiny-project and standard-project
+worked examples in the Final repository documentation:
+https://github.com/dratiux/Final/blob/main/docs/examples/tiny-project.md and
+https://github.com/dratiux/Final/blob/main/docs/examples/standard-project.md.
 
 ## How the workflow runs
 
@@ -168,7 +170,7 @@ skills/final/                  # this file + shared helpers
     code_review.py             #   diff-aware Python code review of a git change set
     semantic_map.py            #   repo structure map (Python via ast)
     import_sarif.py            #   optional SARIF 2.1.0 importer for external tools
-    workflow_state.py          #   optional .final/state.json session-resume helper
+    workflow_state.py          #   optional session-resume state helper
     artifact_identity.py       #   safe bounded file hashing (used by the two above)
     validate_findings.py       #   findings schema check (used by code_review)
 skills/final-<stage>/SKILL.md  # one skill per stage, each with a scripts/ helper
@@ -179,9 +181,10 @@ docs/                          # human documentation
 
 The helper scripts are standard-library-only Python 3. They are optional
 cross-checks, never mandatory. If you want cross-session resume metadata,
-`workflow_state.py` can optionally maintain `.final/state.json`
-(`final.state/1`: sizing, stage statuses, artifact SHA-256 hashes, and owner
-decisions); it never auto-advances stages or grants approval.
+`workflow_state.py` can optionally maintain a local workflow state file
+(`final.state/1`, defaulting to `.final` + `/state.json`: sizing, stage
+statuses, artifact SHA-256 hashes, and owner decisions); it never
+auto-advances stages or grants approval.
 
 **Resolving helper paths (host-neutral).** After installation, skills are
 laid out flat under a skills root (`<skills-root>/<skill-name>/scripts/...`),
