@@ -196,8 +196,6 @@ def self_test():
             sorted(sm.UNSUPPORTED_SOURCE_LANGUAGES)
         assert "other" not in map_data["analyzer"]["unsupported_languages"]
         assert map_data["run"]["id"].startswith("run-")
-        assert by_path["script.js"]["language"] == "javascript"
-        assert by_path["README.md"]["language"] == "text"
         forged = copy.deepcopy(map_data)
         forged["symbols"][0]["name"] = "forged"
         assert any("canonical digest" in e for e in sm.validate_map(forged, repo))
@@ -207,6 +205,8 @@ def self_test():
             assert sm.validate_map(malformed, repo), malformed
 
         by_path = {f["path"]: f for f in map_data["files"]}
+        assert by_path["script.js"]["language"] == "javascript"
+        assert by_path["README.md"]["language"] == "text"
         assert by_path["pkg/core.py"]["status"] == "analyzed"
         assert by_path["untracked.py"]["status"] == "analyzed"
         assert by_path.get("ignored.py") is None or by_path["ignored.py"]["status"] == "excluded"
